@@ -1,0 +1,24 @@
+# See https://help.github.com/articles/ignoring-files for more about ignoring files.
+/.bundle
+/log/*
+/tmp/*
+!/log/.keep
+!/tmp/.keep
+/tmp/pids/*
+!/tmp/pids/
+!/tmp/pids/.keep
+/storage/*
+!/storage/.keep
+/tmp/storage/*
+!/tmp/storage/
+!/tmp/storage/.keep
+/public/assets
+/app/assets/builds/*
+!/app/assets/builds/.keep
+# Secretos: nunca al repositorio
+/config/*.key
+/config/master.key
+/.kamal/secrets
+.env*
+# Pruebas locales
+/docs/paletas.html

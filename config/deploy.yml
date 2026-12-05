@@ -1,0 +1,48 @@
+# config/deploy.yml — Kamal 2, un solo droplet de DigitalOcean, SQLite en volumen
+service: corporativo504
+image: jorgepadilla/corporativo504
+
+servers:
+  web:
+    - 0.0.0.0              # ← IP del droplet
+
+# kamal-proxy saca el certificado SSL de Let's Encrypt automáticamente
+proxy:
+  ssl: true
+  host: app.corporativo504.com  # ← apunta un registro A a la IP del droplet antes del primer deploy
+
+# GitHub Container Registry (gratis). Token con permiso write:packages
+registry:
+  server: ghcr.io
+  username: TU_USUARIO_GITHUB
+  password:
+    - KAMAL_REGISTRY_PASSWORD
+
+env:
+  secret:
+    - RAILS_MASTER_KEY
+    - LITESTREAM_ACCESS_KEY_ID
+    - LITESTREAM_SECRET_ACCESS_KEY
+  clear:
+    SOLID_QUEUE_IN_PUMA: true      # jobs dentro de Puma: un solo contenedor
+    WEB_CONCURRENCY: 2             # 2 workers caben bien en 2 GB
+    RAILS_MAX_THREADS: 3
+    TZ: America/Tegucigalpa
+    LITESTREAM_REPLICA_BUCKET: corporativo504-backups
+    LITESTREAM_REPLICA_ENDPOINT: https://TU_ACCOUNT_ID.r2.cloudflarestorage.com  # Cloudflare R2: proveedor distinto a DO
+    LITESTREAM_REPLICA_REGION: auto
+
+# Aquí viven los .sqlite3 y los archivos subidos. Sobrevive a cada deploy.
+volumes:
+  - "corporativo504_storage:/rails/storage"
+
+asset_path: /rails/public/assets
+
+builder:
+  arch: amd64
+
+aliases:
+  console: app exec --interactive --reuse "bin/rails console"
+  shell: app exec --interactive --reuse "bash"
+  logs: app logs -f
+  dbc: app exec --interactive --reuse "bin/rails dbconsole"
