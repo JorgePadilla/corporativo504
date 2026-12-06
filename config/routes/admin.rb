@@ -14,6 +14,8 @@ scope "admin", module: "admin", as: "admin" do
   end
   resources :cai_rangos, path: "cai", only: %i[index new create edit update] do
     patch :estado, on: :member
+    # Mover la serie de la caja a rango_inicial - 1 de un CAI vigente que no continúa su numeración.
+    patch :ajustar_numeracion, on: :member
   end
   resource :emisor, only: %i[show edit update], controller: "emisor"
 end

@@ -34,6 +34,8 @@
   - El salto va dentro del mismo savepoint de la emisión.
   - Los números que quedan sin usar se informan con el aviso del Art. 42.
   - Un CAI vigente que se traslapa con el muerto no es una renovación: la caja sigue bloqueada y el aviso pide ajustar la numeración.
+  - **Ajustar numeración** (Administración › Rangos CAI, solo admin): si ningún CAI vigente cubre el siguiente número y el primer CAI vigente empieza después (p. ej. 1..300 agotado y llegó 401..1400), el admin pasa la serie a `rango_inicial - 1` de ese CAI.
+    Solo hacia adelante y sin documentos en el hueco. Los números saltados que eran de un CAI vencido o dado de baja salen en el aviso del Art. 42; los que no eran de ningún CAI no se avisan.
 - **Devoluciones con Nota de Crédito (06) entran al MVP.** La anulación queda solo para facturas con errores.
 - Requisitos legales y fuentes en `docs/SAR.md`.
 

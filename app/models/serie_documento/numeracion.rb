@@ -8,7 +8,7 @@
 # como no usados (Art. 42, Reportes::Sar::DocumentosNoUsados) y la serie salta al inicio del CAI vigente al emitir el
 # siguiente documento, dentro del mismo savepoint de la emisión. Solo salta hacia adelante y solo si el CAI vigente
 # empieza después del rango muerto que contiene el siguiente número (un CAI que se traslapa con él no es la
-# renovación: ahí la caja sigue bloqueada y el aviso pide ajustar la numeración).
+# renovación: ahí la caja sigue bloqueada y el aviso pide ajustar la numeración, Admin::AjusteNumeracion).
 module SerieDocumento::Numeracion
   extend ActiveSupport::Concern
 
