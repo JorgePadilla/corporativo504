@@ -77,6 +77,17 @@ class FiscalNotaCreditoTest < ActiveSupport::TestCase
     assert_predicate nc(factura).lineas.first, :agotada?
   end
 
+  test "devoluciones de una en una: el descuento devuelto nunca pasa del de la factura" do
+    factura = factura!(lineas: [ { producto: productos(:arroz), cantidad_milesimas: 4_000, descuento_centavos: 2 } ])
+    descuentos = 4.times.map do |i|
+      nota = nc(factura).emitir!(cantidades: { clave(productos(:arroz)) => 1_000 }, motivo: "Devolución #{i + 1}")
+      con_tenant(@empresa) { nota.items.sole.descuento_centavos }
+    end
+    assert_equal [ 1, 0, 1, 0 ], descuentos
+    assert_equal 2, descuentos.sum
+    assert_predicate nc(factura).lineas.first, :agotada?
+  end
+
   test "una nota anulada ya no cuenta como devuelto" do
     factura = factura!
     nota = nc(factura).emitir!(cantidades: { clave(productos(:arroz)) => 4_000 }, motivo: "Devolución")

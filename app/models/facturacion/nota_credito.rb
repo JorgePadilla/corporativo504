@@ -11,7 +11,7 @@
 # - Las líneas se agrupan por producto y precio (`clave` "producto_id-precio"): `factura_items` no guarda de qué
 #   línea viene cada devolución, así que lo devuelto antes se cuenta por grupo. Nunca se devuelve más de lo
 #   facturado menos lo que ya devolvieron las notas emitidas. El descuento de la línea se devuelve en proporción
-#   (y lo que reste, completo, al devolver lo último).
+#   acumulada (al devolver lo último, completo).
 # - A consumidor final sin RTN no se emite (bloqueada con aviso, docs/DECISIONES.md): `bloqueo` da el mensaje.
 # - Todo rechazo llega como Facturacion::Error.
 class Facturacion::NotaCredito
@@ -26,11 +26,12 @@ class Facturacion::NotaCredito
     def disponible_milesimas = facturado_milesimas - devuelto_milesimas
     def agotada? = disponible_milesimas <= 0
 
-    # Descuento que corresponde a devolver `cantidad`: proporcional; al devolver lo último, lo que falte.
+    # Descuento que corresponde a devolver `cantidad`: proporcional y acumulado (lo que toca a todo lo devuelto hasta
+    # ahora menos lo ya devuelto), así las devoluciones sucesivas nunca pasan del descuento de la factura y al
+    # devolver lo último se completa exacto.
     def descuento_para(cantidad)
-      return descuento_centavos - descuento_devuelto_centavos if devuelto_milesimas + cantidad == facturado_milesimas
-
-      Rational(descuento_centavos * cantidad, facturado_milesimas).round
+      acumulado = Rational(descuento_centavos * (devuelto_milesimas + cantidad), facturado_milesimas).round
+      (acumulado - descuento_devuelto_centavos).clamp(0, descuento_centavos - descuento_devuelto_centavos)
     end
   end
 
