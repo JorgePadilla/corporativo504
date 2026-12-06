@@ -40,7 +40,7 @@ module Inventario
 
       ActiveRecord::Base.transaction(requires_new: true) do
         # El costo promedio se relee dentro de la transacción (otra compra pudo cambiarlo).
-        costo_promedio = Producto.unscoped.where(id: producto.id).pick(:costo_centavos)
+        costo_promedio = Producto.unscoped.where(id: producto.id).pick(:costo_centavos) # sin_tenant: producto ya verificado (verificar_empresa!)
         costo = costo_unit_centavos.nil? ? costo_promedio : costo_unit_centavos
 
         movimiento = MovimientoInventario.create!(
@@ -71,7 +71,7 @@ module Inventario
     end
 
     def actualizar_costo_promedio!(producto, costo_previo, cantidad, costo)
-      stock = Existencia.unscoped.where(producto_id: producto.id).sum(:cantidad_milesimas)
+      stock = Existencia.unscoped.where(producto_id: producto.id).sum(:cantidad_milesimas) # sin_tenant: un producto es de una sola empresa
       nuevo =
         if stock <= 0
           costo

@@ -78,6 +78,10 @@ El frente la reemplaza por las suyas **dentro del mismo `scope`** y conserva el 
   `ActsAsTenant::Errors::NoTenantSet`. Sin tenant a propósito (plataforma, jobs, seeds):
   `ActsAsTenant.without_tenant { ... }`; una empresa: `ActsAsTenant.with_tenant(empresa) { ... }`.
   Cuidado: `membresia.tienda` es un modelo tenant; sin empresa fijada no se puede cargar.
+- **Salidas del tenant** (acts_as_tenant no las bloquea: ven otras empresas aun con tenant fijado): `.unscoped`,
+  `rewhere(empresa_id ...)`, `unscope(where: :empresa_id)` / `unscope(:where)` y `ActsAsTenant.without_tenant`.
+  En `app/` cada uso lleva al final de **la misma línea** `# sin_tenant: <motivo>`; `bin/rails qa:tenant` (paso de
+  `bin/qa`) falla si alguno no lo trae. Para una empresa, `ActsAsTenant.with_tenant(empresa)` (no es salida).
 - Enums de texto con los valores de los CHECK (API congelada):
   - `Membresia#rol`: `admin supervisor cajero bodeguero` (`membresia.cajero?`, `Membresia.roles`)
   - `CaiRango`, `SerieDocumento`, `Factura#tipo_documento`: `factura: "01"`, `nota_credito: "06"`, `nota_debito: "07"`
@@ -295,7 +299,10 @@ plataforma lo usa y autoriza con `plataforma?`; consulta con `ActsAsTenant.witho
 - System tests: `ApplicationSystemTestCase` (Chrome headless, 1400×1000, con el arreglo de Chrome 158 y la consola
   del navegador disponible en `page.driver.browser.logs.get(:browser)`).
 - `bin/qa` = `bin/ci`: rubocop, bundler-audit, importmap audit, brakeman, zeitwerk, pruebas, system tests, seeds,
-  `qa:criterios`. CI de GitHub corre `bin/qa`.
+  `qa:criterios` y `qa:tenant`. CI de GitHub corre `bin/qa`.
+- `qa:criterios` (`Qa::Criterios`): cada fila del plan una sola vez en `test/criterios.yml`; un criterio `cumplido`
+  apunta a un archivo `test/..._test.rb` que existe y, si tiene `etiqueta`, ese archivo llama
+  `solo_qa_final! :<etiqueta>`.
 
 ## Datos de demostración
 

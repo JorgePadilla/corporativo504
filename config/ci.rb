@@ -14,4 +14,5 @@ CI.run do
   step "Tests: System", "bin/rails test:system"
   step "Tests: Seeds", "env RAILS_ENV=test bin/rails db:seed:replant"
   step "QA: Criterios de aprobación", "bin/rails qa:criterios"
+  step "QA: Salidas del tenant", "bin/rails qa:tenant"
 end

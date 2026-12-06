@@ -22,7 +22,7 @@ class Membresia < ApplicationRecord
     def tienda_de_la_misma_empresa
       return if tienda_id.nil?
 
-      empresa_de_tienda = ActsAsTenant.without_tenant { Tienda.where(id: tienda_id).pick(:empresa_id) }
+      empresa_de_tienda = ActsAsTenant.without_tenant { Tienda.where(id: tienda_id).pick(:empresa_id) } # sin_tenant: solo el empresa_id, para compararlo
       errors.add(:tienda_id, :invalid) unless empresa_de_tienda == empresa_id # no :tienda: cargarla exige tenant
     end
 end
