@@ -1,0 +1,10 @@
+<%# Estado de un turno: abierto, caja cuadrada, faltante/sobrante pendiente o aprobado. local: sesion %>
+<% if sesion.abierta? %>
+  <%= render BadgeComponent.new(tono: :exito, punto: true).with_content("Abierta") %>
+<% elsif sesion.cuadrada? %>
+  <%= render BadgeComponent.new(tono: :exito).with_content("Caja cuadrada") %>
+<% elsif sesion.aprobacion_pendiente? %>
+  <%= render BadgeComponent.new(tono: :aviso, punto: true).with_content("#{sesion.resultado_cierre} por aprobar") %>
+<% else %>
+  <%= render BadgeComponent.new(tono: :neutro).with_content("#{sesion.resultado_cierre} aprobado por #{sesion.supervisor&.nombre}") %>
+<% end %>
