@@ -1,0 +1,40 @@
+<% d = @diferencias %>
+<% content_for :title, "Diferencias de caja" %>
+<%= render PageHeaderComponent.new(titulo: "Diferencias de caja", subtitulo: "#{@cierre.descripcion} · turnos cerrados · lo guardado al cerrar") do |h| %>
+  <% h.with_acciones do %>
+    <%= link_to "Excel", reportes_diferencias_path(parametros_filtro.merge(format: :xlsx)), class: "boton-secundario", data: { turbo: false } %>
+    <%= link_to "PDF", reportes_diferencias_path(parametros_filtro.merge(format: :pdf)), class: "boton-secundario", data: { turbo: false } %>
+  <% end %>
+<% end %>
+
+<%= render "reportes/pestanas", activa: :diferencias %>
+<%= render "reportes/filtros", url: reportes_diferencias_path, con_periodo: true %>
+
+<section aria-label="Totales" class="grid gap-4 sm:grid-cols-3" id="totales-diferencias">
+  <%= render KpiCardComponent.new(titulo: "Faltantes", valor: lempiras(d.faltante), detalle: "#{d.turnos.count(&:faltante?)} turnos", tono: :error) %>
+  <%= render KpiCardComponent.new(titulo: "Sobrantes", valor: lempiras(d.sobrante), detalle: "#{d.turnos.count(&:sobrante?)} turnos", tono: :exito) %>
+  <%= render KpiCardComponent.new(titulo: "Neto", valor: lempiras(d.neto), detalle: "#{d.turnos.size} turnos cerrados", tono: :primario) %>
+</section>
+
+<section aria-labelledby="titulo-por-cajero" class="flex flex-col gap-3">
+  <h2 class="text-lg font-semibold" id="titulo-por-cajero">Por cajero</h2>
+  <%= render TablaComponent.new(filas: d.por_cajero, vacio: "No hay turnos cerrados en el periodo.", id: "por-cajero") do |t| %>
+    <% t.columna("Cajero") { |c| c.usuario.nombre } %>
+    <% t.columna("Turnos", alinear: :derecha) { |c| c.turnos.to_s } %>
+    <% t.columna("Faltante", alinear: :derecha) { |c| render MoneyComponent.new(centavos: c.faltante, signo: true) } %>
+    <% t.columna("Sobrante", alinear: :derecha) { |c| render MoneyComponent.new(centavos: c.sobrante, signo: true) } %>
+    <% t.columna("Neto", alinear: :derecha) { |c| render MoneyComponent.new(centavos: c.neto, signo: true, clase: "font-semibold") } %>
+  <% end %>
+</section>
+
+<section aria-labelledby="titulo-turnos-cerrados" class="flex flex-col gap-3">
+  <h2 class="text-lg font-semibold" id="titulo-turnos-cerrados">Turnos cerrados</h2>
+  <%= render TablaComponent.new(filas: d.turnos, vacio: "No hay turnos cerrados en el periodo.", id: "turnos-cerrados") do |t| %>
+    <% t.columna("Caja") { |s| "#{s.caja.nombre} · #{s.caja.tienda.nombre}" } %>
+    <% t.columna("Cajero") { |s| s.usuario.nombre } %>
+    <% t.columna("Cierre") { |s| Reportes::Formato.fecha_hora(s.cerrada_at) } %>
+    <% t.columna("Esperado", alinear: :derecha) { |s| lempiras(s.efectivo_esperado_guardado_centavos) } %>
+    <% t.columna("Contado", alinear: :derecha) { |s| lempiras(s.efectivo_contado_centavos) } %>
+    <% t.columna("Diferencia", alinear: :derecha) { |s| render MoneyComponent.new(centavos: s.diferencia_centavos, signo: true) } %>
+  <% end %>
+</section>

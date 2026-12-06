@@ -1,2 +1,6 @@
 <%# Menú del frente reportes: lo edita ese frente. Se muestra si NavegacionPolicy#reportes? lo permite. %>
-<%= enlace_navegacion "Reportes", reportes_root_path, icono: :reportes %>
+<%= enlace_navegacion "Reportes", reportes_root_path, icono: :reportes,
+                      activo: request.path.start_with?(reportes_root_path) && !request.path.start_with?(reportes_sar_root_path) %>
+<% if policy([ :reportes, :sar ]).show? %>
+  <%= enlace_navegacion "SAR", reportes_sar_root_path, icono: :factura %>
+<% end %>
