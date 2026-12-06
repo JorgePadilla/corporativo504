@@ -414,3 +414,13 @@ La fundación ya trae el esquema (migración `20261206000017`, Active Storage in
 | servicios | `Producto::Servicio`, `RecetaItem::Receta`, `Inventario::RecetasController`, `app/views/inventario/recetas/`, el campo "servicio" del formulario de productos, y en pos/fiscal: no mover stock de servicios y registrar el `consumo` de su receta al vender (y revertirlo al anular) |
 
 Los tres pueden tocar `config/locales/inventario.es.yml` (agregar claves, no cambiar las que hay).
+
+### Costuras nuevas (clínica, ya integradas)
+- **pos → kardex (servicios):** `Ventas::Cobrar` no registra `venta` para un servicio. Por cada fila de su receta registra
+  `consumo` (−round(cantidad × receta / 1000)) con `referencia` = número de la factura y sin `orden_consumo_id`.
+  El costo de la línea de factura del servicio es el costo de su receta.
+- **fiscal → kardex:** `Facturacion::Anulacion` revierte esos consumos con `anulacion` (+), con la cantidad y el costo que
+  se registraron. Los reconoce por la referencia de la factura y `orden_consumo_id` nulo, así que **toda orden de consumo
+  manual debe llevar `orden_consumo_id`**. `Facturacion::NotaCredito` no devuelve stock de un servicio ni de sus insumos.
+- **Compras y consumo:** `Compra` y `OrdenConsumo` agrupan sus movimientos (`compra_id` y `orden_consumo_id`). El kardex
+  enlaza cada movimiento a su documento.
