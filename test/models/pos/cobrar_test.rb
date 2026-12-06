@@ -196,6 +196,45 @@ class PosCobrarTest < ActiveSupport::TestCase
     assert_equal 1, serie
   end
 
+  test "doble clic con cliente: RTN, identidad y efectivo exacto también se reconocen como la misma venta" do
+    rtn = cobrar!(serie_vista: 0, cliente_documento: "0501-9005-123499", cliente_nombre: "Cliente Uno, S.A.")
+    assert_equal rtn.factura, cobrar!(serie_vista: 0, cliente_documento: "05019005123499", cliente_nombre: "").factura
+
+    identidad = cobrar!(serie_vista: 1, cliente_documento: "0801199012345", cliente_nombre: " Ana  Martínez ")
+    assert_equal identidad.factura, cobrar!(serie_vista: 1, cliente_documento: "0801-1990-12345", cliente_nombre: "Ana Martínez").factura
+
+    exacto = cobrar!(serie_vista: 2)
+    assert_equal exacto.factura, cobrar!(serie_vista: 2, efectivo_recibido_centavos: exacto.factura.total_centavos).factura
+    assert_equal 3, serie
+  end
+
+  test "dos pestañas: el mismo carrito a otro cliente, con otro efectivo o con otra referencia no es un doble clic" do
+    primero = cobrar!(serie_vista: 0, cliente_documento: "05019005123499", cliente_nombre: "Cliente Uno, S.A.",
+                      efectivo_recibido_centavos: 5_000)
+    antes = conteos
+
+    otros = [
+      { cliente_documento: "08019005000001", cliente_nombre: "Cliente Dos, S.A.", efectivo_recibido_centavos: 5_000 },
+      { cliente_documento: "0801199012345", cliente_nombre: "Ana Martínez", efectivo_recibido_centavos: 5_000 },
+      { cliente_documento: "", cliente_nombre: "", efectivo_recibido_centavos: 5_000 },
+      { cliente_documento: "05019005123499", cliente_nombre: "", efectivo_recibido_centavos: 10_000 }
+    ]
+    otros.each do |datos|
+      error = assert_raises(Ventas::Error, datos.inspect) { cobrar!(serie_vista: 0, **datos) }
+      assert_match "Se registró otra venta en Caja 1", error.message
+      assert_equal antes, conteos, datos.inspect
+    end
+
+    tarjeta = cobrar!(serie_vista: 1, forma: :tarjeta, referencia: "Voucher 1")
+    error = assert_raises(Ventas::Error) { cobrar!(serie_vista: 1, forma: :tarjeta, referencia: "Voucher 2") }
+    assert_match "Se registró otra venta", error.message
+    assert_equal tarjeta.factura, cobrar!(serie_vista: 1, forma: :tarjeta, referencia: " Voucher 1 ").factura
+
+    segundo = cobrar!(serie_vista: 2, cliente_documento: "08019005000001", cliente_nombre: "Cliente Dos, S.A.")
+    refute_equal primero.factura, segundo.factura
+    assert_equal "08019005000001", segundo.factura.cliente_rtn
+  end
+
   test "otra venta distinta desde que se cargó la pantalla: se rechaza para revisarla; con la serie nueva cobra" do
     cobrar!(lineas: [ linea(:arroz) ], serie_vista: 0)
 

@@ -19,8 +19,10 @@
 #
 # Doble clic / reenvío: la pantalla manda `serie_vista`. Dentro de la transacción (SQLite la abre con
 # BEGIN IMMEDIATE: los cobros de la base se hacen uno tras otro) se compara con la serie de la caja. Si avanzó
-# y una de las facturas nuevas de esta sesión y este usuario es la misma venta (mismas líneas y forma de pago),
-# se devuelve esa (repetida? = true) sin emitir otra; si no, la venta se rechaza para que el cajero la revise.
+# y una de las facturas nuevas de esta sesión y este usuario es la misma venta (mismas líneas, mismo adquirente,
+# misma forma de pago y mismo efectivo recibido o referencia), se devuelve esa (repetida? = true) sin emitir otra;
+# si no (p. ej. el mismo carrito a otro cliente desde otra pestaña), la venta se rechaza para que el cajero la
+# revise y la cobre de nuevo con la serie actual.
 class Ventas::Cobrar
   Resultado = Data.define(:factura, :pago, :stock_negativo, :repetida) do
     def repetida? = repetida
@@ -48,7 +50,9 @@ class Ventas::Cobrar
       forma = forma.to_s
 
       Factura.transaction do
-        if (repetida = venta_repetida(serie_vista, lineas, forma))
+        pedido = { lineas: lineas, forma: forma, documento: Cliente.documento_de_venta(cliente_documento),
+                   nombre: cliente_nombre, efectivo_recibido_centavos: efectivo_recibido_centavos, referencia: referencia }
+        if (repetida = venta_repetida(serie_vista, pedido))
           next Resultado.new(factura: repetida, pago: repetida.pagos.first, stock_negativo: [], repetida: true)
         end
 
@@ -117,7 +121,7 @@ class Ventas::Cobrar
       resultado.existencia if resultado.stock_negativo?
     end
 
-    def venta_repetida(serie_vista, lineas, forma)
+    def venta_repetida(serie_vista, pedido)
       return if serie_vista.nil?
 
       ultimo = SerieDocumento.ultimo_numero(caja, :factura)
@@ -126,15 +130,41 @@ class Ventas::Cobrar
       desde = format("%s-%08d", caja.identificador(:factura), serie_vista.to_i)
       nuevas = Factura.factura.emitida.where(sesion_caja: sesion_caja, usuario: usuario).where("numero > ?", desde)
                       .includes(:items, :pagos).order(:numero)
-      huella = huella_de(lineas.map { |l| [ l[:producto].id, l[:cantidad_milesimas], l[:precio_unit_centavos], l[:descuento_centavos] ] }, forma)
-      repetida = nuevas.detect do |factura|
-        huella_de(factura.items.map { |i| [ i.producto_id, i.cantidad_milesimas, i.precio_unit_centavos, i.descuento_centavos ] },
-                  factura.pagos.first&.forma) == huella
-      end
+      repetida = nuevas.detect { |factura| misma_venta?(factura, pedido) }
       repetida or raise Ventas::Error,
                         "Se registró otra venta en #{caja.nombre} desde que se cargó esta pantalla. " \
                         "Revise la venta y cobre de nuevo."
     end
 
-    def huella_de(lineas, forma) = [ lineas.sort, forma.to_s ]
+    # La factura ya emitida es este mismo cobro (un doble clic o un reenvío), no otra venta con el mismo carrito.
+    def misma_venta?(factura, pedido)
+      pago = factura.pagos.first
+      return false unless pago && pago.forma == pedido[:forma]
+      return false unless lineas_de_factura(factura) == lineas_del_pedido(pedido[:lineas])
+      return false unless mismo_adquirente?(factura, pedido[:documento], pedido[:nombre])
+
+      if pago.forma_efectivo?
+        pago.efectivo_recibido_centavos == (pedido[:efectivo_recibido_centavos] || factura.total_centavos)
+      else
+        pago.referencia.to_s == pedido[:referencia].to_s.strip
+      end
+    end
+
+    def lineas_del_pedido(lineas)
+      lineas.map { |l| [ l[:producto].id, l[:cantidad_milesimas], l[:precio_unit_centavos], l[:descuento_centavos] ] }.sort
+    end
+
+    def lineas_de_factura(factura)
+      factura.items.map { |i| [ i.producto_id, i.cantidad_milesimas, i.precio_unit_centavos, i.descuento_centavos ] }.sort
+    end
+
+    # Con RTN basta el RTN (el nombre lo pone el cliente registrado); sin RTN, la identidad y el nombre impreso.
+    def mismo_adquirente?(factura, documento, nombre)
+      tipo, numero = documento
+      return factura.cliente_rtn == numero if tipo == :rtn
+      return false if factura.cliente_rtn.present? || factura.cliente_identidad.to_s != numero.to_s
+
+      nombre_impreso = nombre.to_s.strip.presence || Invoicehn::Customer::CONSUMIDOR_FINAL_LEGEND
+      factura.cliente_nombre.to_s.squish.downcase == nombre_impreso.squish.downcase
+    end
 end

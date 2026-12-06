@@ -205,6 +205,32 @@ class PosVentaTest < ActionDispatch::IntegrationTest
     assert_equal 1, facturas
   end
 
+  # Hallazgo de QA: con la huella solo de líneas y forma de pago, la venta al Cliente Dos se descartaba como
+  # repetida y se mostraba la factura del Cliente Uno. Ahora se rechaza (422) con la serie nueva en la pantalla,
+  # y al cobrar de nuevo queda la factura del Cliente Dos.
+  test "dos pestañas de la misma caja: la venta a otro cliente con el mismo carrito no se toma por doble clic" do
+    iniciar_sesion(usuarios(:cajero))
+    arroz = [ { producto_id: productos(:arroz).id, cantidad: "1", descuento: "" } ]
+    cobrar(lineas: arroz, efectivo_recibido: "50", cliente_documento: "05019005123499", cliente_nombre: "Cliente Uno, S.A.")
+    assert_response :see_other
+    primera = response.location
+
+    dos = { lineas: arroz, efectivo_recibido: "100", cliente_documento: "08019005000001", cliente_nombre: "Cliente Dos, S.A." }
+    conteos = -> { sin_tenant { [ Factura.count, Pago.count, MovimientoInventario.count ] } }
+    antes = conteos.call
+    cobrar(**dos)
+    assert_equal antes, conteos.call, "la venta al Cliente Dos no deja factura, pago ni kardex"
+    assert_response :unprocessable_entity
+    assert_select "#alert", text: /Se registró otra venta en Caja 1/
+    assert_select "input[name=serie_vista][value='1']"
+
+    cobrar(**dos, serie_vista: "1")
+    assert_response :see_other
+    refute_equal primera, response.location
+    assert_equal "08019005000001", sin_tenant { Factura.order(:id).last.cliente_rtn }
+    assert_equal 2, facturas
+  end
+
   test "tarjeta con referencia y cliente con RTN nuevo" do
     iniciar_sesion(usuarios(:cajero))
     cobrar(forma: "tarjeta", referencia: "Voucher 991", cliente_documento: "0501-9005-123499",
