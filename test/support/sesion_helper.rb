@@ -5,13 +5,18 @@
 #   cerrar_sesion
 #
 # Todas las fixtures de usuarios tienen la contraseña SesionHelper::CLAVE.
+# iniciar_sesion falla (Minitest::Assertion "No se pudo iniciar sesión ...") si el login se rechaza:
+# la prueba nunca sigue sin sesión creyendo que la tiene.
 module SesionHelper
   CLAVE = "clave-de-prueba"
 
   module Integracion
     def iniciar_sesion(usuario, empresa: nil)
       post session_path, params: { email: usuario.email, password: CLAVE }
-      assert_response :redirect, "No se pudo iniciar sesión como #{usuario.email}"
+      rechazo = "No se pudo iniciar sesión como #{usuario.email}"
+      assert_response :redirect, rechazo
+      refute_equal new_session_url, response.location, "#{rechazo}: el login lo devolvió a la pantalla de entrada"
+      assert cookies[:session_id].present?, "#{rechazo}: no quedó la cookie de sesión"
       return unless empresa
 
       patch seleccion_empresa_path, params: { empresa_id: empresa.id }
@@ -29,11 +34,15 @@ module SesionHelper
       fill_in "Correo", with: usuario.email
       fill_in "Contraseña", with: CLAVE
       click_on "Entrar"
-      if empresa
-        assert_text "Escoja la empresa"
-        within("#empresas") { click_on empresa.nombre_visible }
+      # El login rechazado vuelve a la pantalla de entrada con el aviso.
+      unless has_no_current_path?(new_session_path) && has_no_text?("Correo o contraseña incorrectos")
+        flunk "No se pudo iniciar sesión como #{usuario.email}"
       end
-      assert_no_current_path new_session_path
+      return unless empresa
+
+      assert_text "Escoja la empresa"
+      within("#empresas") { click_on empresa.nombre_visible }
+      assert_selector "#empresa-activa", text: empresa.nombre_visible
     end
 
     def cerrar_sesion

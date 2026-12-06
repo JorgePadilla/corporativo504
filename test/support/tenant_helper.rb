@@ -46,8 +46,27 @@ module TenantHelper
 
   # Para pruebas de integración y de sistema: la respuesta no contiene datos de la otra empresa.
   #   get productos_path; assert_respuesta_aislada(productos(:clavos).nombre)
+  # Exige una respuesta que muestre algo: en integración, un 2xx (una redirección al login o un 403
+  # no prueban nada); en sistema, que no esté en la pantalla de entrada. Busca cada texto tal cual,
+  # escapado como lo pinta ERB ("Tom &amp; Jerry&#39;s") y en el texto visible del HTML.
   def assert_respuesta_aislada(*textos_ajenos)
-    cuerpo = respond_to?(:page) ? page.html : response.body
-    textos_ajenos.each { |texto| refute_includes cuerpo, texto.to_s, "La respuesta muestra un dato de otra empresa" }
+    if respond_to?(:page)
+      refute_equal new_session_path, page.current_path,
+                   "assert_respuesta_aislada: la página es la de entrada; no hay nada que comparar"
+      cuerpo = page.html
+    else
+      assert response.successful?,
+             "assert_respuesta_aislada necesita una respuesta 2xx; fue #{response.status}" \
+             "#{" a #{response.location}" if response.redirect?}"
+      cuerpo = response.body
+    end
+
+    visible = Nokogiri::HTML(cuerpo).text
+    textos_ajenos.each do |texto|
+      texto = texto.to_s
+      [ cuerpo.include?(texto), cuerpo.include?(ERB::Util.html_escape(texto)), visible.include?(texto) ].each do |aparece|
+        refute aparece, "La respuesta muestra un dato de otra empresa: #{texto.inspect}"
+      end
+    end
   end
 end
