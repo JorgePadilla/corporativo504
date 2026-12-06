@@ -56,8 +56,10 @@ class Admin::CaiRangosController < ApplicationController
     end
 
     def cargar_cajas
-      @cajas = policy_scope(Caja).activas.includes(:tienda).order("tiendas.establecimiento", :punto_emision)
-                                 .references(:tienda).to_a
+      # Activas; al editar, también la caja actual aunque esté inactiva.
+      cajas = policy_scope(Caja)
+      @cajas = cajas.activas.or(cajas.where(id: @rango&.caja_id)).includes(:tienda)
+                    .order("tiendas.establecimiento", :punto_emision).references(:tienda).to_a
     end
 
     # La caja solo de las permitidas: un id ajeno falla con 404.

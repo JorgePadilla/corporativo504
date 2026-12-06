@@ -51,8 +51,11 @@ class Admin::CajasController < ApplicationController
     end
 
     def cargar_opciones
-      @tiendas = policy_scope(Tienda).activas.order(:establecimiento).to_a
-      @bodegas = Bodega.activas.where(tienda_id: @tiendas.map(&:id)).order(:nombre).to_a
+      # Activas; al editar, también la tienda y la bodega actuales aunque estén inactivas.
+      tiendas = policy_scope(Tienda)
+      @tiendas = tiendas.activas.or(tiendas.where(id: @caja&.tienda_id)).order(:establecimiento).to_a
+      bodegas = Bodega.where(tienda_id: @tiendas.map(&:id))
+      @bodegas = bodegas.activas.or(bodegas.where(id: @caja&.bodega_id)).order(:nombre).to_a
     end
 
     # Tienda y bodega solo de las permitidas (de esta empresa y, si el admin está limitado, de su tienda).

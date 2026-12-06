@@ -150,4 +150,17 @@ class Admin::MembresiasTest < ActionDispatch::IntegrationTest
     get edit_admin_membresia_path(membresias(:bodeguero))
     assert_response :not_found
   end
+
+  test "al editar una membresía de una tienda inactiva la conserva (no cae en todas las tiendas)" do
+    membresias(:cajero).update!(tienda: tiendas(:norte))
+    sin_tenant { tiendas(:norte).update!(activa: false) }
+
+    get edit_admin_membresia_path(membresias(:cajero))
+    assert_response :success
+    assert_select "select#membresia_tienda_id option[selected][value=?]", tiendas(:norte).id.to_s
+
+    patch admin_membresia_path(membresias(:cajero)), params: { membresia: { rol: "supervisor" } }
+    assert_redirected_to admin_membresias_path
+    assert_equal [ "supervisor", tiendas(:norte).id ], membresias(:cajero).reload.values_at(:rol, :tienda_id)
+  end
 end

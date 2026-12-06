@@ -31,7 +31,7 @@ class Admin::AdministracionSistemaTest < ApplicationSystemTestCase
     within("#cajas-admin tr", text: "Caja Norte 2") { click_on "Rango CAI" }
     fill_in "CAI", with: "9C0A2D-8E1F47-5B3C9D-6A0B8C-7D4E0F-3A"
     fill_in "Al número", with: "1000"
-    fill_in "Fecha límite de emisión", with: (Date.current + 365).strftime("%m%d%Y")
+    fill_in "Fecha límite de emisión", with: Date.current + 365
     click_on "Guardar rango"
     assert_text "Rango CAI de Caja Norte 2 registrado."
     assert_selector "#rangos-cai tr", text: /Caja Norte 2.*1,000.*Vigente/m

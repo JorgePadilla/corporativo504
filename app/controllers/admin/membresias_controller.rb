@@ -34,15 +34,16 @@ class Admin::MembresiasController < ApplicationController
   end
 
   def edit
-    @tiendas = tiendas_asignables
+    @tiendas = tiendas_asignables(incluir: @membresia.tienda_id)
   end
 
   def update
-    @tiendas = tiendas_asignables
+    @tiendas = tiendas_asignables(incluir: @membresia.tienda_id)
     atributos = params.expect(membresia: %i[rol tienda_id])
-    atributos[:tienda_id] = atributos[:tienda_id].presence
+    atributos[:tienda_id] = atributos[:tienda_id].presence if atributos.key?(:tienda_id)
+    tienda_id = atributos.key?(:tienda_id) ? atributos[:tienda_id]&.to_i : @membresia.tienda_id
 
-    if !policy(Membresia).tienda_asignable?(atributos[:tienda_id]&.to_i)
+    if !policy(Membresia).tienda_asignable?(tienda_id)
       @membresia.assign_attributes(atributos)
       @membresia.errors.add(:tienda, "no la puede asignar con su rol")
       render :edit, status: :unprocessable_content
@@ -73,5 +74,10 @@ class Admin::MembresiasController < ApplicationController
       atributos
     end
 
-    def tiendas_asignables = policy_scope(Tienda).activas.order(:establecimiento)
+    # Tiendas activas que el admin puede asignar; al editar, también la actual aunque esté inactiva
+    # (si no, el selector caería en "Todas las tiendas" sin que nadie lo note).
+    def tiendas_asignables(incluir: nil)
+      alcance = policy_scope(Tienda)
+      alcance.activas.or(alcance.where(id: incluir)).order(:establecimiento)
+    end
 end
