@@ -120,14 +120,14 @@
   }
   .tarjeta { @apply bg-superficie border border-borde rounded-2xl; }
   .tarjeta-viva {
-    transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s;
+    transition: translate 0.15s, scale 0.15s, box-shadow 0.15s, border-color 0.15s;
   }
   .tarjeta-viva:hover {
-    transform: translateY(-2px);
+    translate: 0 -2px;
     border-color: #A5B4FC;
     box-shadow: 0 14px 28px -16px rgb(79 70 229 / 0.55);
   }
-  .tarjeta-viva:active { transform: scale(0.98); }
+  .tarjeta-viva:active { scale: 0.98; }
   /* Superficie de vidrio: translúcida, con desenfoque. */
   .vidrio {
     background-color: rgb(255 255 255 / 0.72);
@@ -181,33 +181,35 @@
     @apply inline-flex items-center justify-center gap-2 rounded-xl bg-primario px-4 py-2.5 font-semibold text-white;
     background-image: linear-gradient(135deg, var(--color-primario), #4338CA);
     box-shadow: 0 1px 0 rgb(255 255 255 / 0.25) inset, 0 8px 20px -10px rgb(79 70 229 / 0.7);
-    transition: transform 0.12s, box-shadow 0.2s, background-color 0.15s;
+    transition: translate 0.12s, scale 0.12s, box-shadow 0.2s, background-color 0.15s;
   }
   .boton-primario:hover {
     @apply bg-primario-oscuro text-white;
-    transform: translateY(-1px);
+    background-image: linear-gradient(135deg, #4338CA, var(--color-primario-oscuro));
+    translate: 0 -1px;
     box-shadow: 0 1px 0 rgb(255 255 255 / 0.25) inset, 0 16px 30px -12px rgb(79 70 229 / 0.75);
   }
-  .boton-primario:active { transform: scale(0.98); }
+  .boton-primario:active { scale: 0.98; }
   .boton-primario:disabled, .boton-primario[aria-disabled="true"] {
     background-image: none;
     background-color: #A5B4FC;
     box-shadow: none;
-    transform: none;
+    translate: none;
+    scale: none;
     cursor: not-allowed;
   }
   .boton-secundario {
     @apply inline-flex items-center justify-center gap-2 rounded-xl border border-borde bg-superficie px-4 py-2.5 font-medium text-texto;
-    transition: border-color 0.15s, color 0.15s, transform 0.12s;
+    transition: border-color 0.15s, color 0.15s, scale 0.12s;
   }
   .boton-secundario:hover { @apply border-primario text-primario; }
-  .boton-secundario:active { transform: scale(0.98); }
+  .boton-secundario:active { scale: 0.98; }
   .boton-peligro {
     @apply inline-flex items-center justify-center gap-2 rounded-xl bg-error px-4 py-2.5 font-semibold text-white;
-    transition: transform 0.12s, box-shadow 0.2s, background-color 0.15s;
+    transition: scale 0.12s, box-shadow 0.2s, background-color 0.15s;
   }
   .boton-peligro:hover { @apply bg-red-700 text-white; box-shadow: 0 12px 24px -12px rgb(220 38 38 / 0.7); }
-  .boton-peligro:active { transform: scale(0.98); }
+  .boton-peligro:active { scale: 0.98; }
   .campo {
     @apply block w-full rounded-xl border border-borde bg-superficie px-3.5 py-2.5 text-texto placeholder:text-tenue;
     @apply focus:border-primario focus:ring-2 focus:ring-primario/30 focus:outline-none;

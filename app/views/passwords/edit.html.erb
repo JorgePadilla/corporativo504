@@ -1,14 +1,38 @@
 <% content_for :title, "Nueva contraseña" %>
-<h1 class="mb-5 font-display text-2xl font-bold">Nueva contraseña</h1>
+<div class="mb-6">
+  <span class="animate-anillo mb-4 flex size-12 items-center justify-center rounded-2xl bg-primario-suave text-primario" aria-hidden="true">
+    <svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/>
+    </svg>
+  </span>
+  <h1 class="animate-entra font-display text-3xl font-bold tracking-tight">Nueva contraseña</h1>
+  <p class="animate-entra retraso-1 mt-1.5 text-tenue">Use al menos <%= Usuario::CLAVE_MINIMA %> caracteres.</p>
+</div>
 
 <%= form_with url: password_path(params[:token]), method: :put, class: "flex flex-col gap-4" do |form| %>
-  <div>
+  <div class="animate-entra retraso-2" data-controller="ui--clave">
     <%= form.label :password, "Contraseña nueva", class: "etiqueta" %>
-    <%= form.password_field :password, required: true, autocomplete: "new-password", maxlength: 72, class: "campo" %>
+    <div class="relative">
+      <%= form.password_field :password, required: true, autocomplete: "new-password", maxlength: 72,
+                                         class: "campo pr-12", data: { "ui--clave-target": "campo" } %>
+      <button type="button" class="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-tenue transition-colors hover:bg-fondo hover:text-primario"
+              aria-label="Mostrar contraseña" aria-pressed="false" data-action="ui--clave#alternar" data-ui--clave-target="boton">
+        <svg class="size-5" data-ui--clave-target="cerrado" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>
+        </svg>
+        <svg class="hidden size-5" data-ui--clave-target="abierto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 3l18 18M10.6 10.6a2 2 0 002.8 2.8M9.9 5.1A10.4 10.4 0 0112 5c6.5 0 10 7 10 7a17.6 17.6 0 01-3.2 4.2M6.6 6.6A17.4 17.4 0 002 12s3.5 7 10 7a10 10 0 005.4-1.6"/>
+        </svg>
+      </button>
+    </div>
   </div>
-  <div>
+  <div class="animate-entra retraso-3">
     <%= form.label :password_confirmation, "Repita la contraseña", class: "etiqueta" %>
     <%= form.password_field :password_confirmation, required: true, autocomplete: "new-password", maxlength: 72, class: "campo" %>
   </div>
-  <%= form.submit "Guardar", class: "boton-primario w-full cursor-pointer" %>
+  <div class="animate-entra retraso-4">
+    <%= form.submit "Guardar", class: "boton-primario w-full cursor-pointer py-3" %>
+  </div>
 <% end %>

@@ -1,7 +1,13 @@
 <% content_for :title, "Sin acceso" %>
-<h1 class="font-display text-2xl font-bold">Todavía no tiene acceso</h1>
-<p class="mt-2 text-tenue">
-  Su usuario no pertenece a ninguna empresa activa. Pida al administrador de su empresa que le dé acceso,
-  o que vuelva a activar su membresía.
-</p>
-<%= button_to "Salir", session_path, method: :delete, class: "boton-secundario mt-6 w-full cursor-pointer" %>
+<div class="flex flex-col items-center text-center">
+  <%= image_tag "ilustraciones/password-lock-key.svg", alt: "", "aria-hidden": true, class: "animate-flota mb-4 h-36 w-auto",
+                                                     data: { ilustracion: "password-lock-key" } %>
+  <h1 class="animate-entra retraso-1 font-display text-2xl font-bold tracking-tight">Todavía no tiene acceso</h1>
+  <p class="animate-entra retraso-2 mt-2 text-tenue">
+    Su usuario no pertenece a ninguna empresa activa. Pida al administrador de su empresa que le dé acceso,
+    o que vuelva a activar su membresía.
+  </p>
+</div>
+<div class="animate-entra retraso-3 mt-6">
+  <%= button_to "Salir", session_path, method: :delete, class: "boton-secundario w-full cursor-pointer" %>
+</div>
