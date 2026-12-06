@@ -7,9 +7,11 @@
 # Qué muestra:
 #   - Catálogo con dos categorías: "Higiene (venta)" (cepillos, interdentales, enjuagues, pastas, hilo) e
 #     "Insumos clínicos" (guantes, resinas, brochas de profilaxis, pasta profiláctica, mascarillas, eyectores).
-#   - Compras al proveedor con número de factura: entran al stock y actualizan el costo promedio.
-#   - Ventas facturadas en caja (factura 01 con CAI): restan del stock en la misma venta.
-#   - Consumo en consultorio como ajuste de inventario con nota: resta los insumos usados.
+#   - Servicios sin stock (consulta, limpieza, restauración) con receta: al facturarlos restan sus insumos.
+#     ISV de los servicios: exento en el demo, pendiente de confirmar con el contador.
+#   - Compra al proveedor con varias líneas y la foto de su factura (db/seeds/archivos/, imagen de demostración).
+#   - Orden de consumo interno: los insumos que pide la asistente, restados de un solo.
+#   - Ventas facturadas en caja (factura 01 con CAI): higiene y servicios, en la misma venta.
 #   - Kardex por producto y existencias bajo mínimo para cuadrar a fin de mes.
 if Rails.env.production? && ENV["SEED_DEMO"] != "1"
   puts "clinica_dental: en producción no se carga (para cargarlo a propósito: SEED_DEMO=1)."
@@ -88,40 +90,63 @@ ActsAsTenant.without_tenant do
       [ codigo, producto ]
     end
 
-    # El historial se crea una sola vez: si ya hay facturas, la clínica demo ya tiene su mes.
+    # Servicios (sin stock) y su receta: lo que gasta una unidad del servicio, en milésimas de la unidad del insumo
+    # (una caja de 100 guantes: 2 pares = 4 guantes = 0.04 caja = 40).
+    servicios = {
+      "SRV-CONSULTA" => [ "Consulta y diagnóstico", 50_000, { "INS-GUANTES-M" => 20, "INS-MASCARILLA" => 20 } ],
+      "SRV-LIMPIEZA" => [ "Limpieza dental (profilaxis)", 90_000,
+                          { "INS-GUANTES-M" => 40, "INS-BROCHA-PROF" => 10, "INS-PASTA-PROF" => 20,
+                            "INS-MASCARILLA" => 20, "INS-EYECTOR" => 10 } ],
+      "SRV-RESINA" => [ "Restauración con resina", 150_000,
+                        { "INS-GUANTES-M" => 40, "INS-RESINA-A2" => 250, "INS-MASCARILLA" => 20, "INS-EYECTOR" => 10 } ]
+    }.to_h do |codigo, (nombre, precio, receta)|
+      servicio = Producto.find_or_initialize_by(codigo: codigo)
+      servicio.update!(nombre: nombre, categoria: "Servicios", unidad: "UND", precio_centavos: precio,
+                       tipo_isv: "exento", servicio: true, stock_minimo_milesimas: 0)
+      RecetaItem.reemplazar!(servicio, receta.map { |insumo, milesimas| { insumo: productos.fetch(insumo), cantidad_milesimas: milesimas } })
+      [ codigo, servicio ]
+    end
+
+    # La compra del mes, con varias líneas y la foto de la factura del proveedor (una sola vez).
+    unless Compra.exists?
+      foto = Rails.root.join("db/seeds/archivos/factura_proveedor_demo.jpg")
+      compra = Inventario::Compra.new(
+        bodegas: Bodega.where(id: bodega.id), usuario: asistente, bodega_id: bodega.id,
+        proveedor: "Depósito Dental del Norte (demo)", referencia: "000-001-01-00004610",
+        nota: "Pedido mensual de insumos",
+        foto: ActionDispatch::Http::UploadedFile.new(tempfile: File.open(foto, "rb"), filename: foto.basename.to_s,
+                                                    type: "image/jpeg"),
+        lineas: [ [ "INS-GUANTES-M", "10", "245.00" ], [ "INS-RESINA-A2", "2", "690.00" ],
+                  [ "INS-MASCARILLA", "10", "95.00" ], [ "INS-BROCHA-PROF", "3", "420.00" ] ]
+                  .each_with_index.to_h { |(codigo, cantidad, costo), i| [ i.to_s, { producto_id: productos.fetch(codigo).id.to_s, cantidad:, costo: } ] }
+      )
+      compra.guardar or raise "No se pudo registrar la compra demo: #{compra.errors.full_messages.to_sentence}"
+    end
+
+    # Lo que la asistente saca de bodega para el consultorio, en una sola orden (una sola vez).
+    unless OrdenConsumo.exists?
+      OrdenConsumo.registrar!(
+        bodega: bodega, usuario: asistente, nota: "Reposición del consultorio: semana 1",
+        lineas: { "INS-GUANTES-M" => 2, "INS-MASCARILLA" => 2, "INS-EYECTOR" => 1 }
+                  .map { |codigo, unidades| { producto: productos.fetch(codigo), cantidad_milesimas: unidades * 1_000 } }
+      )
+    end
+
+    # Ventas en recepción: higiene y servicios; cada factura resta del stock (los servicios, su receta).
     unless Factura.exists?
-      # Compra del mes: 10 cajas de guantes y 2 resinas más (la foto de la factura del proveedor).
-      { "INS-GUANTES-M" => [ 10, 24_500 ], "INS-RESINA-A2" => [ 2, 69_000 ] }.each do |codigo, (unidades, costo)|
-        Inventario::Kardex.registrar!(bodega: bodega, producto: productos.fetch(codigo), tipo: :compra,
-                                      cantidad_milesimas: unidades * 1_000, costo_unit_centavos: costo,
-                                      referencia: "F-001-001-01-00004610", usuario: asistente,
-                                      proveedor: "Depósito Dental del Norte (demo)")
-      end
-
-      # Lo que se gastó atendiendo pacientes (la "orden" que pide la asistente), como ajuste con nota.
-      [ [ "INS-GUANTES-M", 4, "Consumo en consultorio: semana 1 (limpiezas y resinas)" ],
-        [ "INS-MASCARILLA", 3, "Consumo en consultorio: semana 1" ],
-        [ "INS-BROCHA-PROF", 1, "Consumo en consultorio: limpiezas de la semana" ],
-        [ "INS-RESINA-A2", 2, "Consumo en consultorio: 6 restauraciones" ],
-        [ "INS-EYECTOR", 2, "Consumo en consultorio: semana 1" ] ].each do |codigo, unidades, nota|
-        producto = productos.fetch(codigo)
-        Inventario::Kardex.registrar!(bodega: bodega, producto: producto, tipo: :ajuste,
-                                      cantidad_milesimas: -unidades * 1_000, referencia: nil, usuario: asistente,
-                                      nota: nota) # al costo promedio
-      end
-
-      # Ventas de higiene a pacientes en recepción: cada factura resta del stock.
       sesion = caja.sesion_abierta || SesionCaja.abrir!(caja: caja, usuario: recepcion, fondo_inicial_centavos: 100_000)
       cobro = Ventas::Cobrar.new(sesion_caja: sesion, usuario: recepcion)
-      [ [ [ "HIG-ENJ-500", 2 ], [ "HIG-CEP-SUAVE", 1 ] ],
-        [ [ "HIG-INTERDENT", 1 ], [ "HIG-HILO", 2 ] ],
-        [ [ "HIG-CEP-ORTO", 2 ], [ "HIG-PASTA-SENS", 1 ], [ "HIG-ENJ-500", 1 ] ],
+      todos = productos.merge(servicios)
+      [ [ [ "SRV-LIMPIEZA", 1 ], [ "HIG-ENJ-500", 1 ], [ "HIG-CEP-SUAVE", 1 ] ],
+        [ [ "SRV-CONSULTA", 1 ], [ "HIG-INTERDENT", 1 ], [ "HIG-HILO", 2 ] ],
+        [ [ "SRV-RESINA", 2 ], [ "HIG-PASTA-SENS", 1 ] ],
+        [ [ "SRV-LIMPIEZA", 1 ], [ "HIG-CEP-ORTO", 2 ], [ "HIG-ENJ-500", 1 ] ],
         [ [ "HIG-ENJ-500", 10 ] ] ].each_with_index do |venta_lineas, i|
         lineas = venta_lineas.map do |codigo, unidades|
-          { producto: productos.fetch(codigo), cantidad_milesimas: unidades * 1_000, descuento_centavos: 0 }
+          { producto: todos.fetch(codigo), cantidad_milesimas: unidades * 1_000, descuento_centavos: 0 }
         end
         cobro.cobrar!(lineas: lineas, forma: i.even? ? :efectivo : :tarjeta,
-                      efectivo_recibido_centavos: (300_000 if i.even?), referencia: ("POS-#{1000 + i}" if i.odd?),
+                      efectivo_recibido_centavos: (500_000 if i.even?), referencia: ("POS-#{1000 + i}" if i.odd?),
                       token_cobro: SecureRandom.hex(16))
       end
     end
@@ -131,7 +156,7 @@ ActsAsTenant.without_tenant do
 
     Clínica dental demo (contraseña: #{clave})
       doctor@clinica.test      admin      · todo: catálogo, compras, reportes, usuarios
-      recepcion@clinica.test   cajero     · vende higiene en la caja Recepción
-      asistente@clinica.test   bodeguero  · compras e insumos (consumo en consultorio)
+      recepcion@clinica.test   cajero     · factura servicios e higiene en la caja Recepción
+      asistente@clinica.test   bodeguero  · compras con foto y órdenes de consumo de insumos
   TEXTO
 end
