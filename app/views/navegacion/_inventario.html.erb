@@ -17,5 +17,8 @@
     <% if policy(MovimientoInventario).ajuste? %>
       <%= enlace_navegacion "Ajustes", new_inventario_ajuste_path, activo: request.path.start_with?("#{inventario_root_path}/ajustes") %>
     <% end %>
+    <% if policy(MovimientoInventario).consumo? %>
+      <%= enlace_navegacion "Consumo interno", inventario_consumos_path, activo: request.path.start_with?(inventario_consumos_path) %>
+    <% end %>
   </div>
 <% end %>

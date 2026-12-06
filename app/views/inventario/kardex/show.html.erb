@@ -1,6 +1,7 @@
 <% content_for :title, "Kardex · #{@producto.nombre}" %>
 <% unidad = @producto.unidad %>
 <% saldo = @saldo_inicial %>
+<% ver_ordenes_consumo = policy(OrdenConsumo).show? %>
 
 <%= render PageHeaderComponent.new(titulo: "Kardex · #{@producto.nombre}",
                                    subtitulo: "#{@producto.codigo} · #{@bodega ? @bodega.nombre : "Todas las bodegas"}") do |c| %>
@@ -67,10 +68,17 @@
           <tr class="hover:bg-fondo/50" id="<%= dom_id(movimiento) %>">
             <td class="px-4 py-3 whitespace-nowrap cifra"><%= movimiento.created_at.strftime("%d/%m/%Y %H:%M") %></td>
             <td class="px-4 py-3 whitespace-nowrap">
-              <%= render BadgeComponent.new(tono: (movimiento.entrada? ? :exito : :error)).with_content(movimiento.etiqueta_tipo) %>
+              <%= render BadgeComponent.new(tono: (movimiento.tipo_consumo? ? :aviso : (movimiento.entrada? ? :exito : :error))).with_content(movimiento.etiqueta_tipo) %>
             </td>
             <td class="px-4 py-3 whitespace-nowrap"><%= movimiento.bodega.nombre %></td>
-            <td class="px-4 py-3 whitespace-nowrap cifra text-tenue"><%= movimiento.referencia.presence || "—" %></td>
+            <td class="px-4 py-3 whitespace-nowrap cifra text-tenue">
+              <% if movimiento.orden_consumo && ver_ordenes_consumo %>
+                <%= link_to movimiento.referencia.presence || movimiento.orden_consumo.referencia, inventario_consumo_path(movimiento.orden_consumo),
+                            aria: { label: "Orden de consumo #{movimiento.orden_consumo.referencia}" } %>
+              <% else %>
+                <%= movimiento.referencia.presence || "—" %>
+              <% end %>
+            </td>
             <td class="px-4 py-3 text-right cifra text-exito"><%= cantidad(movimiento.cantidad_milesimas) if movimiento.entrada? %></td>
             <td class="px-4 py-3 text-right cifra text-error"><%= cantidad(-movimiento.cantidad_milesimas) unless movimiento.entrada? %></td>
             <td class="px-4 py-3 text-right cifra font-semibold"><%= cantidad(saldo) %></td>

@@ -19,7 +19,7 @@ module Inventario
       movimientos = movimientos.where(bodega: @bodega) if @bodega
 
       @saldo_inicial = movimientos.where(created_at: ...inicio).sum(:cantidad_milesimas)
-      @movimientos = movimientos.where(created_at: inicio...fin).cronologico.includes(:bodega, :usuario).to_a
+      @movimientos = movimientos.where(created_at: inicio...fin).cronologico.includes(:bodega, :usuario, :orden_consumo).to_a
       @existencia = Existencia.where(bodega_id: (@bodega ? [ @bodega.id ] : @bodegas.map(&:id)), producto: @producto)
                               .sum(:cantidad_milesimas)
     end
