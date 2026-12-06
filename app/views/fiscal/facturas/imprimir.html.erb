@@ -164,10 +164,15 @@
 </div>
 
 <% if @autoimprimir %>
+  <%# Al cargar (visita directa) o enseguida si la página ya cargó (llegó por Turbo, p. ej. el redirect de pos). %>
   <script>
-    window.addEventListener("load", function () {
-      document.documentElement.dataset.impresion = "pedida";
-      window.print();
-    });
+    (function () {
+      function imprimir() {
+        if (document.body.dataset.impresion === "pedida") return;
+        document.body.dataset.impresion = "pedida";
+        window.print();
+      }
+      if (document.readyState === "complete") { setTimeout(imprimir, 0); } else { window.addEventListener("load", imprimir); }
+    })();
   </script>
 <% end %>

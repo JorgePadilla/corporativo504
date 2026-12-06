@@ -39,7 +39,7 @@ class FiscalFactura80mmTest < ApplicationSystemTestCase
     visit fiscal_imprimir_factura_path(factura)
 
     # window.print() se pidió al cargar (la impresora térmica la escoge el diálogo del navegador).
-    assert_selector "html[data-impresion='pedida']", visible: :all
+    assert_selector "body[data-impresion='pedida']", visible: :all
     assert_no_selector "#errores-validacion"
 
     within "#emisor" do # Art. 10 num. 1: los 7 datos del emisor
@@ -117,7 +117,7 @@ class FiscalFactura80mmTest < ApplicationSystemTestCase
     iniciar_sesion(usuarios(:supervisor))
     visit fiscal_imprimir_factura_path(nota)
 
-    assert_selector "html[data-impresion='pedida']", visible: :all
+    assert_selector "body[data-impresion='pedida']", visible: :all
     within("#documento") { assert_text "NOTA DE CRÉDITO" }
     within("#documento") { assert_text "No. 000-001-06-00000001" }
     within("#autorizacion") { assert_text "CAI: #{cai_rangos(:caja1_nota_credito).cai}" }
@@ -148,7 +148,17 @@ class FiscalFactura80mmTest < ApplicationSystemTestCase
     visit fiscal_imprimir_factura_path(factura, imprimir: 0)
     within("#documento") { assert_selector "#leyenda-anulada", text: "ANULADA" }
     within("#pie") { assert_text "ANULADA el #{Date.current.strftime("%d/%m/%Y")}: Precio equivocado" }
-    assert_no_selector "html[data-impresion='pedida']", visible: :all
+    assert_no_selector "body[data-impresion='pedida']", visible: :all
+  end
+
+  test "llegando por Turbo (como el redirect de pos después de cobrar) también abre el diálogo de impresión" do
+    factura = emitir!(lineas: [ { producto: productos(:arroz), cantidad_milesimas: 1_000 } ])
+    iniciar_sesion(usuarios(:cajero))
+    visit fiscal_factura_path(factura)
+    assert_selector "#imprimir-factura"
+    page.execute_script("Turbo.visit(#{fiscal_imprimir_factura_path(factura).to_json})")
+    assert_selector "#factura-80mm"
+    assert_selector "body[data-impresion='pedida']", visible: :all
   end
 
   test "el cajero no reimprime facturas de otros turnos" do
