@@ -1,0 +1,14 @@
+centro:
+  empresa: principal
+  tienda: centro
+  nombre: Bodega Centro
+
+norte:
+  empresa: principal
+  tienda: norte
+  nombre: Bodega Norte
+
+segunda:
+  empresa: secundaria
+  tienda: segunda
+  nombre: Bodega Guamilito

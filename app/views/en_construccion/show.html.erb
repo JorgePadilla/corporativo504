@@ -1,0 +1,3 @@
+<% content_for :title, "En construcción" %>
+<%= render PageHeaderComponent.new(titulo: t("frentes.#{@frente}", default: @frente.humanize)) %>
+<%= render EstadoVacioComponent.new(titulo: "En construcción", descripcion: "Esta sección todavía se está construyendo.") %>

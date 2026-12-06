@@ -1,16 +1,26 @@
 # Be sure to restart your server when you modify this file.
 
-# Add new inflection rules using the following format. Inflections
-# are locale specific, and you may define rules for as many different
-# locales as you wish. All of these examples are active by default:
-# ActiveSupport::Inflector.inflections(:en) do |inflect|
-#   inflect.plural /^(ox)$/i, "\\1en"
-#   inflect.singular /^(ox)en/i, "\\1"
-#   inflect.irregular "person", "people"
-#   inflect.uncountable %w( fish sheep )
-# end
-
-# These inflection rules are supported but not enabled by default:
-# ActiveSupport::Inflector.inflections(:en) do |inflect|
-#   inflect.acronym "RESTful"
-# end
+# Plurales del español para el dominio. Rails pluraliza con las reglas inglesas
+# (locale :en), así que aquí van las palabras del dominio que no terminan en vocal.
+# Las tablas compuestas (sesiones_caja, movimientos_inventario, series_documento...)
+# no se pueden adivinar: sus modelos declaran table_name y las asociaciones class_name.
+ActiveSupport::Inflector.inflections(:en) do |inflect|
+  inflect.irregular "sesion", "sesiones"
+  inflect.irregular "serie", "series"
+  inflect.irregular "rol", "roles"
+  inflect.irregular "unidad", "unidades"
+  inflect.irregular "proveedor", "proveedores"
+  inflect.irregular "emision", "emisiones"
+  inflect.irregular "administracion", "administraciones"
+  # La regla inglesa datum/data deja igual las palabras en -ta/-ia (nota, venta, membresia...).
+  %w[nota venta tarjeta cuenta boleta existencia membresia categoria].each { |w| inflect.irregular w, "#{w}s" }
+  inflect.irregular "nota_credito", "notas_credito"
+  inflect.irregular "movimiento_caja", "movimientos_caja"
+  inflect.irregular "movimiento_inventario", "movimientos_inventario"
+  inflect.irregular "sesion_caja", "sesiones_caja"
+  inflect.irregular "sesion_usuario", "sesiones_usuario"
+  inflect.irregular "serie_documento", "series_documento"
+  inflect.irregular "cierre_sesion", "cierres_sesion"
+  inflect.irregular "venta_diaria", "ventas_diarias"
+  inflect.irregular "nota_credito_diaria", "notas_credito_diarias"
+end

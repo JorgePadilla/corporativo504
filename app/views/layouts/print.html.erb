@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<%# Factura de 80 mm: siempre negro sobre blanco, sin tema ni fuentes externas. Se imprime con window.print(). %>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <title><%= content_for(:title) || "Factura" %></title>
+    <%= csrf_meta_tags %>
+    <style>
+      @page { size: 80mm auto; margin: 0; }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; background: #fff; color: #000; }
+      body { width: 80mm; padding: 3mm 4mm; font: 12px/1.35 "Courier New", ui-monospace, monospace; }
+      h1, h2, h3, p { margin: 0; }
+      table { width: 100%; border-collapse: collapse; }
+      td, th { padding: 0; vertical-align: top; text-align: left; }
+      .derecha { text-align: right; }
+      .centro { text-align: center; }
+      .negrita { font-weight: bold; }
+      .linea { border-top: 1px dashed #000; margin: 2mm 0; }
+      .no-imprimir { margin-top: 4mm; }
+      @media print { .no-imprimir { display: none; } }
+    </style>
+    <%= yield :head %>
+  </head>
+  <body>
+    <%= yield %>
+  </body>
+</html>

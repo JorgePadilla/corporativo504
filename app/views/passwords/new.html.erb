@@ -1,0 +1,11 @@
+<% content_for :title, "Cambiar contraseña" %>
+<h1 class="mb-5 font-display text-2xl font-bold">¿Olvidó su contraseña?</h1>
+
+<%= form_with url: passwords_path, class: "flex flex-col gap-4" do |form| %>
+  <div>
+    <%= form.label :email, "Correo", class: "etiqueta" %>
+    <%= form.email_field :email, required: true, autofocus: true, autocomplete: "username", value: params[:email], class: "campo" %>
+  </div>
+  <%= form.submit "Enviar instrucciones", class: "boton-primario w-full cursor-pointer" %>
+  <%= link_to "Volver", new_session_path, class: "text-center text-sm" %>
+<% end %>

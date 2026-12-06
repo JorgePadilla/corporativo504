@@ -1,0 +1,56 @@
+# Contraseña de todos: SesionHelper::CLAVE = "clave-de-prueba" (test/support/sesion_helper.rb).
+<% digest = BCrypt::Password.create("clave-de-prueba", cost: BCrypt::Engine::MIN_COST) %>
+plataforma:
+  nombre: Paula Plataforma
+  email: plataforma@corporativo504.test
+  password_digest: <%= digest %>
+  plataforma: true
+
+admin:
+  nombre: Ana Admin
+  email: admin@principal.test
+  password_digest: <%= digest %>
+
+supervisor:
+  nombre: Sergio Supervisor
+  email: supervisor@principal.test
+  password_digest: <%= digest %>
+
+cajero:
+  nombre: María Cajera
+  email: cajero@principal.test
+  password_digest: <%= digest %>
+
+bodeguero:
+  nombre: Bruno Bodeguero
+  email: bodeguero@principal.test
+  password_digest: <%= digest %>
+
+# Admin en principal, cajero en secundaria.
+dueno:
+  nombre: Diego Dueño
+  email: dueno@corporativo504.test
+  password_digest: <%= digest %>
+
+cajero_segunda:
+  nombre: Carla Cajera Segunda
+  email: cajero@segunda.test
+  password_digest: <%= digest %>
+
+# Membresía desactivada en principal.
+membresia_inactiva:
+  nombre: Iván Inactivo
+  email: membresia-inactiva@principal.test
+  password_digest: <%= digest %>
+
+# Usuario desactivado (con membresía activa).
+desactivado:
+  nombre: Delia Desactivada
+  email: desactivada@principal.test
+  password_digest: <%= digest %>
+  activo: false
+
+sin_membresia:
+  nombre: Simón Sin Empresa
+  email: sin-empresa@corporativo504.test
+  password_digest: <%= digest %>

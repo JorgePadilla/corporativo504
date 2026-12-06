@@ -1,0 +1,28 @@
+<% content_for :title, "Escoger empresa" %>
+<h1 class="font-display text-2xl font-bold">Escoja la empresa</h1>
+<p class="mb-5 mt-1 text-tenue">Hola, <%= Current.usuario.nombre %>. ¿En cuál empresa va a trabajar?</p>
+
+<ul class="flex flex-col gap-3" id="empresas">
+  <% @membresias.each do |membresia| %>
+    <li>
+      <%= button_to seleccion_empresa_path, method: :patch, params: { empresa_id: membresia.empresa_id },
+            class: "tarjeta tarjeta-viva flex w-full cursor-pointer items-center justify-between gap-3 px-4 py-3 text-left",
+            form: { data: { turbo: false } } do %>
+        <span>
+          <span class="block font-semibold text-texto"><%= membresia.empresa.nombre_visible %></span>
+          <span class="block text-sm text-tenue"><%= membresia.rol.capitalize %></span>
+        </span>
+        <% if Current.sesion_usuario.empresa_id == membresia.empresa_id %>
+          <%= render BadgeComponent.new(tono: :exito, punto: true).with_content("Activa") %>
+        <% end %>
+      <% end %>
+    </li>
+  <% end %>
+</ul>
+
+<div class="mt-6 flex items-center justify-between text-sm">
+  <% if Current.usuario.plataforma? %>
+    <%= link_to "Consola plataforma", plataforma_root_path %>
+  <% end %>
+  <%= button_to "Salir", session_path, method: :delete, class: "text-tenue hover:text-error" %>
+</div>

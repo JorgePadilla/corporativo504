@@ -1,0 +1,30 @@
+# centro = casa matriz "000" (identificador 000-001-01 de invoicehn con caja1 "001").
+centro:
+  empresa: principal
+  nombre: Tienda Centro
+  establecimiento: "000"
+  direccion: Col. Palmira, Tegucigalpa M.D.C.
+  telefono: 2222-3333
+  plan: total
+  modulos:
+    inventario: true
+    reportes: true
+
+norte:
+  empresa: principal
+  nombre: Tienda Norte
+  establecimiento: "001"
+  direccion: Col. Kennedy, Tegucigalpa M.D.C.
+  telefono: 2222-4444
+  plan: pro
+  modulos:
+    inventario: true
+
+segunda:
+  empresa: secundaria
+  nombre: Ferretería Guamilito
+  establecimiento: "000"
+  direccion: Barrio Guamilito, San Pedro Sula
+  telefono: 2550-1122
+  plan: basico
+  modulos: {}

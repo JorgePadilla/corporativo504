@@ -1,0 +1,5 @@
+caja1_factura:
+  empresa: principal
+  caja: caja1
+  tipo_documento: "01"
+  ultimo_numero: 0

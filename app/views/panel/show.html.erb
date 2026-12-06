@@ -1,0 +1,11 @@
+<% content_for :title, "Panel" %>
+<%= render PageHeaderComponent.new(titulo: "Panel", subtitulo: Current.empresa.nombre_visible) %>
+
+<section aria-label="Tiendas" class="flex flex-wrap gap-2" id="tiendas">
+  <% Current.tiendas_permitidas.activas.order(:establecimiento).each do |tienda| %>
+    <%= render BadgeComponent.new(tono: :primario).with_content("#{tienda.nombre} · #{tienda.establecimiento}") %>
+  <% end %>
+</section>
+
+<%# Toda cifra de ventas del panel se muestra solo con Permisos.permite?(Current.rol, :ver_ventas) (frente reportes). %>
+<%= render EstadoVacioComponent.new(titulo: "En construcción", descripcion: "El panel de su empresa llegará con los reportes.") %>

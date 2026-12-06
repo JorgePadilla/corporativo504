@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# QA completo: bin/qa corre bin/ci (estilo, seguridad, zeitwerk, pruebas, system tests, seeds, criterios).
+#   bin/qa           lo de cada PR
+#   bin/qa --final   además las pruebas de concurrencia, rendimiento y respaldo (QA_FINAL=1)
+#                    CI de GitHub corre bin/qa --final con QA_SIN_RENDIMIENTO=1 (sin las de rendimiento)
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+if [[ "${1:-}" == "--final" ]]; then
+  export QA_FINAL=1
+  echo "== QA final: incluye pruebas de concurrencia, rendimiento y respaldo =="
+elif [[ -n "${1:-}" ]]; then
+  echo "Uso: bin/qa [--final]" >&2
+  exit 64
+fi
+
+exec bin/ci

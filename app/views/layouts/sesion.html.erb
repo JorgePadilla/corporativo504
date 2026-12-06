@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <title><%= [content_for(:title), Rails.configuration.x.app_name].compact.join(" · ") %></title>
+    <%= render "layouts/compartido/head" %>
+  </head>
+
+  <body class="fondo-puntos flex min-h-screen items-center justify-center p-6">
+    <div class="w-full max-w-md">
+      <div class="mb-6 flex items-center justify-center gap-2.5">
+        <span class="flex size-10 items-center justify-center rounded-xl bg-linear-135 from-primario to-acento font-display text-lg font-bold text-white">5</span>
+        <span class="font-display text-xl font-bold"><%= Rails.configuration.x.app_name %></span>
+      </div>
+      <div class="tarjeta animate-entra p-7 shadow-xl shadow-indigo-900/5">
+        <div class="mb-4"><%= render FlashComponent.new(flash: flash) %></div>
+        <%= yield %>
+      </div>
+    </div>
+  </body>
+</html>

@@ -1,0 +1,14 @@
+# Turno abierto de la cajera en la Caja 1.
+abierta:
+  empresa: principal
+  caja: caja1
+  usuario: cajero
+  abierta_at: <%= 2.hours.ago.utc.to_fs(:db) %>
+  fondo_inicial_centavos: 50000
+
+segunda_abierta:
+  empresa: secundaria
+  caja: caja_segunda
+  usuario: cajero_segunda
+  abierta_at: <%= 1.hour.ago.utc.to_fs(:db) %>
+  fondo_inicial_centavos: 20000
