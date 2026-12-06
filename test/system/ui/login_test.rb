@@ -3,6 +3,7 @@ require "application_system_test_case"
 # Frente ui: login con el tema Vidrio Claro, animación corta y "reducir movimiento".
 class LoginUiTest < ApplicationSystemTestCase
   test "login: ilustración, aviso con sacudida al fallar y entrada al panel" do
+    errores_de_consola # descarta lo que quedó de pruebas anteriores en el mismo navegador
     visit new_session_path
 
     assert_selector "h1", text: "Iniciar sesión"

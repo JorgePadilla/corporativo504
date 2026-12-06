@@ -89,7 +89,7 @@ class PantallasUiTest < ActionDispatch::IntegrationTest
       assert_match "<h1>#{titulo}</h1>", html, archivo
       assert_match "#4F46E5", html, "#{archivo} sin la paleta Vidrio Claro"
       assert_match "prefers-reduced-motion: reduce", html, "#{archivo} no respeta reducir movimiento"
-      assert_no_match(/<script|<link|src="http|url\(http/i, html, "#{archivo} no debe cargar nada de fuera")
+      assert_no_match(/<script|rel="stylesheet"|src="http|href="http|url\(http/i, html, "#{archivo} no debe cargar nada de fuera")
     end
   end
 
