@@ -109,6 +109,11 @@ Convenciones del esquema que los frentes deben respetar:
   los dos o ninguno, y recibido = monto + vuelto.
 - Notas de crédito (06): totales, subtotales e items se guardan **positivos** (igual que en la factura); el signo
   lo pone el reporte (`v_notas_credito_diarias` se resta de las ventas; `devoluciones_efectivo` del efectivo).
+- **Una factura (01/06/07) es inmutable** (`app/models/factura.rb`): `destroy`/`delete` fallan (y no arrastran
+  items ni pagos); ya guardada solo acepta la anulación: `estado` emitida → anulada con `anulada_at` y
+  `motivo_anulacion` (una anulada ya no cambia). Por eso fiscal **inserta la factura completa** (totales, cliente,
+  `documento`) en el `create!`; items y pagos se agregan después sin tocar la factura. `tienda_id` debe ser la tienda
+  de la caja de la sesión (`sesion_caja.caja.tienda_id`).
 - `facturas.documento` = `Invoicehn::Invoice#to_h` tal cual (JSON). Es lo que el store de invoicehn devuelve en
   `find` (`find(c).to_h == lo guardado`). El store lo reconstruye con `Invoicehn::Invoice.from_h`, **con
   `prices_include_isv: true`** cuando aplica (ver la gem).
