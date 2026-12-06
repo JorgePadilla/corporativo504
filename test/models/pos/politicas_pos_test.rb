@@ -48,6 +48,17 @@ class PosPoliticasTest < ActiveSupport::TestCase
     assert venta(:admin, :caja1).create?
   end
 
+  test "vender_con_turno? (escoger caja, con la sesión ya cargada) responde igual que show?" do
+    abrir!(:caja2, :admin)
+    abrir!(:caja_norte, :admin)
+    %i[admin supervisor cajero bodeguero].product(%i[caja1 caja2 caja_norte]).each do |m, c|
+      con_tenant(@empresa) do
+        politica = Pos::VentaPolicy.new(membresias(m), cajas(c))
+        assert_equal politica.show?, politica.vender_con_turno?(cajas(c).sesion_abierta), "#{m} en #{c}"
+      end
+    end
+  end
+
   test "pagos: los crea quien vende; verlos sigue a la factura" do
     %i[admin supervisor cajero].each { |m| assert con_tenant(@empresa) { PagoPolicy.new(membresias(m), Pago).create? }, m }
     refute con_tenant(@empresa) { PagoPolicy.new(membresias(:bodeguero), Pago).create? }
