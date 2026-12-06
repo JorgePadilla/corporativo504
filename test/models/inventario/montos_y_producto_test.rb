@@ -1,6 +1,8 @@
 require "test_helper"
 
 class Inventario::MontosYProductoTest < ActiveSupport::TestCase
+  include InventarioPruebasHelper
+
   test "Montos.centavos lee lempiras sin Float" do
     {
       "85.50" => 8_550, "85.5" => 8_550, "85" => 8_500, "0" => 0, ".5" => 50, "L 1,234.56" => 123_456,

@@ -1,4 +1,5 @@
-# Ayudantes de prueba del frente inventario.
+# Ayudantes de prueba del frente inventario. Solo los incluyen las pruebas del frente
+# (include InventarioPruebasHelper), para no ocupar nombres en las pruebas de otros frentes.
 #
 #   kardex!(bodegas(:centro), productos(:arroz), :compra, 10_000, costo_unit_centavos: 1_800)
 #   existencia(bodegas(:centro), productos(:arroz))   # => milésimas (0 si no hay fila)
@@ -20,5 +21,3 @@ module InventarioPruebasHelper
     sin_tenant { MovimientoInventario.where(bodega: bodega, producto: producto).sum(:cantidad_milesimas) }
   end
 end
-
-ActiveSupport.on_load(:active_support_test_case) { include InventarioPruebasHelper }

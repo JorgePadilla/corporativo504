@@ -3,6 +3,8 @@ require "test_helper"
 # Criterio de docs/PLAN.md: "Multi-tenant: Un usuario de la empresa A busca datos de la empresa B →
 # No ve nada; una prueba automatizada lo confirma". A = principal, B = secundaria (Ferretería La Segunda).
 class Inventario::AislamientoTest < ActionDispatch::IntegrationTest
+  include InventarioPruebasHelper
+
   setup do
     @clavos = productos(:clavos)
     @bodega_b = bodegas(:segunda)

@@ -61,7 +61,7 @@
           <% end %>
         <% end %>
         <% t.columna("Mínimo", alinear: :derecha) { |p| cantidad(p.stock_minimo_milesimas) } %>
-        <% t.columna("Estado") { |p| estado_existencia(@columnas.sum { |b| @cantidades.fetch([ p.id, b.id ], 0) }, p.stock_minimo_milesimas) } %>
+        <% t.columna("Estado") { |p| inventario_estado_existencia(@columnas.sum { |b| @cantidades.fetch([ p.id, b.id ], 0) }, p.stock_minimo_milesimas) } %>
         <% if ver_kardex %>
           <% t.columna(tag.span("Acciones", class: "sr-only")) do |p| %>
             <%= link_to "Kardex", inventario_producto_kardex_path(p, bodega_id: @bodega&.id), aria: { label: "Kardex de #{p.nombre}" } %>

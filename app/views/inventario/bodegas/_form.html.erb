@@ -1,15 +1,15 @@
 <%= form_with model: bodega, url: (bodega.persisted? ? inventario_bodega_path(bodega) : inventario_bodegas_path),
               scope: :bodega, class: "tarjeta animate-entra flex max-w-xl flex-col gap-5 p-6", id: "form-bodega" do |f| %>
-  <%= errores_formulario(bodega) %>
+  <%= inventario_errores(bodega) %>
 
   <div>
     <%= f.label :nombre, "Nombre", class: "etiqueta" %>
-    <%= f.text_field :nombre, class: clase_campo(bodega, :nombre), required: true, placeholder: "Bodega principal", autofocus: true %>
+    <%= f.text_field :nombre, class: inventario_clase_campo(bodega, :nombre), required: true, placeholder: "Bodega principal", autofocus: true %>
   </div>
   <div>
     <%= f.label :tienda_id, "Tienda", class: "etiqueta" %>
     <%= f.select :tienda_id, tiendas.map { |tienda| [ "#{tienda.nombre} (#{tienda.establecimiento})", tienda.id ] },
-                 { include_blank: tiendas.size > 1 ? "Escoja la tienda" : false }, class: clase_campo(bodega, :tienda, :tienda_id) %>
+                 { include_blank: tiendas.size > 1 ? "Escoja la tienda" : false }, class: inventario_clase_campo(bodega, :tienda, :tienda_id) %>
   </div>
   <label class="flex items-center gap-2 text-sm">
     <%= f.check_box :activa, class: "size-4 rounded border-borde text-primario" %>

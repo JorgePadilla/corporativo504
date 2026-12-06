@@ -1,16 +1,16 @@
 <%= form_with model: producto, url: (producto.persisted? ? inventario_producto_path(producto) : inventario_productos_path),
               scope: :producto, class: "tarjeta animate-entra flex max-w-3xl flex-col gap-5 p-6", id: "form-producto" do |f| %>
-  <%= errores_formulario(producto) %>
+  <%= inventario_errores(producto) %>
 
   <div class="grid gap-4 sm:grid-cols-2">
     <div>
       <%= f.label :codigo, "Código", class: "etiqueta" %>
-      <%= f.text_field :codigo, class: clase_campo(producto, :codigo), required: true, autocomplete: "off",
+      <%= f.text_field :codigo, class: inventario_clase_campo(producto, :codigo), required: true, autocomplete: "off",
                        placeholder: "Código de barras o interno", autofocus: producto.new_record? %>
     </div>
     <div>
       <%= f.label :nombre, "Nombre", class: "etiqueta" %>
-      <%= f.text_field :nombre, class: clase_campo(producto, :nombre), required: true, placeholder: "Arroz Progreso 1 lb" %>
+      <%= f.text_field :nombre, class: inventario_clase_campo(producto, :nombre), required: true, placeholder: "Arroz Progreso 1 lb" %>
     </div>
     <div>
       <%= f.label :categoria, "Categoría", class: "etiqueta" %>
@@ -21,21 +21,21 @@
     </div>
     <div>
       <%= f.label :unidad, "Unidad", class: "etiqueta" %>
-      <%= f.select :unidad, [ [ "Unidad (UND)", "UND" ], [ "Libra (LB)", "LB" ] ], {}, class: clase_campo(producto, :unidad) %>
+      <%= f.select :unidad, [ [ "Unidad (UND)", "UND" ], [ "Libra (LB)", "LB" ] ], {}, class: inventario_clase_campo(producto, :unidad) %>
     </div>
     <div>
       <%= f.label :precio_lempiras, "Precio con ISV (L)", class: "etiqueta" %>
-      <%= f.text_field :precio_lempiras, class: "#{clase_campo(producto, :precio_centavos)} cifra", inputmode: "decimal",
+      <%= f.text_field :precio_lempiras, class: "#{inventario_clase_campo(producto, :precio_centavos)} cifra", inputmode: "decimal",
                        required: true, placeholder: "0.00" %>
       <p class="mt-1 text-xs text-tenue">El precio de góndola, con el impuesto incluido.</p>
     </div>
     <div>
       <%= f.label :tipo_isv, "Impuesto", class: "etiqueta" %>
-      <%= f.select :tipo_isv, opciones_isv, {}, class: clase_campo(producto, :tipo_isv) %>
+      <%= f.select :tipo_isv, inventario_opciones_isv, {}, class: inventario_clase_campo(producto, :tipo_isv) %>
     </div>
     <div>
       <%= f.label :stock_minimo, "Stock mínimo", class: "etiqueta" %>
-      <%= f.text_field :stock_minimo, class: "#{clase_campo(producto, :stock_minimo_milesimas)} cifra", inputmode: "decimal" %>
+      <%= f.text_field :stock_minimo, class: "#{inventario_clase_campo(producto, :stock_minimo_milesimas)} cifra", inputmode: "decimal" %>
       <p class="mt-1 text-xs text-tenue">Por bodega, en la unidad del producto. Avisa cuando la existencia llega a este número.</p>
     </div>
     <% if producto.persisted? %>

@@ -4,18 +4,18 @@
 
 <%= form_with model: @ajuste, url: inventario_ajustes_path, class: "tarjeta animate-entra flex max-w-3xl flex-col gap-5 p-6",
               id: "form-ajuste" do |f| %>
-  <%= errores_formulario(@ajuste) %>
+  <%= inventario_errores(@ajuste) %>
 
   <div class="grid gap-4 sm:grid-cols-2">
     <div class="sm:col-span-2">
       <%= f.label :producto_id, "Producto", class: "etiqueta" %>
-      <%= f.select :producto_id, opciones_productos(@ajuste.producto_id), { include_blank: "Escoja el producto" },
-                   class: clase_campo(@ajuste, :producto_id), required: true %>
+      <%= f.select :producto_id, inventario_opciones_productos(@ajuste.producto_id), { include_blank: "Escoja el producto" },
+                   class: inventario_clase_campo(@ajuste, :producto_id), required: true %>
     </div>
     <div>
       <%= f.label :bodega_id, "Bodega", class: "etiqueta" %>
-      <%= f.select :bodega_id, opciones_bodegas(@ajuste.bodegas.ordenadas.includes(:tienda), @ajuste.bodega_id),
-                   { include_blank: "Escoja la bodega" }, class: clase_campo(@ajuste, :bodega_id), required: true %>
+      <%= f.select :bodega_id, inventario_opciones_bodegas(@ajuste.bodegas.ordenadas.includes(:tienda), @ajuste.bodega_id),
+                   { include_blank: "Escoja la bodega" }, class: inventario_clase_campo(@ajuste, :bodega_id), required: true %>
     </div>
     <fieldset>
       <legend class="etiqueta">Tipo de ajuste</legend>
@@ -30,12 +30,12 @@
     </fieldset>
     <div>
       <%= f.label :cantidad, "Cantidad", class: "etiqueta" %>
-      <%= f.text_field :cantidad, class: "#{clase_campo(@ajuste, :cantidad)} cifra", required: true, inputmode: "decimal",
+      <%= f.text_field :cantidad, class: "#{inventario_clase_campo(@ajuste, :cantidad)} cifra", required: true, inputmode: "decimal",
                        placeholder: "1" %>
     </div>
     <div>
       <%= f.label :nota, "Motivo", class: "etiqueta" %>
-      <%= f.text_field :nota, class: clase_campo(@ajuste, :nota), required: true, placeholder: "Bolsa rota en el estante" %>
+      <%= f.text_field :nota, class: inventario_clase_campo(@ajuste, :nota), required: true, placeholder: "Bolsa rota en el estante" %>
     </div>
   </div>
 

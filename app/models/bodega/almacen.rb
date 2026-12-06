@@ -5,8 +5,6 @@ module Bodega::Almacen
 
   included do
     scope :ordenadas, -> { order(:nombre, :id) }
-
-    normalizes :nombre, with: ->(texto) { texto.to_s.squish }
   end
 
   # "Bodega Centro · Tienda Centro" (para escoger bodega cuando hay varias tiendas).

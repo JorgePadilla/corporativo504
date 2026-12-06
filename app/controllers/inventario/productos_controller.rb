@@ -51,8 +51,12 @@ module Inventario
       end
 
       # costo_centavos no se recibe: lo mantiene el kardex con las compras (costo promedio).
+      # Los textos se limpian aquí (no con normalizes en el modelo, que cambiaría las búsquedas de otros frentes).
       def producto_params
-        params.expect(producto: %i[ codigo nombre categoria unidad precio_lempiras tipo_isv stock_minimo activo ])
+        atributos = params.expect(producto: %i[ codigo nombre categoria unidad precio_lempiras tipo_isv stock_minimo activo ])
+        %i[ codigo nombre categoria ].each { |campo| atributos[campo] = atributos[campo].to_s.squish if atributos.key?(campo) }
+        atributos[:categoria] = atributos[:categoria].presence if atributos.key?(:categoria)
+        atributos
       end
 
       def filtrados

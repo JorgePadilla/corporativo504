@@ -40,6 +40,7 @@ module Inventario
 
       def bodega_params
         atributos = params.expect(bodega: %i[ nombre tienda_id activa ])
+        atributos[:nombre] = atributos[:nombre].to_s.squish if atributos.key?(:nombre)
         # Solo una tienda permitida de la empresa activa (otra empresa o tienda queda en blanco y no valida).
         atributos[:tienda_id] = tiendas.find_by(id: atributos[:tienda_id])&.id if atributos.key?(:tienda_id)
         atributos

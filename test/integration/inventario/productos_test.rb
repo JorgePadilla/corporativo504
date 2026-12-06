@@ -1,6 +1,8 @@
 require "test_helper"
 
 class Inventario::ProductosTest < ActionDispatch::IntegrationTest
+  include InventarioPruebasHelper
+
   setup { iniciar_sesion(usuarios(:bodeguero)) }
 
   def producto_nuevo(**cambios)

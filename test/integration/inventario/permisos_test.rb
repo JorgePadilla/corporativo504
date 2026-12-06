@@ -3,6 +3,8 @@ require "test_helper"
 # Matriz de permisos del inventario (docs/DECISIONES.md): bodeguero y admin gestionan; el supervisor ve existencias
 # y kardex; el cajero solo ve productos y precios. Cada rol excluido recibe 403 en cada pantalla y en cada envío.
 class Inventario::PermisosTest < ActionDispatch::IntegrationTest
+  include InventarioPruebasHelper
+
   ROLES = %i[admin supervisor cajero bodeguero].freeze
 
   # [verbo, ruta, roles que pueden]

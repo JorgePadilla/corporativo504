@@ -1,6 +1,8 @@
 require "test_helper"
 
 class Inventario::BodegasYExistenciasTest < ActionDispatch::IntegrationTest
+  include InventarioPruebasHelper
+
   test "el admin crea, renombra y desactiva una bodega" do
     iniciar_sesion(usuarios(:admin))
 

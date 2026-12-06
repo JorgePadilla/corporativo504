@@ -25,7 +25,7 @@
                 class: "flex flex-wrap items-end gap-3" do |f| %>
     <div>
       <%= f.label :bodega_id, "Bodega", class: "etiqueta" %>
-      <%= f.select :bodega_id, opciones_bodegas(@bodegas, @bodega&.id), { include_blank: "Todas" }, class: "campo" %>
+      <%= f.select :bodega_id, inventario_opciones_bodegas(@bodegas, @bodega&.id), { include_blank: "Todas" }, class: "campo" %>
     </div>
     <div>
       <%= f.label :desde, "Desde", class: "etiqueta" %>

@@ -17,9 +17,6 @@ module Producto::Inventariable
     }
     scope :ordenados, -> { order(:nombre, :id) }
 
-    normalizes :codigo, :nombre, with: ->(texto) { texto.to_s.squish }
-    normalizes :categoria, with: ->(texto) { texto.to_s.squish.presence }
-
     validates :unidad, inclusion: { in: UNIDADES }, on: :inventario
     validates :stock_minimo_milesimas, numericality: { greater_than_or_equal_to: 0 }, on: :inventario
     validate :textos_del_formulario, on: :inventario

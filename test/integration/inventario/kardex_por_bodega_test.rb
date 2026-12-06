@@ -5,6 +5,8 @@ require "test_helper"
 # Compra, traslado y ajuste entran por las pantallas del inventario; venta, anulación y devolución las registran
 # pos y fiscal con Inventario::Kardex.registrar! (aquí se llaman igual que ellos).
 class Inventario::KardexPorBodegaTest < ActionDispatch::IntegrationTest
+  include InventarioPruebasHelper
+
   setup do
     @centro = bodegas(:centro)
     @norte = bodegas(:norte)

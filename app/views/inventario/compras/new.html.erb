@@ -4,32 +4,32 @@
 
 <%= form_with model: @compra, url: inventario_compras_path, class: "tarjeta animate-entra flex max-w-3xl flex-col gap-5 p-6",
               id: "form-compra" do |f| %>
-  <%= errores_formulario(@compra) %>
+  <%= inventario_errores(@compra) %>
 
   <div class="grid gap-4 sm:grid-cols-2">
     <div class="sm:col-span-2">
       <%= f.label :producto_id, "Producto", class: "etiqueta" %>
-      <%= f.select :producto_id, opciones_productos(@compra.producto_id), { include_blank: "Escoja el producto" },
-                   class: clase_campo(@compra, :producto_id), required: true %>
+      <%= f.select :producto_id, inventario_opciones_productos(@compra.producto_id), { include_blank: "Escoja el producto" },
+                   class: inventario_clase_campo(@compra, :producto_id), required: true %>
     </div>
     <div>
       <%= f.label :bodega_id, "Bodega", class: "etiqueta" %>
-      <%= f.select :bodega_id, opciones_bodegas(@compra.bodegas.ordenadas.includes(:tienda), @compra.bodega_id),
-                   { include_blank: "Escoja la bodega" }, class: clase_campo(@compra, :bodega_id), required: true %>
+      <%= f.select :bodega_id, inventario_opciones_bodegas(@compra.bodegas.ordenadas.includes(:tienda), @compra.bodega_id),
+                   { include_blank: "Escoja la bodega" }, class: inventario_clase_campo(@compra, :bodega_id), required: true %>
     </div>
     <div>
       <%= f.label :proveedor, "Proveedor", class: "etiqueta" %>
-      <%= f.text_field :proveedor, class: clase_campo(@compra, :proveedor), required: true, placeholder: "Distribuidora La Económica" %>
+      <%= f.text_field :proveedor, class: inventario_clase_campo(@compra, :proveedor), required: true, placeholder: "Distribuidora La Económica" %>
     </div>
     <div>
       <%= f.label :cantidad, "Cantidad", class: "etiqueta" %>
-      <%= f.text_field :cantidad, class: "#{clase_campo(@compra, :cantidad)} cifra", required: true, inputmode: "decimal",
+      <%= f.text_field :cantidad, class: "#{inventario_clase_campo(@compra, :cantidad)} cifra", required: true, inputmode: "decimal",
                        placeholder: "12" %>
       <p class="mt-1 text-xs text-tenue">En la unidad del producto (UND o LB). Decimales con punto: 2.5</p>
     </div>
     <div>
       <%= f.label :costo, "Costo unitario (L)", class: "etiqueta" %>
-      <%= f.text_field :costo, class: "#{clase_campo(@compra, :costo)} cifra", required: true, inputmode: "decimal",
+      <%= f.text_field :costo, class: "#{inventario_clase_campo(@compra, :costo)} cifra", required: true, inputmode: "decimal",
                        placeholder: "0.00" %>
       <p class="mt-1 text-xs text-tenue">Lo que costó cada unidad o libra.</p>
     </div>
