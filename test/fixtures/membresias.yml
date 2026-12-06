@@ -1,0 +1,47 @@
+admin:
+  usuario: admin
+  empresa: principal
+  rol: admin
+
+supervisor:
+  usuario: supervisor
+  empresa: principal
+  rol: supervisor
+  tienda: centro
+
+cajero:
+  usuario: cajero
+  empresa: principal
+  rol: cajero
+  tienda: centro
+
+bodeguero:
+  usuario: bodeguero
+  empresa: principal
+  rol: bodeguero
+
+dueno_principal:
+  usuario: dueno
+  empresa: principal
+  rol: admin
+
+dueno_segunda:
+  usuario: dueno
+  empresa: secundaria
+  rol: cajero
+
+cajero_segunda:
+  usuario: cajero_segunda
+  empresa: secundaria
+  rol: cajero
+
+membresia_inactiva:
+  usuario: membresia_inactiva
+  empresa: principal
+  rol: cajero
+  activa: false
+
+desactivado:
+  usuario: desactivado
+  empresa: principal
+  rol: cajero

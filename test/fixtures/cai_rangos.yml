@@ -1,0 +1,46 @@
+# Formato real de CAI. Fechas relativas a hoy (hora de Honduras).
+caja1_factura:
+  empresa: principal
+  caja: caja1
+  cai: 35A1C6-2B4F81-9C7D3E-0A5B2C-1D8E4F-7A
+  tipo_documento: "01"
+  rango_inicial: 1
+  rango_final: 5000
+  fecha_limite: <%= Date.current + 200 %>
+
+caja1_nota_credito:
+  empresa: principal
+  caja: caja1
+  cai: 47B2D7-3C5A92-0D8E4F-1B6C3D-2E9F5A-8B
+  tipo_documento: "06"
+  rango_inicial: 1
+  rango_final: 500
+  fecha_limite: <%= Date.current + 200 %>
+
+# Por vencer: menos de 30 días y menos de 500 disponibles.
+caja2_factura:
+  empresa: principal
+  caja: caja2
+  cai: 58C3E8-4D6B03-1E9F5A-2C7D4E-3F0A6B-9C
+  tipo_documento: "01"
+  rango_inicial: 1
+  rango_final: 300
+  fecha_limite: <%= Date.current + 12 %>
+
+caja_norte_vencido:
+  empresa: principal
+  caja: caja_norte
+  cai: 69D4F9-5E7C14-2F0A6B-3D8E5F-4A1B7C-0D
+  tipo_documento: "01"
+  rango_inicial: 1
+  rango_final: 1000
+  fecha_limite: <%= Date.current - 1 %>
+
+caja_segunda_factura:
+  empresa: secundaria
+  caja: caja_segunda
+  cai: 7AE50A-6F8D25-3A1B7C-4E9F6A-5B2C8D-1E
+  tipo_documento: "01"
+  rango_inicial: 1
+  rango_final: 2000
+  fecha_limite: <%= Date.current + 300 %>

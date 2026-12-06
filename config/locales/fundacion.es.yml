@@ -1,0 +1,15 @@
+# Textos de la fundación (layouts, navegación, autenticación). Los frentes usan su propio <frente>.es.yml.
+es:
+  frentes:
+    pos: Punto de venta
+    caja: Caja
+    inventario: Inventario
+    fiscal: Facturas y CAI
+    reportes: Reportes
+    admin: Administración
+    plataforma: Plataforma
+  roles:
+    admin: Administrador
+    supervisor: Supervisor
+    cajero: Cajero
+    bodeguero: Bodeguero

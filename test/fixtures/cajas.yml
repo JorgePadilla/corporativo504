@@ -1,0 +1,27 @@
+caja1:
+  empresa: principal
+  tienda: centro
+  bodega: centro
+  nombre: Caja 1
+  punto_emision: "001"
+
+caja2:
+  empresa: principal
+  tienda: centro
+  bodega: centro
+  nombre: Caja 2
+  punto_emision: "002"
+
+caja_norte:
+  empresa: principal
+  tienda: norte
+  bodega: norte
+  nombre: Caja Norte
+  punto_emision: "001"
+
+caja_segunda:
+  empresa: secundaria
+  tienda: segunda
+  bodega: segunda
+  nombre: Caja Guamilito
+  punto_emision: "001"

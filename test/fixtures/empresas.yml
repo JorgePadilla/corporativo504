@@ -1,0 +1,19 @@
+# Fixtures compartidas (fundación). Los frentes no las editan: agregan las suyas en sus pruebas.
+# principal: datos completos de emisor (invoicehn exige los 7 del Art. 10).
+principal:
+  razon_social: Comercial La Principal, S. de R.L.
+  nombre_comercial: Pulpería La Principal
+  rtn: "08019012345678"
+  direccion: Col. Palmira, Tegucigalpa M.D.C.
+  telefono: 2222-3333
+  email: facturas@laprincipal.hn
+  activa: true
+
+secundaria:
+  razon_social: Ferretería La Segunda, S. de R.L.
+  nombre_comercial: Ferretería La Segunda
+  rtn: "05019005123456"
+  direccion: Barrio Guamilito, San Pedro Sula
+  telefono: 2550-1122
+  email: ventas@lasegunda.hn
+  activa: true

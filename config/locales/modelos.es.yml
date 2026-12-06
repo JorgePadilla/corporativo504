@@ -1,0 +1,171 @@
+# Nombres de modelos y atributos (fundación). Un atributo nuevo de un frente se agrega aquí
+# por el PR schema/* que agrega la columna.
+es:
+  activerecord:
+    models:
+      empresa: { one: Empresa, other: Empresas }
+      tienda: { one: Tienda, other: Tiendas }
+      usuario: { one: Usuario, other: Usuarios }
+      membresia: { one: Membresía, other: Membresías }
+      sesion_usuario: { one: Sesión, other: Sesiones }
+      caja: { one: Caja, other: Cajas }
+      bodega: { one: Bodega, other: Bodegas }
+      producto: { one: Producto, other: Productos }
+      existencia: { one: Existencia, other: Existencias }
+      movimiento_inventario: { one: Movimiento de inventario, other: Movimientos de inventario }
+      cliente: { one: Cliente, other: Clientes }
+      cai_rango: { one: Rango CAI, other: Rangos CAI }
+      serie_documento: { one: Serie de documentos, other: Series de documentos }
+      sesion_caja: { one: Sesión de caja, other: Sesiones de caja }
+      movimiento_caja: { one: Movimiento de caja, other: Movimientos de caja }
+      factura: { one: Factura, other: Facturas }
+      factura_item: { one: Línea de factura, other: Líneas de factura }
+      pago: { one: Pago, other: Pagos }
+      cierre_sesion: { one: Cierre de sesión, other: Cierres de sesión }
+      venta_diaria: { one: Venta diaria, other: Ventas diarias }
+      nota_credito_diaria: { one: Notas de crédito del día, other: Notas de crédito por día }
+    attributes:
+      empresa:
+        razon_social: Razón social
+        nombre_comercial: Nombre comercial
+        rtn: RTN
+        direccion: Dirección de la casa matriz
+        telefono: Teléfono
+        email: Correo
+        activa: Activa
+      tienda:
+        empresa: Empresa
+        nombre: Nombre
+        establecimiento: Código de establecimiento
+        direccion: Dirección del establecimiento
+        telefono: Teléfono
+        plan: Plan
+        modulos: Módulos
+        activa: Activa
+      usuario:
+        nombre: Nombre
+        email: Correo
+        password: Contraseña
+        password_confirmation: Confirmación de contraseña
+        activo: Activo
+        plataforma: Plataforma
+      membresia:
+        usuario: Usuario
+        empresa: Empresa
+        rol: Rol
+        tienda: Tienda
+        activa: Activa
+      caja:
+        tienda: Tienda
+        bodega: Bodega
+        nombre: Nombre
+        punto_emision: Punto de emisión
+        activa: Activa
+      bodega:
+        tienda: Tienda
+        nombre: Nombre
+        activa: Activa
+      producto:
+        codigo: Código
+        nombre: Nombre
+        categoria: Categoría
+        unidad: Unidad
+        precio_centavos: Precio
+        costo_centavos: Costo promedio
+        tipo_isv: ISV
+        stock_minimo_milesimas: Stock mínimo
+        activo: Activo
+      existencia:
+        bodega: Bodega
+        producto: Producto
+        cantidad_milesimas: Cantidad
+      movimiento_inventario:
+        bodega: Bodega
+        producto: Producto
+        tipo: Tipo
+        cantidad_milesimas: Cantidad
+        costo_unit_centavos: Costo unitario
+        referencia: Referencia
+        proveedor: Proveedor
+        nota: Nota
+        usuario: Usuario
+      cliente:
+        tipo: Tipo
+        nombre: Nombre
+        rtn: RTN
+        constancia_exonerado: Constancia de exonerado
+        registro_sag: Registro SAG
+        telefono: Teléfono
+        email: Correo
+      cai_rango:
+        caja: Caja
+        cai: CAI
+        tipo_documento: Tipo de documento
+        rango_inicial: Rango inicial
+        rango_final: Rango final
+        fecha_limite: Fecha límite de emisión
+        activo: Activo
+      serie_documento:
+        caja: Caja
+        tipo_documento: Tipo de documento
+        ultimo_numero: Último número
+      sesion_caja:
+        caja: Caja
+        usuario: Cajero
+        abierta_at: Apertura
+        fondo_inicial_centavos: Fondo inicial
+        cerrada_at: Cierre
+        efectivo_contado_centavos: Efectivo contado
+        efectivo_esperado_centavos: Efectivo esperado
+        diferencia_centavos: Diferencia
+        supervisor: Supervisor
+        notas: Notas
+      movimiento_caja:
+        sesion_caja: Sesión de caja
+        tipo: Tipo
+        monto_centavos: Monto
+        motivo: Motivo
+        usuario: Usuario
+      factura:
+        tienda: Tienda
+        sesion_caja: Sesión de caja
+        cai_rango: Rango CAI
+        tipo_documento: Tipo de documento
+        numero: Número
+        cliente: Cliente
+        cliente_nombre: Nombre del cliente
+        cliente_rtn: RTN del cliente
+        cliente_identidad: Identidad del cliente
+        orden_compra_exenta: Orden de compra exenta
+        constancia_exonerado: Constancia de exonerado
+        registro_sag: Registro SAG
+        subtotal_exento_centavos: Exento
+        subtotal_exonerado_centavos: Exonerado
+        subtotal_g15_centavos: Gravado 15 %
+        subtotal_g18_centavos: Gravado 18 %
+        isv15_centavos: ISV 15 %
+        isv18_centavos: ISV 18 %
+        descuento_centavos: Descuentos y rebajas
+        total_centavos: Total
+        factura_referencia: Documento de referencia
+        motivo: Motivo
+        estado: Estado
+        anulada_at: Fecha de anulación
+        motivo_anulacion: Motivo de anulación
+        usuario: Usuario
+        documento: Documento
+      factura_item:
+        producto: Producto
+        descripcion: Descripción
+        cantidad_milesimas: Cantidad
+        precio_unit_centavos: Precio unitario
+        descuento_centavos: Descuento
+        costo_unit_centavos: Costo unitario
+        tipo_isv: ISV
+        total_centavos: Total
+      pago:
+        forma: Forma de pago
+        monto_centavos: Monto
+        efectivo_recibido_centavos: Efectivo recibido
+        vuelto_centavos: Vuelto
+        referencia: Referencia

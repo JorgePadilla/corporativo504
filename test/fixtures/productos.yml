@@ -1,0 +1,41 @@
+arroz:
+  empresa: principal
+  codigo: "7421000000017"
+  nombre: Arroz Progreso 1 lb
+  categoria: Granos
+  unidad: UND
+  precio_centavos: 2150
+  costo_centavos: 1700
+  tipo_isv: g15
+  stock_minimo_milesimas: 10000
+
+cerveza:
+  empresa: principal
+  codigo: "7421000000024"
+  nombre: Cerveza Salva Vida 355 ml
+  categoria: Bebidas
+  unidad: UND
+  precio_centavos: 3000
+  costo_centavos: 2200
+  tipo_isv: g18
+
+frijol:
+  empresa: principal
+  codigo: FRIJOL-LB
+  nombre: Frijol rojo (libra)
+  categoria: Granos
+  unidad: LB
+  precio_centavos: 2800
+  costo_centavos: 2000
+  tipo_isv: exento
+  stock_minimo_milesimas: 20000
+
+clavos:
+  empresa: secundaria
+  codigo: CLAVO-2
+  nombre: Clavo de 2 pulgadas (libra)
+  categoria: Ferretería
+  unidad: LB
+  precio_centavos: 3500
+  costo_centavos: 2500
+  tipo_isv: g15
