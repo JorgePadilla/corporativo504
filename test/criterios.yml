@@ -28,16 +28,20 @@
   dueño: caja
   estado: cumplido
 
-- criterio: "Caja: Conteo con faltante y con sobrante → La diferencia se guarda y aparece en el reporte por cajero"
+- criterio: "Caja: Conteo con faltante y con sobrante → La diferencia se guarda"
   prueba: test/integration/caja/faltante_sobrante_test.rb
   dueño: caja
-  estado: pendiente
+  estado: cumplido
+
+- criterio: "Caja: Conteo con faltante y con sobrante → La diferencia aparece en el reporte por cajero"
+  prueba: test/integration/reportes/faltante_sobrante_por_cajero_test.rb
+  dueño: reportes
+  estado: cumplido
 
 - criterio: "Inventario: Venta, compra, traslado, ajuste, anulación y devolución → Existencias = suma del kardex por bodega"
   prueba: test/integration/inventario/kardex_por_bodega_test.rb
   dueño: inventario
-  estado: pendiente
-  nota: "parcial: compra, traslado y ajuste probados por las pantallas del inventario; venta, anulación y devolución se simulan con Inventario::Kardex.registrar! hasta que pos (Ventas::Cobrar) y fiscal (anulación y nota de crédito) se integren y la prueba use sus rutas reales"
+  estado: cumplido
 
 - criterio: "Nota de crédito: Devolución parcial de una factura con RTN → Usa la serie 06, referencia la factura, devuelve el stock y resta en el cierre y los reportes"
   prueba: test/integration/fiscal/nota_de_credito_test.rb
@@ -47,8 +51,7 @@
 - criterio: "Roles: Un cajero intenta ver reportes o ajustar inventario → Acceso denegado"
   prueba: test/integration/admin/roles_test.rb
   dueño: admin
-  estado: pendiente
-  nota: la parte de reportes y administración ya pasa (roles_test.rb, parte 1); la de ajustar inventario (parte 2) pide GET /inventario/ajustes/new y POST /inventario/ajustes reales y se salta hasta integrar el frente inventario
+  estado: cumplido
 
 - criterio: "Roles: Un usuario es admin en la empresa A y cajero en la B → En cada empresa tiene solo los permisos de esa membresía"
   prueba: test/integration/empresa_activa_test.rb

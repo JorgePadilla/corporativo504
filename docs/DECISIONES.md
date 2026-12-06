@@ -80,6 +80,7 @@
   éxito `#047857`, aviso `#92400E`, error `#B91C1C`. Todos los tonos de texto pasan WCAG AA (4.5:1) sobre la superficie y sobre el fondo
   (`test/integration/ui/contraste_test.rb`). El QA final oscureció el acento (antes `#0891B2`), el éxito (`#059669`), el aviso (`#B45309`)
   y el error (`#DC2626`): no llegaban a AA en texto pequeño, por ejemplo en el vuelto de la caja.
+  Los tonos de Tailwind que usan algunos componentes para texto pequeño (`text-emerald-700`, `text-cyan-800`) también cumplen.
 
 ## Fase 1: decisiones del 5 de diciembre de 2026
 - **Versiones:** Ruby 4.0.10 (última 4.x estable) y Rails 8.1.4.x. Si alguna gem del stack no funciona con Ruby 4, se usa Ruby 3.4.x.

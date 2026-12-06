@@ -314,7 +314,7 @@ export default class extends Controller {
 
   // --- Cobrar ----------------------------------------------------------------------------------------------
 
-  // Un solo envío: el botón se deshabilita al primer clic y el servidor descarta la repetida (serie_vista).
+  // Un solo envío: el botón se deshabilita al primer clic y el servidor descarta la repetida (token_cobro).
   cobrar(evento) {
     if (this.enviando || this.cobrarTarget.disabled) {
       evento.preventDefault()

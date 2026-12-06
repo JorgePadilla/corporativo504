@@ -129,6 +129,8 @@ class Facturacion::NotaCredito
     end
   rescue ActiveRecord::RecordInvalid => error
     raise Facturacion::Error, "No se pudo emitir la nota de crédito: #{error.record.errors.full_messages.to_sentence}"
+  rescue Inventario::Kardex::BodegaInactiva => error # la devolución entra a la bodega de la caja
+    raise Facturacion::Error, "No se pudo emitir la nota de crédito: #{error.message}"
   end
 
   private

@@ -21,6 +21,11 @@ class ComponentesTest < ViewComponent::TestCase
     render_inline(MoneyComponent.new(centavos: -500, signo: true))
     assert_selector "span.text-error", text: "-L 5.00"
 
+    # Texto pequeño: el verde oscuro (AA sobre blanco), no text-exito (solo texto grande o íconos).
+    render_inline(MoneyComponent.new(centavos: 500, signo: true))
+    assert_selector "span.text-emerald-700", text: "L 5.00"
+    assert_no_selector "span.text-exito"
+
     render_inline(MoneyComponent.new(centavos: nil))
     assert_text "—"
   end

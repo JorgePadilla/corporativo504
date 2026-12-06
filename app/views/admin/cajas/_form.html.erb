@@ -29,8 +29,9 @@
       <div>
         <%= f.label :bodega_id, "Bodega", class: "etiqueta" %>
         <%= f.grouped_collection_select :bodega_id, @tiendas.select { |t| @bodegas.any? { |b| b.tienda_id == t.id } },
-              ->(t) { @bodegas.select { |b| b.tienda_id == t.id } }, :nombre, :id, :nombre, {}, class: "campo" %>
-        <p class="mt-1 text-xs text-tenue">De aquí descuenta el stock la venta; debe ser de la misma tienda.</p>
+              ->(t) { @bodegas.select { |b| b.tienda_id == t.id } }, :nombre, :id, :nombre,
+              { include_blank: ("Escoja una bodega activa" unless @bodegas.any? { |b| b.id == caja.bodega_id }) }, class: "campo" %>
+        <p class="mt-1 text-xs text-tenue">De aquí descuenta el stock la venta; debe ser una bodega activa de la misma tienda.</p>
       </div>
     </div>
     <label class="flex items-center gap-2 text-sm">

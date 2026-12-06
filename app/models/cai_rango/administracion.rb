@@ -24,11 +24,14 @@ module CaiRango::Administracion
 
   # Guarda el rango y asegura su serie (caja + tipo) en la misma transacción, como los seeds.
   # La serie la lee y avanza fiscal (SerieDocumento::Numeracion); aquí solo se crea si falta.
+  # Con el primer CAI de la caja y tipo, la serie arranca en rango_inicial - 1: un CAI 501..1000 (porque 1..500 se
+  # usaron en otro sistema) emite primero el 501. Una serie que ya emitió no se mueve nunca.
   def registrar_con_serie
     guardado = self.class.transaction do
       raise ActiveRecord::Rollback unless save(context: :administracion)
 
-      SerieDocumento.find_or_create_by!(caja_id: caja_id, tipo_documento: tipo_documento)
+      serie = SerieDocumento.find_or_create_by!(caja_id: caja_id, tipo_documento: tipo_documento)
+      alinear_serie_al_primer_rango!(serie)
       true
     end
     guardado == true
@@ -73,6 +76,17 @@ module CaiRango::Administracion
   end
 
   private
+    # Solo si este es el único rango de la caja y tipo, la serie no ha avanzado y no hay documentos de ese tipo.
+    def alinear_serie_al_primer_rango!(serie)
+      return unless rango_inicial > 1 && serie.ultimo_numero.zero?
+      return if self.class.where(caja_id: caja_id, tipo_documento: tipo_documento).where.not(id: id).exists?
+      return if Factura.where(sesion_caja_id: SesionCaja.where(caja_id: caja_id).select(:id), tipo_documento: tipo_documento).exists?
+
+      # El UPDATE condicionado: si otra emisión avanzó la serie mientras tanto, no se toca.
+      SerieDocumento.where(id: serie.id, ultimo_numero: 0)
+                    .update_all([ "ultimo_numero = ?, updated_at = ?", rango_inicial - 1, Time.current ])
+    end
+
     def correlativo(numero)
       Invoicehn::Correlative.new(establishment: caja.tienda.establecimiento, emission_point: caja.punto_emision,
                                  document_type: self.class.tipo_documentos.fetch(tipo_documento), sequence: numero)

@@ -1,5 +1,6 @@
 # COBRAR: POST /pos/cajas/:caja_id/cobros → Ventas::Cobrar. Precios del catálogo (nunca de la pantalla),
-# cantidades con Cantidad.parse y montos con Pos::Monto. Bien → 303 a la pantalla con el panel "Venta lista";
+# cantidades con Cantidad.parse y montos con Pos::Monto (sobre Dinero.parse). Un token de cobro por carga de la
+# pantalla: un segundo envío con el mismo token muestra la misma venta (no cobra dos veces). Bien → 303 a la pantalla con el panel "Venta lista";
 # rechazo → la misma pantalla (422) con el aviso y el carrito tal como estaba.
 class Pos::CobrosController < Pos::BaseController
   before_action :cargar_caja
@@ -47,6 +48,7 @@ class Pos::CobrosController < Pos::BaseController
         cliente_documento: texto_param(:cliente_documento), cliente_nombre: texto_param(:cliente_nombre),
         efectivo_recibido_centavos: (Pos::Monto.centavos(texto_param(:efectivo_recibido), campo: "El efectivo recibido") if texto_param(:forma) == "efectivo"),
         referencia: texto_param(:referencia),
+        token_cobro: (texto_param(:token_cobro) if texto_param(:token_cobro).to_s.match?(Pago::FORMATO_TOKEN_COBRO)),
         serie_vista: (Integer(texto_param(:serie_vista), 10) if texto_param(:serie_vista).to_s.match?(/\A\d+\z/))
       }
     end
