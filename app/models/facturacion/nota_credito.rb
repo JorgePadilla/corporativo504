@@ -1,0 +1,170 @@
+# Devolución con Nota de Crédito (06) sobre una factura con RTN (docs/PLAN.md, "CAI y facturas"):
+#
+#   nc = Facturacion::NotaCredito.new(factura:, sesion_caja:, usuario:)
+#   nc.lineas                     # => [Facturacion::NotaCredito::Linea] lo que se puede devolver
+#   nc.emitir!(cantidades: { "12-2150" => 1_000 }, motivo: "Producto dañado", forma_pago: "efectivo") # => Factura (06)
+#
+# - Solo admin y supervisor (permiso `emitir_notas_credito`); el controlador además autoriza con FacturaPolicy.
+# - La nota se emite en una caja con sesión abierta (`sesion_caja`): su CAI 06, su serie y su cuadre. Lo devuelto
+#   se paga con una fila de `pagos` sobre la nota (efectivo: resta en el cierre) y la mercadería entra con kardex
+#   `devolucion` (+) a la bodega de esa caja. Emisión, pago y kardex en una transacción: todo o nada.
+# - Las líneas se agrupan por producto y precio (`clave` "producto_id-precio"): `factura_items` no guarda de qué
+#   línea viene cada devolución, así que lo devuelto antes se cuenta por grupo. Nunca se devuelve más de lo
+#   facturado menos lo que ya devolvieron las notas emitidas. El descuento de la línea se devuelve en proporción
+#   (y lo que reste, completo, al devolver lo último).
+# - A consumidor final sin RTN no se emite (bloqueada con aviso, docs/DECISIONES.md): `bloqueo` da el mensaje.
+# - Todo rechazo llega como Facturacion::Error.
+class Facturacion::NotaCredito
+  FORMAS_PAGO = %w[efectivo tarjeta transferencia credito].freeze
+
+  BLOQUEO_SIN_RTN = "Esta factura es a consumidor final sin RTN: no se le puede emitir nota de crédito " \
+                    "(pendiente de definir con el contador). Si la factura tiene un error, anúlela."
+
+  Linea = Data.define(:clave, :producto, :descripcion, :unidad, :precio_unit_centavos, :tipo_isv,
+                      :facturado_milesimas, :devuelto_milesimas, :descuento_centavos, :descuento_devuelto_centavos,
+                      :costo_unit_centavos) do
+    def disponible_milesimas = facturado_milesimas - devuelto_milesimas
+    def agotada? = disponible_milesimas <= 0
+
+    # Descuento que corresponde a devolver `cantidad`: proporcional; al devolver lo último, lo que falte.
+    def descuento_para(cantidad)
+      return descuento_centavos - descuento_devuelto_centavos if devuelto_milesimas + cantidad == facturado_milesimas
+
+      Rational(descuento_centavos * cantidad, facturado_milesimas).round
+    end
+  end
+
+  attr_reader :factura, :sesion_caja, :usuario
+
+  def initialize(factura:, usuario:, sesion_caja: nil)
+    @factura = factura
+    @sesion_caja = sesion_caja
+    @usuario = usuario
+  end
+
+  # El aviso que impide la nota (o nil si se puede emitir).
+  def bloqueo
+    if !factura.factura?
+      "Solo se emite nota de crédito sobre una factura (01)."
+    elsif factura.anulada?
+      "La factura #{factura.numero} está anulada: no admite nota de crédito."
+    elsif factura.cliente_rtn.blank?
+      BLOQUEO_SIN_RTN
+    elsif lineas.none? { |linea| !linea.agotada? }
+      "Todo lo de la factura #{factura.numero} ya se devolvió con notas de crédito."
+    end
+  end
+
+  def lineas
+    @lineas ||= con_tenant { calcular_lineas }
+  end
+
+  def emitir!(cantidades:, motivo:, forma_pago: "efectivo")
+    con_tenant do
+      verificar_permiso!
+      raise Facturacion::Error, "Escoja una caja con sesión abierta para emitir la nota de crédito." if sesion_caja.nil?
+      unless sesion_caja.empresa_id == factura.empresa_id
+        raise ArgumentError, "la sesión de caja no es de #{factura.empresa.nombre_visible}"
+      end
+
+      forma = forma_pago.to_s
+      raise Facturacion::Error, "Escoja cómo se paga lo devuelto." unless FORMAS_PAGO.include?(forma)
+
+      Factura.transaction do
+        @lineas = nil # se recalcula dentro de la transacción: otra nota pudo devolver algo
+        if (mensaje = bloqueo)
+          raise Facturacion::Error, mensaje
+        end
+
+        devueltas = lineas_a_devolver(cantidades)
+        nota = Facturacion::Emision.new(sesion_caja: sesion_caja, usuario: usuario).emitir!(
+          tipo: :nota_credito, cliente: cliente!, referencia: factura, motivo: motivo,
+          lineas: devueltas.map do |linea, cantidad|
+            { producto: linea.producto, cantidad_milesimas: cantidad, precio_unit_centavos: linea.precio_unit_centavos,
+              descuento_centavos: linea.descuento_para(cantidad) }
+          end
+        )
+        nota.pagos.create!(forma: forma, monto_centavos: nota.total_centavos) if nota.total_centavos.positive?
+        devolver_stock!(nota, devueltas)
+        nota
+      end
+    end
+  rescue ActiveRecord::RecordInvalid => error
+    raise Facturacion::Error, "No se pudo emitir la nota de crédito: #{error.record.errors.full_messages.to_sentence}"
+  end
+
+  private
+    def con_tenant(&) = ActsAsTenant.with_tenant(factura.empresa, &)
+
+    def verificar_permiso!
+      membresia = usuario && Membresia.find_by(usuario_id: usuario.id, empresa_id: factura.empresa_id, activa: true)
+      return if membresia && Permisos.permite?(membresia.rol, :emitir_notas_credito)
+
+      raise Facturacion::Error, "Solo un supervisor o un administrador puede emitir notas de crédito."
+    end
+
+    def calcular_lineas
+      devuelto = devuelto_por_clave
+      factura.items.includes(:producto).where.not(producto_id: nil).order(:id).group_by { |item| clave(item) }
+             .map do |clave, items|
+        primero = items.first
+        ya = devuelto.fetch(clave, { cantidad: 0, descuento: 0 })
+        Linea.new(clave: clave, producto: primero.producto, descripcion: primero.descripcion,
+                  unidad: primero.producto.unidad, precio_unit_centavos: primero.precio_unit_centavos,
+                  tipo_isv: primero.tipo_isv, facturado_milesimas: items.sum(&:cantidad_milesimas),
+                  devuelto_milesimas: ya[:cantidad], descuento_centavos: items.sum(&:descuento_centavos),
+                  descuento_devuelto_centavos: ya[:descuento], costo_unit_centavos: primero.costo_unit_centavos)
+      end
+    end
+
+    # Lo que ya devolvieron las notas de crédito emitidas sobre la factura, por grupo.
+    def devuelto_por_clave
+      notas = Factura.nota_credito.emitida.where(factura_referencia_id: factura.id).select(:id)
+      FacturaItem.where(factura_id: notas).where.not(producto_id: nil)
+                 .each_with_object(Hash.new { |h, k| h[k] = { cantidad: 0, descuento: 0 } }) do |item, suma|
+        suma[clave(item)][:cantidad] += item.cantidad_milesimas
+        suma[clave(item)][:descuento] += item.descuento_centavos
+      end
+    end
+
+    def clave(item) = "#{item.producto_id}-#{item.precio_unit_centavos}"
+
+    # [[Linea, cantidad_milesimas]] de lo que se devuelve; valida contra lo disponible.
+    def lineas_a_devolver(cantidades)
+      cantidades = cantidades.to_h.transform_keys(&:to_s)
+      desconocidas = cantidades.keys - lineas.map(&:clave)
+      raise ArgumentError, "líneas que no son de la factura: #{desconocidas.join(", ")}" if desconocidas.any?
+
+      devueltas = lineas.filter_map do |linea|
+        cantidad = cantidades[linea.clave]
+        next if cantidad.nil? || cantidad.zero?
+        raise ArgumentError, "cantidad_milesimas debe ser Integer, se recibió #{cantidad.class}" unless cantidad.is_a?(Integer)
+
+        if cantidad.negative? || cantidad > linea.disponible_milesimas
+          raise Facturacion::Error,
+                "#{linea.descripcion}: se pueden devolver hasta #{Cantidad.formatear(linea.disponible_milesimas, unidad: linea.unidad)}."
+        end
+        [ linea, cantidad ]
+      end
+      raise Facturacion::Error, "Indique qué se devuelve: al menos una cantidad mayor que cero." if devueltas.empty?
+
+      devueltas
+    end
+
+    # El Cliente del catálogo con el RTN de la factura (la nota necesita nombre y RTN del adquirente).
+    def cliente!
+      factura.cliente || Cliente.find_by(rtn: factura.cliente_rtn) or
+        raise Facturacion::Error, "El cliente con RTN #{factura.cliente_rtn} no está registrado: regístrelo antes de la nota de crédito."
+    end
+
+    def devolver_stock!(nota, devueltas)
+      bodega = sesion_caja.caja.bodega
+      devueltas.each do |linea, cantidad|
+        Inventario::Kardex.registrar!(
+          bodega: bodega, producto: linea.producto, tipo: :devolucion, cantidad_milesimas: cantidad,
+          costo_unit_centavos: linea.costo_unit_centavos, referencia: nota.numero, usuario: usuario,
+          nota: "Devolución de la factura #{factura.numero}"
+        )
+      end
+    end
+end
