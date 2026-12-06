@@ -1,4 +1,5 @@
-# Ayudantes de la pantalla de venta (frente pos).
+# Ayudantes de vista de la pantalla de venta (frente pos). Están en app/models/pos/ (carpeta del frente según
+# docs/CONTRATOS.md) y Pos::BaseController los declara con `helper Pos::VentaHelper`.
 module Pos::VentaHelper
   ISV_ETIQUETAS = { "exento" => "Exento", "g15" => "ISV 15%", "g18" => "ISV 18%" }.freeze
   # Clases literales (Tailwind solo genera las que ve escritas completas).

@@ -3,6 +3,10 @@
 class Pos::BaseController < ApplicationController
   PRODUCTOS_POR_PAGINA = 24
 
+  # Ayudantes de la pantalla de venta. Viven en app/models/pos/ (carpeta del frente, docs/CONTRATOS.md),
+  # no en app/helpers/, así que se declaran aquí.
+  helper Pos::VentaHelper
+
   private
     def cargar_caja
       @caja = Caja.activas.includes(:tienda, :bodega).find(params[:caja_id])
