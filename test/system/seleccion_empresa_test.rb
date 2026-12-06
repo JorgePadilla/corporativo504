@@ -13,19 +13,22 @@ class SeleccionEmpresaTest < ApplicationSystemTestCase
 
     within("#empresas") { click_on "Ferretería La Segunda" }
     assert_selector "#empresa-activa", text: "Ferretería La Segunda"
-    assert_no_selector "nav a", text: "Administración" # cajero en la segunda
+    within("nav[aria-label=Principal]") { assert_no_link "Administración" } # cajero en la segunda
 
     click_on "Cambiar empresa"
     within("#empresas") { click_on "Pulpería La Principal" }
     assert_selector "#empresa-activa", text: "Pulpería La Principal"
-    assert_selector "nav a", text: "Administración"   # admin en la principal
+    within("nav[aria-label=Principal]") { assert_link "Administración" } # admin en la principal
   end
 
   test "con una sola empresa entra directo" do
     iniciar_sesion(usuarios(:cajero))
 
     assert_selector "#empresa-activa", text: "Pulpería La Principal"
-    assert_selector "nav a", text: "Punto de venta"
-    assert_no_selector "nav a", text: "Reportes"
+    # Con el menú plegado el texto de los enlaces se oculta: assert_link los encuentra por su aria-label.
+    within("nav[aria-label=Principal]") do
+      assert_link "Punto de venta"
+      assert_no_link "Reportes"
+    end
   end
 end

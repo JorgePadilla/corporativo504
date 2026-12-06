@@ -3,22 +3,22 @@
 <%= enlace_navegacion "Inventario", inventario_root_path, icono: :inventario, activo: en_inventario %>
 <% if en_inventario %>
   <div class="ml-5 flex flex-col gap-0.5 border-l border-borde pl-2" id="menu-inventario">
-    <%= enlace_navegacion "Productos", inventario_productos_path, activo: request.path == inventario_root_path || request.path.start_with?(inventario_productos_path) %>
+    <%= enlace_navegacion "Productos", inventario_productos_path, icono: :productos, activo: request.path == inventario_root_path || request.path.start_with?(inventario_productos_path) %>
     <% if policy(Existencia).index? %>
-      <%= enlace_navegacion "Existencias", inventario_existencias_path %>
-      <%= enlace_navegacion "Bodegas", inventario_bodegas_path %>
+      <%= enlace_navegacion "Existencias", inventario_existencias_path, icono: :existencias %>
+      <%= enlace_navegacion "Bodegas", inventario_bodegas_path, icono: :bodegas %>
     <% end %>
     <% if policy(MovimientoInventario).compra? %>
-      <%= enlace_navegacion "Compras", inventario_compras_path, activo: request.path.start_with?("#{inventario_root_path}/compras") %>
+      <%= enlace_navegacion "Compras", inventario_compras_path, icono: :compras, activo: request.path.start_with?("#{inventario_root_path}/compras") %>
     <% end %>
     <% if policy(MovimientoInventario).traslado? %>
-      <%= enlace_navegacion "Traslados", new_inventario_traslado_path, activo: request.path.start_with?("#{inventario_root_path}/traslados") %>
+      <%= enlace_navegacion "Traslados", new_inventario_traslado_path, icono: :traslados, activo: request.path.start_with?("#{inventario_root_path}/traslados") %>
     <% end %>
     <% if policy(MovimientoInventario).ajuste? %>
-      <%= enlace_navegacion "Ajustes", new_inventario_ajuste_path, activo: request.path.start_with?("#{inventario_root_path}/ajustes") %>
+      <%= enlace_navegacion "Ajustes", new_inventario_ajuste_path, icono: :ajustes, activo: request.path.start_with?("#{inventario_root_path}/ajustes") %>
     <% end %>
     <% if policy(MovimientoInventario).consumo? %>
-      <%= enlace_navegacion "Consumo interno", inventario_consumos_path, activo: request.path.start_with?(inventario_consumos_path) %>
+      <%= enlace_navegacion "Consumo interno", inventario_consumos_path, icono: :consumo, activo: request.path.start_with?(inventario_consumos_path) %>
     <% end %>
   </div>
 <% end %>
