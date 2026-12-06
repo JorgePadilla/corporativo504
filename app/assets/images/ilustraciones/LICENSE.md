@@ -5,17 +5,15 @@ Las SVG de esta carpeta vienen de **Flowbite Illustrations**
 (archivo `LICENSE` del repositorio oficial, verificado el 5 de diciembre de 2026).
 
 Se copiaron solo las que usa la app y se recolorearon a la paleta "Vidrio Claro" (azules de Flowbite →
-índigo `#4F46E5` y sus tonos); se quitó el atributo `class` de Tailwind de la raíz. Las páginas
-`public/404.html` y `public/500.html` llevan copias en línea de `404-not-found-shopping.svg` y
-`laptop-server-error.svg` (funcionan aunque la app no pueda servir assets).
+índigo `#4F46E5` y sus tonos); se quitó el atributo `class` de Tailwind de la raíz.
 
 | Archivo | Dónde se usa |
 |---|---|
 | `store-discount-open.svg` | Login y demás pantallas del layout `sesion` |
 | `document-folders.svg` | `EstadoVacioComponent` (ilustración por defecto) |
 | `password-lock-key.svg` | Acceso denegado y "sin acceso" |
-| `404-not-found-shopping.svg` | Página 404 |
-| `laptop-server-error.svg` | Página 500 |
+| `404-not-found-shopping.svg` | `EstadoVacioComponent` (`ilustracion: :no_encontrado`) |
+| `laptop-server-error.svg` | `EstadoVacioComponent` (`ilustracion: :error`) |
 
 ## Licencia original
 

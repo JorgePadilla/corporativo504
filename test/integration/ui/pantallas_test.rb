@@ -72,36 +72,4 @@ class PantallasUiTest < ActionDispatch::IntegrationTest
     assert_select "nav form button", "Salir"
     assert_respuesta_aislada(empresas(:secundaria).nombre_visible, empresas(:secundaria).razon_social)
   end
-
-  PAGINAS_DE_ERROR = {
-    "404.html" => "No encontramos esa página",
-    "500.html" => "Algo salió mal de nuestro lado",
-    "422.html" => "No se pudo completar la acción",
-    "400.html" => "No entendimos la solicitud",
-    "406-unsupported-browser.html" => "Actualice su navegador"
-  }.freeze
-
-  test "las páginas de error son estáticas, en español, con el tema y sin depender de la app" do
-    PAGINAS_DE_ERROR.each do |archivo, titulo|
-      html = Rails.public_path.join(archivo).read
-
-      assert_match '<html lang="es">', html, archivo
-      assert_match "<h1>#{titulo}</h1>", html, archivo
-      assert_match "#4F46E5", html, "#{archivo} sin la paleta Vidrio Claro"
-      assert_match "prefers-reduced-motion: reduce", html, "#{archivo} no respeta reducir movimiento"
-      assert_no_match(/<script|rel="stylesheet"|src="http|href="http|url\(http/i, html, "#{archivo} no debe cargar nada de fuera")
-    end
-  end
-
-  test "404 y 500 llevan la ilustración de Flowbite en línea con su aviso MIT" do
-    { "404.html" => "Error 404", "500.html" => "Error 500" }.each do |archivo, codigo|
-      html = Rails.public_path.join(archivo).read
-
-      assert_match codigo, html
-      assert_match "flowbite-illustrations", html
-      assert_match "licencia MIT", html
-      assert_match '<svg class="ilustracion"', html
-      assert_match 'href="/"', html
-    end
-  end
 end

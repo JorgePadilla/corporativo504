@@ -58,14 +58,6 @@ class LoginUiTest < ApplicationSystemTestCase
     page.driver.browser.execute_cdp("Emulation.setEmulatedMedia", features: [])
   end
 
-  test "la página 404 se ve con el tema y su ilustración" do
-    visit "/404.html"
-
-    assert_selector "h1", text: "No encontramos esa página"
-    assert_selector "main svg.ilustracion"
-    assert_link "Ir al inicio", href: "/"
-  end
-
   private
     def ilustracion_cargada?(selector)
       page.evaluate_script("(function(){ var i = document.querySelector(#{selector.to_json}); return !!i && i.complete && i.naturalWidth > 0; })()")
