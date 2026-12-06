@@ -24,6 +24,12 @@ class FiscalCaiAntesDelRangoTest < ActiveSupport::TestCase
                  "de su CAI vigente (501 a 1000). El administrador debe ajustar la numeración de la caja al CAI que " \
                  "otorgó el SAR.", error.message
     assert_equal 0, con_tenant(@empresa) { SerieDocumento.ultimo_numero(cajas(:caja_norte), :factura) }
+
+    # La salud del CAI dice lo mismo (no "agotado"), y no es una renovación: no se salta al 501.
+    salud = Facturacion::SaludCai.new(caja: cajas(:caja_norte))
+    assert_equal :fuera_de_rango, salud.estado
+    assert salud.bloquea?
+    assert_equal error.message, salud.mensaje
   end
 
   test "con la serie en el número anterior al rango, la caja factura desde el inicio del CAI" do
