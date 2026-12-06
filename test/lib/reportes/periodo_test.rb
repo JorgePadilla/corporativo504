@@ -44,4 +44,18 @@ class Reportes::PeriodoTest < ActiveSupport::TestCase
       assert_equal 0, Factura.where(created_at: Reportes::Periodo.mes).count
     end
   end
+
+  # QA (riesgo): un Time UTC se tomaba por su fecha UTC (to_date), no por la de Honduras.
+  test "un instante se pasa a hora de Honduras antes de escoger el día" do
+    instante = Time.utc(2026, 12, 6, 3, 0) # 21:00 del 5 de diciembre en Tegucigalpa
+    esperado = Reportes::Periodo.dia(Date.new(2026, 12, 5))
+
+    [ instante, instante.to_datetime, instante.in_time_zone("UTC"), instante.in_time_zone ].each do |valor|
+      assert_equal esperado, Reportes::Periodo.dia(valor), "Periodo.dia(#{valor.inspect})"
+      assert Reportes::Periodo.dia(valor).cover?(instante)
+    end
+    assert_equal Reportes::Periodo.semana(Date.new(2026, 12, 5)), Reportes::Periodo.semana(Time.utc(2026, 12, 7, 5, 59))
+    assert_equal Reportes::Periodo.mes(Date.new(2026, 11, 30)), Reportes::Periodo.mes(Time.utc(2026, 12, 1, 5, 0))
+    assert_equal Reportes::Periodo.dia(Date.new(2026, 12, 5)), Reportes::Periodo.dia("2026-12-05")
+  end
 end
