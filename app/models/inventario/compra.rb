@@ -153,11 +153,13 @@ module Inventario
 
       def firma_de(filas) = filas.sort
 
-      # El número de factura de un proveedor se registra una sola vez (sin distinguir mayúsculas).
+      # El número de factura de un proveedor se registra una sola vez por bodega (sin distinguir mayúsculas): evita
+      # meter dos veces la misma factura. Otra bodega sí puede (una factura repartida entre dos bodegas).
       def referencia_libre?
         return true if referencia_limpia.nil?
 
-        existente = ::Compra.where("LOWER(compras.proveedor) = LOWER(?) AND LOWER(compras.referencia) = LOWER(?)",
+        existente = ::Compra.where(bodega: bodega)
+                            .where("LOWER(compras.proveedor) = LOWER(?) AND LOWER(compras.referencia) = LOWER(?)",
                                    proveedor_limpio, referencia_limpia).recientes.first
         return true unless existente
 

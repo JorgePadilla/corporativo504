@@ -179,6 +179,9 @@ class ComprasCompraTest < ActiveSupport::TestCase
       assert_equal tipo, registro.foto.blob.content_type
       assert_equal File.binread(Rails.root.join("test/fixtures/files/compras", nombre)), registro.foto.download
     end
+    jpeg = archivo_en_memoria("\xFF\xD8\xFF\xE0\x00\x10JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00\xFF\xD9".b, "foto del celular.JPG", "image/jpeg")
+    jpg = guardar!(lineas: [ [ @arroz, "1", "18" ] ], referencia: "F-jpeg", foto: jpeg).registro.foto
+    assert_equal [ "image/jpeg", "foto del celular.jpg" ], [ jpg.blob.content_type, jpg.filename.to_s ]
     webp = archivo_en_memoria("RIFF\x10\x00\x00\x00WEBPVP8 \x04\x00\x00\x00abcd".b, "f.webp", "image/webp")
     assert_equal "image/webp", guardar!(lineas: [ [ @arroz, "1", "18" ] ], referencia: "F-webp", foto: webp).registro.foto.blob.content_type
   end
@@ -238,7 +241,7 @@ class ComprasCompraTest < ActiveSupport::TestCase
     end
   end
 
-  test "el número de factura de un proveedor no se registra dos veces" do
+  test "el número de factura de un proveedor no se registra dos veces en la misma bodega" do
     guardar!(lineas: [ [ @arroz, "2", "18" ] ], referencia: "F-778", proveedor: "Dental Depot")
     compra = formulario(lineas: [ [ @cerveza, "5", "22" ] ], referencia: "f-778", proveedor: " dental depot ")
     assert_cambian(0, 0) do
@@ -246,8 +249,9 @@ class ComprasCompraTest < ActiveSupport::TestCase
     end
     assert_match(/Factura del proveedor ya está registrada para Dental Depot/, compra.errors.full_messages.to_sentence)
 
-    # El mismo número de otro proveedor sí
+    # El mismo número de otro proveedor sí, y el del mismo proveedor en otra bodega (factura repartida) también
     assert guardar!(lineas: [ [ @cerveza, "5", "22" ] ], referencia: "F-778", proveedor: "Otro proveedor").registro
+    assert guardar!(lineas: [ [ @cerveza, "5", "22" ] ], referencia: "F-778", proveedor: "Dental Depot", bodega: bodegas(:norte)).registro
   end
 
   test "atajo de una sola línea (producto_id, cantidad, costo)" do
