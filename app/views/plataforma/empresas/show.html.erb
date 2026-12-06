@@ -1,0 +1,41 @@
+<% content_for :title, @empresa.nombre_visible %>
+<%= render PageHeaderComponent.new(titulo: @empresa.nombre_visible, subtitulo: "#{@empresa.razon_social}#{" · RTN #{@empresa.rtn}" if @empresa.rtn}") do |c| %>
+  <% c.with_acciones do %>
+    <%= link_to "Editar", edit_plataforma_empresa_path(@empresa), class: "boton-secundario" %>
+    <%= button_to (@empresa.activa ? "Desactivar empresa" : "Activar empresa"), estado_plataforma_empresa_path(@empresa), method: :patch,
+          class: (@empresa.activa ? "boton-secundario text-error" : "boton-primario"),
+          form: { data: { turbo_confirm: (@empresa.activa ? "Nadie podrá entrar a #{@empresa.nombre_visible}. ¿Desactivarla?" : nil) } } %>
+  <% end %>
+<% end %>
+<p><%= link_to "← Todas las empresas", plataforma_root_path, class: "text-sm" %></p>
+
+<div class="flex items-center gap-2"><%= badge_activo(@empresa.activa) %></div>
+
+<section class="flex flex-col gap-3" id="tiendas-plataforma">
+  <div class="flex items-center justify-between">
+    <h2 class="text-lg font-bold">Tiendas, plan y módulos</h2>
+    <%= link_to "+ Nueva tienda", new_plataforma_empresa_tienda_path(@empresa), class: "boton-primario" %>
+  </div>
+  <%= render TablaComponent.new(filas: @tiendas, vacio: "La empresa todavía no tiene tiendas.") do |t| %>
+    <% t.columna("Establecimiento") { |tienda| tag.span(tienda.establecimiento, class: "cifra font-semibold") } %>
+    <% t.columna("Tienda") { |tienda| tienda.nombre } %>
+    <% t.columna("Plan") { |tienda| render BadgeComponent.new(tono: :primario).with_content(nombre_plan(tienda.plan)) } %>
+    <% t.columna("Módulos") do |tienda| %>
+      <%= tienda.modulos_activos.any? ? tienda.modulos_activos.map { |m| translate("admin.modulos.#{m}") }.join(", ") : tag.span("Ninguno", class: "text-tenue") %>
+    <% end %>
+    <% t.columna("Estado") { |tienda| badge_activo(tienda.activa) } %>
+    <% t.columna("Acciones", alinear: :derecha) { |tienda| link_to "Editar", edit_plataforma_empresa_tienda_path(@empresa, tienda) } %>
+  <% end %>
+</section>
+
+<section class="flex flex-col gap-3" id="admins-plataforma">
+  <div class="flex items-center justify-between">
+    <h2 class="text-lg font-bold">Administradores</h2>
+    <%= link_to (@admins.empty? ? "+ Crear el primer admin" : "+ Agregar admin"), new_plataforma_empresa_admin_path(@empresa), class: "boton-primario" %>
+  </div>
+  <%= render TablaComponent.new(filas: @admins, vacio: "Sin administrador: nadie puede configurar esta empresa todavía.") do |t| %>
+    <% t.columna("Nombre") { |m| m.usuario.nombre } %>
+    <% t.columna("Correo") { |m| tag.span(m.usuario.email, class: "text-tenue") } %>
+    <% t.columna("Estado") { |m| badge_activo(m.activa && m.usuario.activo) } %>
+  <% end %>
+</section>

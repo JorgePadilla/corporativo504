@@ -1,0 +1,29 @@
+<% content_for :title, "Tiendas" %>
+<%= render PageHeaderComponent.new(titulo: "Tiendas", subtitulo: "Establecimientos registrados en el SAR (el código va en cada número de factura)") do |c| %>
+  <% if policy(Tienda).create? %>
+    <% c.with_acciones { link_to "+ Nueva tienda", new_admin_tienda_path, class: "boton-primario" } %>
+  <% end %>
+<% end %>
+<%= render "admin/pestanas" %>
+
+<%= render TablaComponent.new(filas: @tiendas, vacio: "Todavía no hay tiendas.", id: "tiendas-admin") do |t| %>
+  <% t.columna("Establecimiento") { |tienda| tag.span(tienda.establecimiento, class: "cifra font-semibold text-texto") } %>
+  <% t.columna("Nombre") { |tienda| tag.span(tienda.nombre, class: "font-medium") } %>
+  <% t.columna("Dirección") { |tienda| tag.span(tienda.direccion.presence || "—", class: "text-tenue") } %>
+  <% t.columna("Plan") do |tienda| %>
+    <%= nombre_plan(tienda.plan) %>
+    <% if tienda.modulos_activos.any? %>
+      <span class="text-xs text-tenue">· <%= tienda.modulos_activos.map { |m| translate("admin.modulos.#{m}") }.join(", ") %></span>
+    <% end %>
+  <% end %>
+  <% t.columna("Cajas", alinear: :derecha) { |tienda| @cajas_por_tienda.fetch(tienda.id, 0) } %>
+  <% t.columna("Bodegas", alinear: :derecha) { |tienda| @bodegas_por_tienda.fetch(tienda.id, 0) } %>
+  <% t.columna("Estado") { |tienda| badge_activo(tienda.activa) } %>
+  <% t.columna("Acciones", alinear: :derecha) do |tienda| %>
+    <div class="flex justify-end gap-3">
+      <%= link_to "Nueva caja", new_admin_caja_path(tienda_id: tienda.id) %>
+      <%= link_to "Editar", edit_admin_tienda_path(tienda) %>
+    </div>
+  <% end %>
+<% end %>
+<p class="text-xs text-tenue">El plan y los módulos de cada tienda los asigna la plataforma.</p>

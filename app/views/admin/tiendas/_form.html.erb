@@ -1,0 +1,69 @@
+<%# Formulario de tienda. url: destino; nueva: muestra "crear bodega"; plataforma: plan y módulos. %>
+<% plataforma = local_assigns.fetch(:plataforma, false) %>
+<%= form_with model: tienda, scope: :tienda, url: url, method: (tienda.persisted? ? :patch : :post),
+      class: "tarjeta animate-entra flex max-w-3xl flex-col gap-4 p-6", id: "form-tienda" do |f| %>
+  <%= render "admin/errores", modelo: tienda %>
+
+  <div class="grid gap-4 sm:grid-cols-3">
+    <div class="sm:col-span-2">
+      <%= f.label :nombre, "Nombre", class: "etiqueta" %>
+      <%= f.text_field :nombre, class: "campo", required: true %>
+    </div>
+    <div>
+      <%= f.label :establecimiento, "Código de establecimiento", class: "etiqueta" %>
+      <%= f.text_field :establecimiento, class: "campo cifra", required: true, maxlength: 3, pattern: "[0-9]{3}", inputmode: "numeric" %>
+      <p class="mt-1 text-xs text-tenue">3 dígitos del SAR; la casa matriz es 000.</p>
+    </div>
+  </div>
+  <div class="grid gap-4 sm:grid-cols-3">
+    <div class="sm:col-span-2">
+      <%= f.label :direccion, "Dirección del establecimiento", class: "etiqueta" %>
+      <%= f.text_field :direccion, class: "campo" %>
+    </div>
+    <div>
+      <%= f.label :telefono, "Teléfono", class: "etiqueta" %>
+      <%= f.telephone_field :telefono, class: "campo" %>
+    </div>
+  </div>
+
+  <% if plataforma %>
+    <div class="grid gap-4 sm:grid-cols-3">
+      <div>
+        <%= f.label :plan, "Plan", class: "etiqueta" %>
+        <%= f.select :plan, Tienda.plans.keys.map { |plan| [ nombre_plan(plan), plan ] }, {}, class: "campo" %>
+      </div>
+      <fieldset class="sm:col-span-2">
+        <legend class="etiqueta">Módulos</legend>
+        <%= hidden_field_tag "tienda[modulos_activos][]", "", id: nil %>
+        <div class="flex flex-wrap gap-4">
+          <% Tienda::Administracion::MODULOS.each do |modulo| %>
+            <label class="flex items-center gap-2 text-sm">
+              <%= check_box_tag "tienda[modulos_activos][]", modulo, tienda.modulo?(modulo), id: "tienda_modulo_#{modulo}",
+                    class: "size-4 rounded border-borde text-primario" %>
+              <%= t("admin.modulos.#{modulo}") %>
+            </label>
+          <% end %>
+        </div>
+        <p class="mt-1 text-xs text-tenue">Sugerido: Básico sin módulos, Pro con inventario, Total con inventario y reportes.</p>
+      </fieldset>
+    </div>
+  <% end %>
+
+  <div class="flex flex-wrap gap-6">
+    <label class="flex items-center gap-2 text-sm">
+      <%= f.check_box :activa, class: "size-4 rounded border-borde text-primario" %> Tienda activa
+    </label>
+    <% unless tienda.persisted? %>
+      <label class="flex items-center gap-2 text-sm">
+        <%= hidden_field_tag "tienda[crear_bodega]", "0", id: nil %>
+        <%= check_box_tag "tienda[crear_bodega]", "1", true, id: "tienda_crear_bodega", class: "size-4 rounded border-borde text-primario" %>
+        Crear su bodega (la caja descuenta de ella)
+      </label>
+    <% end %>
+  </div>
+
+  <div class="flex gap-2">
+    <%= f.submit "Guardar tienda", class: "boton-primario cursor-pointer" %>
+    <%= link_to "Cancelar", cancelar, class: "boton-secundario" %>
+  </div>
+<% end %>

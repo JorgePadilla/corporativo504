@@ -1,0 +1,34 @@
+<% content_for :title, "Agregar usuario" %>
+<%= render PageHeaderComponent.new(titulo: "Agregar usuario",
+      subtitulo: "Si el correo ya tiene cuenta, solo se agrega a esta empresa: su contraseña no cambia.") %>
+<%= render "admin/pestanas" %>
+
+<%= form_with model: @alta, scope: :membresia, url: admin_membresias_path, method: :post,
+      class: "tarjeta animate-entra flex max-w-3xl flex-col gap-4 p-6", id: "form-membresia" do |f| %>
+  <%= render "admin/errores", modelo: @alta %>
+
+  <div>
+    <%= f.label :email, "Correo", class: "etiqueta" %>
+    <%= f.email_field :email, class: "campo", required: true, autocomplete: "off" %>
+  </div>
+
+  <fieldset class="grid gap-4 rounded-xl border border-dashed border-borde p-4 sm:grid-cols-2">
+    <legend class="px-1 text-sm text-tenue">Solo si el correo es nuevo</legend>
+    <div>
+      <%= f.label :nombre, "Nombre", class: "etiqueta" %>
+      <%= f.text_field :nombre, class: "campo", autocomplete: "off" %>
+    </div>
+    <div>
+      <%= f.label :password, "Contraseña", class: "etiqueta" %>
+      <%= f.password_field :password, class: "campo", autocomplete: "new-password", minlength: Usuario::CLAVE_MINIMA %>
+      <p class="mt-1 text-xs text-tenue">Al menos <%= Usuario::CLAVE_MINIMA %> caracteres.</p>
+    </div>
+  </fieldset>
+
+  <%= render "admin/membresias/rol_y_tienda", f: f, tiendas: @tiendas %>
+
+  <div class="flex gap-2">
+    <%= f.submit "Guardar usuario", class: "boton-primario cursor-pointer" %>
+    <%= link_to "Cancelar", admin_membresias_path, class: "boton-secundario" %>
+  </div>
+<% end %>

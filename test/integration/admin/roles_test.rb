@@ -1,0 +1,170 @@
+require "test_helper"
+
+# Criterios de docs/PLAN.md (Roles): "Un cajero intenta ver reportes o ajustar inventario → Acceso denegado"
+# y la matriz de permisos completa por rol (docs/DECISIONES.md) en la administración y la consola plataforma.
+class Admin::RolesTest < ActionDispatch::IntegrationTest
+  # Cada ruta de la administración de la empresa, con un verbo y parámetros válidos para un admin.
+  def solicitudes_admin
+    [
+      [ :get, admin_root_path ],
+      [ :get, admin_membresias_path ],
+      [ :get, new_admin_membresia_path ],
+      [ :post, admin_membresias_path, { membresia: { email: "nuevo@principal.test", nombre: "Nuevo", password: "clave-larga-1", rol: "cajero" } } ],
+      [ :get, edit_admin_membresia_path(membresias(:bodeguero)) ],
+      [ :patch, admin_membresia_path(membresias(:bodeguero)), { membresia: { rol: "admin", tienda_id: "" } } ],
+      [ :patch, estado_admin_membresia_path(membresias(:bodeguero)) ],
+      [ :get, admin_tiendas_path ],
+      [ :get, new_admin_tienda_path ],
+      [ :post, admin_tiendas_path, { tienda: { nombre: "Tienda Sur", establecimiento: "002" } } ],
+      [ :get, edit_admin_tienda_path(tiendas(:centro)) ],
+      [ :patch, admin_tienda_path(tiendas(:centro)), { tienda: { nombre: "Cambiada" } } ],
+      [ :get, admin_cajas_path ],
+      [ :get, new_admin_caja_path ],
+      [ :post, admin_cajas_path, { caja: { tienda_id: tiendas(:centro).id, bodega_id: bodegas(:centro).id, nombre: "Caja 9", punto_emision: "009" } } ],
+      [ :get, edit_admin_caja_path(cajas(:caja1)) ],
+      [ :patch, admin_caja_path(cajas(:caja1)), { caja: { nombre: "Cambiada" } } ],
+      [ :get, admin_cai_rangos_path ],
+      [ :get, new_admin_cai_rango_path ],
+      [ :post, admin_cai_rangos_path, { cai_rango: { caja_id: cajas(:caja2).id, cai: "CAI-NUEVO", tipo_documento: "nota_credito",
+                                                    rango_inicial: 1, rango_final: 100, fecha_limite: Date.current + 90 } } ],
+      [ :get, edit_admin_cai_rango_path(cai_rangos(:caja2_factura)) ],
+      [ :patch, admin_cai_rango_path(cai_rangos(:caja2_factura)), { cai_rango: { rango_final: 400 } } ],
+      [ :patch, estado_admin_cai_rango_path(cai_rangos(:caja2_factura)) ],
+      [ :get, admin_emisor_path ],
+      [ :get, edit_admin_emisor_path ],
+      [ :patch, admin_emisor_path, { empresa: { telefono: "9999-0000" } } ]
+    ]
+  end
+
+  def solicitudes_plataforma
+    [
+      [ :get, plataforma_root_path ],
+      [ :get, new_plataforma_empresa_path ],
+      [ :post, plataforma_empresas_path, { empresa: { razon_social: "Empresa Nueva, S. A." } } ],
+      [ :get, plataforma_empresa_path(empresas(:secundaria)) ],
+      [ :get, edit_plataforma_empresa_path(empresas(:secundaria)) ],
+      [ :patch, plataforma_empresa_path(empresas(:secundaria)), { empresa: { razon_social: "Cambiada" } } ],
+      [ :patch, estado_plataforma_empresa_path(empresas(:secundaria)) ],
+      [ :get, new_plataforma_empresa_tienda_path(empresas(:secundaria)) ],
+      [ :post, plataforma_empresa_tiendas_path(empresas(:secundaria)), { tienda: { nombre: "Otra", establecimiento: "005", plan: "pro" } } ],
+      [ :get, edit_plataforma_empresa_tienda_path(empresas(:secundaria), tiendas(:segunda)) ],
+      [ :patch, plataforma_empresa_tienda_path(empresas(:secundaria), tiendas(:segunda)), { tienda: { plan: "total" } } ],
+      [ :get, new_plataforma_empresa_admin_path(empresas(:secundaria)) ],
+      [ :post, plataforma_empresa_admins_path(empresas(:secundaria)), { membresia: { email: "x@y.test", nombre: "X", password: "clave-larga-1" } } ]
+    ]
+  end
+
+  def pedir(verbo, ruta, parametros = nil)
+    public_send(verbo, ruta, params: parametros)
+  end
+
+  # Lo que nadie sin permiso debe poder cambiar (se compara antes y después).
+  def foto_de_datos
+    sin_tenant do
+      {
+        usuarios: Usuario.count, membresias: Membresia.order(:id).pluck(:id, :rol, :activa, :tienda_id),
+        tiendas: Tienda.order(:id).pluck(:id, :nombre, :plan, :establecimiento), cajas: Caja.order(:id).pluck(:id, :nombre),
+        cai: CaiRango.order(:id).pluck(:id, :rango_final, :activo), empresas: Empresa.order(:id).pluck(:id, :razon_social, :activa, :telefono)
+      }
+    end
+  end
+
+  test "criterio: el cajero no ve reportes ni ajusta inventario (acceso denegado)" do
+    iniciar_sesion(usuarios(:cajero))
+
+    get reportes_root_path
+    assert_response :forbidden
+    assert_select "h2", "Acceso denegado"
+
+    # Ajustar inventario: la acción ajustar_inventario de la matriz se le niega al cajero (y a nadie más que admin
+    # y bodeguero). Cuando el frente inventario conecte su pantalla de ajustes, cada ruta /inventario con "ajuste"
+    # debe responder 403 al cajero: se recorren todas las que existan.
+    refute Permisos.permite?(membresias(:cajero).rol, :ajustar_inventario)
+    assert Permisos.permite?(membresias(:bodeguero).rol, :ajustar_inventario)
+    rutas_de_ajuste = Rails.application.routes.routes.select do |ruta|
+      ruta.path.spec.to_s.start_with?("/inventario") && ruta.path.spec.to_s.include?("ajuste") && ruta.verb.present?
+    end
+    rutas_de_ajuste.each do |ruta|
+      verbo = ruta.verb.split("|").first.downcase
+      camino = ruta.path.spec.to_s.sub("(.:format)", "").gsub(/:\w+/) { productos(:arroz).id.to_s }
+      sin_movimientos = sin_tenant { MovimientoInventario.where(tipo: "ajuste").count }
+      public_send(verbo, camino)
+      assert_includes [ 403, 404 ], response.status, "#{verbo.upcase} #{camino} debe negarse al cajero"
+      assert_equal sin_movimientos, sin_tenant { MovimientoInventario.where(tipo: "ajuste").count }
+    end
+
+    # Tampoco entra a la administración (usuarios, CAI, etc.).
+    get admin_cai_rangos_path
+    assert_response :forbidden
+  end
+
+  test "matriz: solo el admin entra a la administración; supervisor, cajero y bodeguero reciben 403 en cada ruta" do
+    %i[supervisor cajero bodeguero].each do |usuario|
+      iniciar_sesion(usuarios(usuario))
+      antes = foto_de_datos
+
+      solicitudes_admin.each do |verbo, ruta, parametros|
+        pedir(verbo, ruta, parametros)
+        assert_response :forbidden, "#{usuario}: #{verbo.upcase} #{ruta} debía negarse"
+      end
+      assert_equal antes, foto_de_datos, "#{usuario} cambió datos sin permiso"
+
+      get root_path
+      assert_select "a[href=?]", admin_root_path, count: 0
+      cerrar_sesion
+    end
+  end
+
+  test "matriz: el admin entra a cada ruta de la administración" do
+    iniciar_sesion(usuarios(:admin))
+    get root_path
+    assert_select "a[href=?]", admin_root_path
+
+    solicitudes_admin.each do |verbo, ruta, parametros|
+      pedir(verbo, ruta, parametros)
+      refute_includes [ 403, 404, 500 ], response.status, "admin: #{verbo.upcase} #{ruta} respondió #{response.status}"
+    end
+  end
+
+  test "matriz: la consola plataforma niega a todos los roles de empresa y a quien no tiene membresía" do
+    %i[admin supervisor cajero bodeguero dueno sin_membresia].each do |usuario|
+      iniciar_sesion(usuarios(usuario))
+      antes = foto_de_datos
+
+      solicitudes_plataforma.each do |verbo, ruta, parametros|
+        pedir(verbo, ruta, parametros)
+        assert_response :forbidden, "#{usuario}: #{verbo.upcase} #{ruta} debía negarse"
+      end
+      assert_equal antes, foto_de_datos, "#{usuario} cambió datos de la plataforma"
+      cerrar_sesion
+    end
+  end
+
+  test "matriz: el usuario plataforma entra a cada ruta de la consola" do
+    iniciar_sesion(usuarios(:plataforma))
+
+    solicitudes_plataforma.each do |verbo, ruta, parametros|
+      pedir(verbo, ruta, parametros)
+      refute_includes [ 403, 404, 500 ], response.status, "plataforma: #{verbo.upcase} #{ruta} respondió #{response.status}"
+    end
+  end
+
+  test "multiempresa: admin en la empresa A y cajero en la B; en cada una solo los permisos de esa membresía" do
+    iniciar_sesion(usuarios(:dueno), empresa: empresas(:principal))
+    get admin_membresias_path
+    assert_response :success
+    get admin_cai_rangos_path
+    assert_response :success
+
+    patch seleccion_empresa_path, params: { empresa_id: empresas(:secundaria).id }
+    solicitudes_admin.select { |verbo, _| verbo == :get }.each do |_verbo, ruta|
+      get ruta
+      assert_response :forbidden, "como cajero en la secundaria: GET #{ruta}"
+    end
+    patch admin_emisor_path, params: { empresa: { telefono: "0000-0000" } }
+    assert_response :forbidden
+    assert_equal "2550-1122", empresas(:secundaria).reload.telefono
+    get plataforma_root_path
+    assert_response :forbidden
+  end
+end

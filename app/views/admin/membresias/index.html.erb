@@ -1,0 +1,26 @@
+<% content_for :title, "Usuarios" %>
+<%= render PageHeaderComponent.new(titulo: "Usuarios", subtitulo: "Quién entra a #{Current.empresa.nombre_visible}, con qué rol y en qué tienda") do |c| %>
+  <% c.with_acciones { link_to "+ Agregar usuario", new_admin_membresia_path, class: "boton-primario" } %>
+<% end %>
+<%= render "admin/pestanas" %>
+
+<%= render TablaComponent.new(filas: @membresias, vacio: "Todavía no hay usuarios en la empresa.", id: "membresias") do |t| %>
+  <% t.columna("Nombre") do |m| %>
+    <span class="font-medium text-texto"><%= m.usuario.nombre %></span>
+    <% if m.usuario_id == Current.usuario.id %><span class="ml-1 text-xs text-tenue">(usted)</span><% end %>
+  <% end %>
+  <% t.columna("Correo") { |m| tag.span(m.usuario.email, class: "text-tenue") } %>
+  <% t.columna("Rol") { |m| render BadgeComponent.new(tono: m.admin? ? :primario : :neutro).with_content(nombre_rol(m.rol)) } %>
+  <% t.columna("Tienda") { |m| m.tienda_id ? @tiendas[m.tienda_id]&.nombre : "Todas" } %>
+  <% t.columna("Estado") { |m| badge_activo(m.activa && m.usuario.activo, si: "Activa", no: m.usuario.activo ? "Desactivada" : "Usuario desactivado") } %>
+  <% t.columna("Acciones", alinear: :derecha) do |m| %>
+    <% if policy(m).update? %>
+      <div class="flex justify-end gap-3">
+        <%= link_to "Editar", edit_admin_membresia_path(m) %>
+        <%= button_to (m.activa ? "Desactivar" : "Activar"), estado_admin_membresia_path(m), method: :patch,
+              class: (m.activa ? "text-error hover:underline" : "text-exito hover:underline"),
+              form: { data: { turbo_confirm: (m.activa ? "¿Desactivar a #{m.usuario.nombre} en esta empresa?" : nil) } } %>
+      </div>
+    <% end %>
+  <% end %>
+<% end %>
