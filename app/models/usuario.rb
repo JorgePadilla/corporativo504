@@ -23,9 +23,17 @@ class Usuario < ApplicationRecord
 
   scope :activos, -> { where(activo: true) }
 
-  # Membresías con las que puede entrar: activas y de empresas activas.
+  # Membresías con las que puede entrar: activas, de empresas activas y, si están limitadas a una tienda,
+  # con esa tienda activa y de la misma empresa (si la tienda no aparece, se niega: nunca se abre a todas).
+  # Tienda es tenant: se consulta en SQL para no necesitar empresa fijada.
   def membresias_vigentes
-    membresias.activas.joins(:empresa).merge(Empresa.activas).includes(:empresa).order("empresas.razon_social")
+    membresias.activas.joins(:empresa).merge(Empresa.activas)
+              .where(<<~SQL.squish, true)
+                membresias.tienda_id IS NULL OR EXISTS (
+                  SELECT 1 FROM tiendas t
+                  WHERE t.id = membresias.tienda_id AND t.empresa_id = membresias.empresa_id AND t.activa = ?)
+              SQL
+              .includes(:empresa).order("empresas.razon_social")
   end
 
   private

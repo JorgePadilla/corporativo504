@@ -1,6 +1,6 @@
 # En cada request: verifica que el usuario (activo, ver Authentication) tenga una membresía
-# activa en la empresa activa de su sesión (sesiones_usuario.empresa_id) y que la empresa esté
-# activa; si no, lo manda a escoger empresa (o a "sin acceso"). Si todo cuadra, llena Current
+# activa en la empresa activa de su sesión (sesiones_usuario.empresa_id), que la empresa esté
+# activa y, si la membresía está limitada a una tienda, que esa tienda esté activa; si no, lo manda a escoger empresa (o a "sin acceso"). Si todo cuadra, llena Current
 # y fija el tenant de acts_as_tenant.
 #
 #   Current.usuario / sesion_usuario / membresia / empresa / tienda
@@ -34,10 +34,21 @@ module EmpresaActiva
       membresia = membresia_activa_para(sesion)
       return redirigir_sin_empresa(sesion) unless membresia
 
+      tienda = tienda_de(membresia)
+      # Limitada a una tienda que ya no está (o está inactiva): se niega; nunca se abre a todas las tiendas.
+      return redirigir_sin_empresa(sesion) if membresia.tienda_id && tienda.nil?
+
       Current.membresia = membresia
       Current.empresa = membresia.empresa
       set_current_tenant(Current.empresa)
-      Current.tienda = membresia.tienda # después del tenant: Tienda es tenant
+      Current.tienda = tienda
+    end
+
+    # Tienda es tenant: se carga con la empresa de la membresía.
+    def tienda_de(membresia)
+      return if membresia.tienda_id.nil?
+
+      ActsAsTenant.with_tenant(membresia.empresa) { Tienda.activas.find_by(id: membresia.tienda_id) }
     end
 
     def membresia_activa_para(sesion)
