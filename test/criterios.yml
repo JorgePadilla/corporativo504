@@ -10,18 +10,18 @@
 - criterio: "ISV: Venta con productos exentos, al 15 % y al 18 % → El desglose y el total cuadran al centavo con el cálculo manual"
   prueba: test/integration/fiscal/isv_desglose_test.rb
   dueño: fiscal
-  estado: pendiente
+  estado: cumplido
 
 - criterio: "CAI: 50 ventas simultáneas en 3 cajas → Los correlativos son únicos y consecutivos, sin huecos"
   prueba: test/integration/fiscal/correlativos_concurrentes_test.rb
   dueño: fiscal
-  estado: pendiente
+  estado: cumplido
   etiqueta: concurrencia
 
 - criterio: "CAI: Rango vencido o agotado → El sistema bloquea la venta y muestra el aviso"
   prueba: test/integration/fiscal/cai_vencido_o_agotado_test.rb
   dueño: fiscal
-  estado: pendiente
+  estado: cumplido
 
 - criterio: "Caja: Apertura, ventas, gastos y cierre → Efectivo esperado = fondo + ventas en efectivo + entradas − salidas"
   prueba: test/integration/caja/cuadre_de_caja_test.rb
@@ -83,7 +83,7 @@
 - criterio: "ISV: Carrito con precios redondos (L 10.00, L 11.00, L 21.50) → El total de la factura es igual a la suma de los precios de góndola"
   prueba: test/integration/fiscal/precios_redondos_test.rb
   dueño: fiscal
-  estado: pendiente
+  estado: cumplido
 
 - criterio: "Rendimiento: Cobro en caja con 5,000 productos cargados → Responde en menos de 300 ms"
   prueba: test/integration/pos/rendimiento_cobro_test.rb
