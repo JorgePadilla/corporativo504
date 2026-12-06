@@ -48,6 +48,10 @@ module Inventario
     rescue ActiveRecord::RecordInvalid, ArgumentError => error
       errors.add(:base, error.message)
       false
+    rescue ActiveModel::RangeError
+      # Respaldo: los topes de Inventario::Limites ya lo evitan al validar.
+      errors.add(:base, "Un número es demasiado grande para guardarse")
+      false
     end
 
     private
@@ -66,6 +70,8 @@ module Inventario
           errors.add(:cantidad, "no es válida: use punto para los decimales (1.5), máximo 3 decimales")
         elsif !cantidad_milesimas.positive?
           errors.add(:cantidad, :greater_than, count: 0)
+        elsif Inventario::Limites.cantidad_excedida?(cantidad_milesimas)
+          errors.add(:cantidad, Inventario::Limites.mensaje_cantidad)
         end
       end
 

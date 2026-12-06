@@ -42,7 +42,10 @@ module Inventario
       end
 
       def existencia_suficiente
-        existencia_suficiente_ahora? if origen && producto && cantidad_milesimas&.positive?
+        return unless origen && producto && cantidad_milesimas&.positive?
+        return if Inventario::Limites.cantidad_excedida?(cantidad_milesimas) # ya lo dice cantidad_positiva
+
+        existencia_suficiente_ahora?
       end
 
       def existencia_suficiente_ahora?

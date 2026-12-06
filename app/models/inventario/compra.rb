@@ -38,6 +38,8 @@ module Inventario
           errors.add(:costo, :blank)
         elsif costo_centavos.nil?
           errors.add(:costo, "no es un monto válido: use punto para los centavos (17.50)")
+        elsif Inventario::Limites.monto_excedido?(costo_centavos)
+          errors.add(:costo, Inventario::Limites.mensaje_monto)
         end
       end
   end

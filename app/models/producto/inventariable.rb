@@ -9,10 +9,11 @@ module Producto::Inventariable
   UNIDADES = %w[UND LB].freeze
 
   included do
-    # Busca por código o nombre (LIKE de SQLite: sin distinguir mayúsculas en ASCII).
+    # Busca por código o nombre (LIKE de SQLite: sin distinguir mayúsculas en ASCII). % y _ se buscan como letras:
+    # sanitize_sql_like los escapa con una barra invertida y SQLite solo la respeta con ESCAPE.
     scope :buscar, ->(texto) {
       texto = texto.to_s.strip
-      texto.empty? ? all : where("productos.codigo LIKE :patron OR productos.nombre LIKE :patron",
+      texto.empty? ? all : where("productos.codigo LIKE :patron ESCAPE '\\' OR productos.nombre LIKE :patron ESCAPE '\\'",
                                  patron: "%#{sanitize_sql_like(texto)}%")
     }
     scope :ordenados, -> { order(:nombre, :id) }
@@ -53,7 +54,11 @@ module Producto::Inventariable
   def precio_lempiras=(texto)
     @precio_lempiras = texto.to_s
     @error_precio = nil
-    self.precio_centavos = Inventario::Montos.centavos(texto)
+    centavos = Inventario::Montos.centavos(texto)
+    # Fuera de rango no se asigna: el INTEGER de SQLite no lo guarda (ActiveModel::RangeError).
+    return @error_precio = Inventario::Limites.mensaje_monto if Inventario::Limites.monto_excedido?(centavos)
+
+    self.precio_centavos = centavos
   rescue ArgumentError
     @error_precio = texto.to_s.strip.empty? ? :blank : "no es un monto válido: use punto para los centavos (85.50)"
   end
@@ -64,7 +69,10 @@ module Producto::Inventariable
   def stock_minimo=(texto)
     @stock_minimo = texto.to_s
     @error_stock_minimo = nil
-    self.stock_minimo_milesimas = texto.to_s.strip.empty? ? 0 : Cantidad.parse(texto)
+    milesimas = texto.to_s.strip.empty? ? 0 : Cantidad.parse(texto)
+    return @error_stock_minimo = Inventario::Limites.mensaje_cantidad if Inventario::Limites.cantidad_excedida?(milesimas)
+
+    self.stock_minimo_milesimas = milesimas
   rescue ArgumentError
     @error_stock_minimo = "no es una cantidad válida: use punto para los decimales (2.5), máximo 3"
   end
