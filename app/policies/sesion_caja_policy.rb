@@ -1,6 +1,6 @@
 # Frente caja. Turnos de caja (docs/DECISIONES.md, "Permisos por rol"):
 #   cajero      abre una caja libre de su tienda y opera solo SUS turnos (los que abrió él)
-#   supervisor  abre, opera y cierra cualquier caja de su tienda; aprueba diferencias de cierre
+#   supervisor  abre, opera y cierra cualquier caja de su tienda; aprueba diferencias de cierre de OTROS
 #   admin       lo mismo en todas las tiendas (membresía sin tienda)
 #   bodeguero   nada
 # El cuadre completo (ventas, esperado) solo con ver_ventas; sin ese permiso el conteo es "a ciegas".
@@ -14,7 +14,8 @@ class SesionCajaPolicy < ApplicationPolicy
   def cerrar? = operar?
   def imprimir? = operar?
 
-  def aprobar? = permite?(:aprobar_diferencias_cierre) && de_tienda_permitida?
+  # Nadie aprueba la diferencia de su propio turno (ni el admin): otro con el permiso tiene que revisarla.
+  def aprobar? = permite?(:aprobar_diferencias_cierre) && de_tienda_permitida? && record.usuario_id != membresia.usuario_id
 
   # Cifras de ventas y efectivo esperado en el cuadre.
   def ver_cuadre? = permite?(:ver_ventas)

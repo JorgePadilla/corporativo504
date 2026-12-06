@@ -159,13 +159,13 @@
 </article>
 
 <div class="no-imprimir acciones centro">
-  <button type="button" onclick="window.print()" id="boton-imprimir">Imprimir</button>
+  <button type="button" data-imprimir id="boton-imprimir">Imprimir</button>
   <%= link_to "Volver", @volver, id: "volver" %>
 </div>
 
 <% if @autoimprimir %>
   <%# Al cargar (visita directa) o enseguida si la página ya cargó (llegó por Turbo, p. ej. el redirect de pos). %>
-  <script>
+  <%= javascript_tag nonce: true do %>
     (function () {
       function imprimir() {
         if (document.body.dataset.impresion === "pedida") return;
@@ -174,5 +174,5 @@
       }
       if (document.readyState === "complete") { setTimeout(imprimir, 0); } else { window.addEventListener("load", imprimir); }
     })();
-  </script>
+  <% end %>
 <% end %>

@@ -12,6 +12,7 @@ class Membresia < ApplicationRecord
   enum :rol, ROLES.index_by(&:itself), validate: true
 
   validates :usuario_id, uniqueness: { scope: :empresa_id }
+  valida_booleano :activa
   validate :tienda_de_la_misma_empresa
 
   scope :activas, -> { where(activa: true) }

@@ -18,6 +18,7 @@ class CaiRango < ApplicationRecord
   DISPONIBLES_AVISO = 500
 
   validates :cai, presence: true
+  valida_booleano :activo
   validates :rango_inicial, :rango_final, numericality: { only_integer: true, greater_than: 0 }
   validates :rango_final, comparison: { greater_than_or_equal_to: :rango_inicial }, if: -> { rango_inicial && rango_final }
   validates :fecha_limite, presence: true

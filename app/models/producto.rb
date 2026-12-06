@@ -13,6 +13,7 @@ class Producto < ApplicationRecord
   TRATAMIENTO_INVOICEHN = { "g15" => :gravado_15, "g18" => :gravado_18, "exento" => :exento }.freeze
 
   validates :codigo, :nombre, :unidad, presence: true
+  valida_booleano :activo
   validates_uniqueness_to_tenant :codigo
   validates :precio_centavos, numericality: { only_integer: true, greater_than_or_equal_to: 0 }
   validates :costo_centavos, numericality: { only_integer: true, greater_than_or_equal_to: 0 }

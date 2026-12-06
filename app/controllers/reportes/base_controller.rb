@@ -2,6 +2,7 @@
 # La tienda siempre sale de Current.tiendas_permitidas: un supervisor limitado a una tienda no ve las demás.
 module Reportes
   class BaseController < ApplicationController
+    permitir_formatos :xlsx, :pdf, :text
     helper_method :periodo, :fecha, :tienda, :tiendas_disponibles, :parametros_filtro
 
     private

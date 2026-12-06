@@ -5,6 +5,7 @@
     <meta charset="utf-8">
     <title><%= content_for(:title) || "Factura" %></title>
     <%= csrf_meta_tags %>
+    <%= csp_meta_tag %>
     <style>
       @page { size: 80mm auto; margin: 0; }
       * { box-sizing: border-box; }
@@ -24,5 +25,11 @@
   </head>
   <body>
     <%= yield %>
+    <%# La CSP no permite onclick en línea: los botones con data-imprimir abren el diálogo de impresión. %>
+    <%= javascript_tag nonce: true do %>
+      document.addEventListener("click", function (evento) {
+        if (evento.target.closest("[data-imprimir]")) window.print();
+      });
+    <% end %>
   </body>
 </html>

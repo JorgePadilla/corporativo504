@@ -27,6 +27,10 @@ class PasswordsController < ApplicationController
     if params[:password].blank?
       return rechazar_cambio("Escriba la contraseña nueva (mínimo #{Usuario::CLAVE_MINIMA} caracteres).")
     end
+    # BCrypt no acepta el byte nulo (lanzaría ArgumentError): se rechaza como cualquier contraseña inválida.
+    if params[:password].to_s.include?("\0") || params[:password_confirmation].to_s.include?("\0")
+      return rechazar_cambio("La contraseña no puede llevar caracteres de control.")
+    end
 
     # La confirmación es obligatoria: si no viene, no coincide.
     if @usuario.update(password: params[:password], password_confirmation: params[:password_confirmation].to_s)
