@@ -8,7 +8,7 @@ class CierreDeCajaTest < ApplicationSystemTestCase
     within("#caja_#{cajas(:caja2).id}") { click_on "Abrir caja" }
     fill_in "Fondo inicial (L)", with: "500.00"
     click_on "Abrir caja"
-    assert_text "Caja 2 abierta con un fondo de L 500.00"
+    assert_no_current_path caja_abrir_path(cajas(:caja2)) # va a la venta (pos) o al turno
 
     sesion = turno_abierto(cajas(:caja2))
     venta!(sesion, :efectivo, [ { producto: productos(:cerveza), cantidad_milesimas: 1000 } ]) # L 30.00

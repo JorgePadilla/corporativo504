@@ -3,7 +3,7 @@
 module CajaPruebas
   # Adonde redirige la apertura: la venta de pos (pos_venta_path, congelada) si ya existe; si no, el turno.
   def destino_al_abrir(sesion)
-    if Rails.application.routes.named_routes.key?(:pos_venta)
+    if Cajas::Rutas.existe?(:pos_venta)
       pos_venta_path(sesion.caja)
     else
       caja_sesion_path(sesion)

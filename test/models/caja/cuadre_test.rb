@@ -99,6 +99,12 @@ class CajaCuadreTest < ActiveSupport::TestCase
     end
   end
 
+  test "Cajas::Rutas reconoce las rutas congeladas que ya existen" do
+    assert Cajas::Rutas.existe?(:caja_abrir)
+    assert Cajas::Rutas.existe?("caja_cierre")
+    refute Cajas::Rutas.existe?(:ruta_que_no_existe)
+  end
+
   test "Cajas::Monto convierte texto a centavos sin float" do
     assert_equal 150_000, Cajas::Monto.parse("1,500.00")
     assert_equal 150_000, Cajas::Monto.parse("1500")
@@ -117,7 +123,7 @@ class CajaCuadreTest < ActiveSupport::TestCase
     conteo = Cajas::Conteo.new({ "50000" => "2", "2000" => "4", "100" => " 4 ", "50" => "1", "1" => "" })
     assert conteo.valid?
     assert_equal 108_450, conteo.total_centavos
-    assert_equal 4, conteo.lineas.size
+    assert_equal 4, Cajas::Conteo::DENOMINACIONES.count { |d| conteo.cantidad(d).positive? }
 
     malo = Cajas::Conteo.new({ "50000" => "-1", "20" => "1.5" })
     refute malo.valid?

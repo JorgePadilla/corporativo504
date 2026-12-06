@@ -37,9 +37,6 @@ class Cajas::Conteo
 
   def total_centavos = DENOMINACIONES.sum { |d| subtotal_centavos(d) }
 
-  # [denominacion, cantidad, subtotal] de las denominaciones contadas (para la impresión).
-  def lineas = DENOMINACIONES.filter_map { |d| [ d, cantidad(d), subtotal_centavos(d) ] if cantidad(d).positive? }
-
   private
     def leer(denominacion)
       valor = @texto[denominacion.centavos.to_s].to_s.strip
