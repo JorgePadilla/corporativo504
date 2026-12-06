@@ -24,15 +24,26 @@ class PasswordsController < ApplicationController
   end
 
   def update
-    if @usuario.update(params.permit(:password, :password_confirmation))
+    if params[:password].blank?
+      return rechazar_cambio("Escriba la contraseña nueva (mínimo #{Usuario::CLAVE_MINIMA} caracteres).")
+    end
+
+    # La confirmación es obligatoria: si no viene, no coincide.
+    if @usuario.update(password: params[:password], password_confirmation: params[:password_confirmation].to_s)
       @usuario.sesiones_usuario.destroy_all
       redirect_to new_session_path, notice: "La contraseña se cambió."
     else
-      redirect_to edit_password_path(params[:token]), alert: "Las contraseñas no coinciden."
+      rechazar_cambio(@usuario.errors.full_messages.to_sentence)
     end
   end
 
   private
+    # Vuelve a pintar el formulario con el error; no cambia nada ni cierra sesiones.
+    def rechazar_cambio(mensaje)
+      flash.now[:alert] = mensaje
+      render :edit, status: :unprocessable_entity
+    end
+
     def set_usuario_by_token
       @usuario = Usuario.find_by_password_reset_token!(params[:token])
     rescue ActiveSupport::MessageVerifier::InvalidSignature
