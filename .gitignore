@@ -22,3 +22,6 @@
 .env*
 # Pruebas locales
 /docs/paletas.html
+
+# Copias de trabajo de los agentes (git worktrees locales)
+/.claude/
