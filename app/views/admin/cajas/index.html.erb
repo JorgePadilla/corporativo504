@@ -1,0 +1,19 @@
+<% content_for :title, "Cajas" %>
+<%= render PageHeaderComponent.new(titulo: "Cajas", subtitulo: "Puntos de emisión del SAR: cada caja numera sus facturas como establecimiento-punto-tipo") do |c| %>
+  <% c.with_acciones { link_to "+ Nueva caja", new_admin_caja_path, class: "boton-primario" } %>
+<% end %>
+<%= render "admin/pestanas" %>
+
+<%= render TablaComponent.new(filas: @cajas, vacio: "Todavía no hay cajas.", id: "cajas-admin") do |t| %>
+  <% t.columna("Identificador") { |caja| tag.span(caja.identificador, class: "cifra font-semibold text-texto") } %>
+  <% t.columna("Caja") { |caja| tag.span(caja.nombre, class: "font-medium") } %>
+  <% t.columna("Tienda") { |caja| caja.tienda.nombre } %>
+  <% t.columna("Bodega") { |caja| caja.bodega.nombre } %>
+  <% t.columna("Estado") { |caja| badge_activo(caja.activa) } %>
+  <% t.columna("Acciones", alinear: :derecha) do |caja| %>
+    <div class="flex justify-end gap-3">
+      <%= link_to "Rango CAI", new_admin_cai_rango_path(caja_id: caja.id) %>
+      <%= link_to "Editar", edit_admin_caja_path(caja) %>
+    </div>
+  <% end %>
+<% end %>

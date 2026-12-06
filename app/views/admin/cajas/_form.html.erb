@@ -1,0 +1,45 @@
+<%# Formulario de caja. url: destino. Las bodegas se filtran por tienda en el navegador si hay varias tiendas. %>
+<% if @tiendas.empty? %>
+  <%= render EstadoVacioComponent.new(titulo: "Primero cree una tienda", descripcion: "Cada caja es un punto de emisión de una tienda.") do |c| %>
+    <% c.with_accion { link_to "Nueva tienda", new_admin_tienda_path, class: "boton-primario" } if policy(Tienda).create? %>
+  <% end %>
+<% elsif @bodegas.empty? %>
+  <%= render EstadoVacioComponent.new(titulo: "No hay bodegas", descripcion: "La caja descuenta el stock de una bodega de su tienda. Cree la bodega en Inventario.") %>
+<% else %>
+  <%= form_with model: caja, scope: :caja, url: url, method: (caja.persisted? ? :patch : :post),
+        class: "tarjeta animate-entra flex max-w-3xl flex-col gap-4 p-6", id: "form-caja" do |f| %>
+    <%= render "admin/errores", modelo: caja %>
+
+    <div class="grid gap-4 sm:grid-cols-3">
+      <div class="sm:col-span-2">
+        <%= f.label :nombre, "Nombre", class: "etiqueta" %>
+        <%= f.text_field :nombre, class: "campo", required: true, placeholder: "Caja 1" %>
+      </div>
+      <div>
+        <%= f.label :punto_emision, "Punto de emisión", class: "etiqueta" %>
+        <%= f.text_field :punto_emision, class: "campo cifra", required: true, maxlength: 3, pattern: "[0-9]{3}", inputmode: "numeric" %>
+        <p class="mt-1 text-xs text-tenue">3 dígitos, único en la tienda.</p>
+      </div>
+    </div>
+    <div class="grid gap-4 sm:grid-cols-2">
+      <div>
+        <%= f.label :tienda_id, "Tienda", class: "etiqueta" %>
+        <%= f.select :tienda_id, @tiendas.map { |t| [ "#{t.nombre} (#{t.establecimiento})", t.id ] }, {}, class: "campo" %>
+      </div>
+      <div>
+        <%= f.label :bodega_id, "Bodega", class: "etiqueta" %>
+        <%= f.grouped_collection_select :bodega_id, @tiendas.select { |t| @bodegas.any? { |b| b.tienda_id == t.id } },
+              ->(t) { @bodegas.select { |b| b.tienda_id == t.id } }, :nombre, :id, :nombre, {}, class: "campo" %>
+        <p class="mt-1 text-xs text-tenue">De aquí descuenta el stock la venta; debe ser de la misma tienda.</p>
+      </div>
+    </div>
+    <label class="flex items-center gap-2 text-sm">
+      <%= f.check_box :activa, class: "size-4 rounded border-borde text-primario" %> Caja activa
+    </label>
+
+    <div class="flex gap-2">
+      <%= f.submit "Guardar caja", class: "boton-primario cursor-pointer" %>
+      <%= link_to "Cancelar", admin_cajas_path, class: "boton-secundario" %>
+    </div>
+  <% end %>
+<% end %>

@@ -1,0 +1,29 @@
+<% content_for :title, "Datos del emisor" %>
+<%= render PageHeaderComponent.new(titulo: "Datos del emisor", subtitulo: "Lo que la factura imprime de la empresa (Art. 10 num. 1 del Reglamento de Facturación)") do |c| %>
+  <% c.with_acciones { link_to "Editar", edit_admin_emisor_path, class: "boton-primario" } %>
+<% end %>
+<%= render "admin/pestanas" %>
+
+<% if @faltantes.empty? %>
+  <div class="animate-entra"><%= render BadgeComponent.new(tono: :exito, punto: true).with_content("Completos: listos para facturar") %></div>
+<% else %>
+  <section class="tarjeta animate-entra border-red-200 bg-error-suave p-5 text-error" role="alert" id="faltantes-emisor">
+    <h2 class="text-base font-semibold">Faltan datos para facturar</h2>
+    <ul class="mt-1 list-disc pl-5 text-sm">
+      <% @faltantes.each do |faltante| %>
+        <li><%= faltante %></li>
+      <% end %>
+    </ul>
+  </section>
+<% end %>
+
+<dl class="tarjeta animate-entra grid gap-x-6 gap-y-4 p-6 sm:grid-cols-2" id="datos-emisor">
+  <% Empresa::Administracion::CAMPOS_EMISOR.each do |campo| %>
+    <div>
+      <dt class="text-sm text-tenue"><%= Empresa.human_attribute_name(campo) %></dt>
+      <dd class="mt-0.5 font-medium text-texto <%= "cifra" if campo == :rtn %>">
+        <%= campo == :rtn && Invoicehn::Rtn.valid?(@empresa.rtn) ? Invoicehn::Rtn.new(@empresa.rtn).formatted : (@empresa.public_send(campo).presence || "—") %>
+      </dd>
+    </div>
+  <% end %>
+</dl>

@@ -45,10 +45,10 @@
   estado: pendiente
 
 - criterio: "Roles: Un cajero intenta ver reportes o ajustar inventario → Acceso denegado"
-  prueba: test/integration/roles/cajero_sin_acceso_test.rb
+  prueba: test/integration/admin/roles_test.rb
   dueño: admin
   estado: pendiente
-  nota: la parte de reportes ya la prueba test/integration/empresa_activa_test.rb; falta ajustar inventario
+  nota: la parte de reportes y administración ya pasa (roles_test.rb, parte 1); la de ajustar inventario (parte 2) pide GET /inventario/ajustes/new y POST /inventario/ajustes reales y se salta hasta integrar el frente inventario
 
 - criterio: "Roles: Un usuario es admin en la empresa A y cajero en la B → En cada empresa tiene solo los permisos de esa membresía"
   prueba: test/integration/empresa_activa_test.rb

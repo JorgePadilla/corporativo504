@@ -1,0 +1,24 @@
+<% content_for :title, "Administrador" %>
+<%= render PageHeaderComponent.new(titulo: "Administrador de #{@empresa.nombre_visible}",
+      subtitulo: "Tendrá acceso a todas las tiendas. Si el correo ya tiene cuenta, solo se le agrega esta empresa.") %>
+
+<%= form_with model: @alta, scope: :membresia, url: plataforma_empresa_admins_path(@empresa), method: :post,
+      class: "tarjeta animate-entra flex max-w-2xl flex-col gap-4 p-6", id: "form-administrador" do |f| %>
+  <%= render "admin/errores", modelo: @alta %>
+  <div>
+    <%= f.label :email, "Correo", class: "etiqueta" %>
+    <%= f.email_field :email, class: "campo", required: true, autocomplete: "off" %>
+  </div>
+  <div>
+    <%= f.label :nombre, "Nombre", class: "etiqueta" %>
+    <%= f.text_field :nombre, class: "campo", autocomplete: "off" %>
+  </div>
+  <p class="text-xs text-tenue" id="aviso-contrasena">
+    El nombre solo se usa si el correo es nuevo. La contraseña la crea la persona con el enlace que le enviamos a ese
+    correo; si el correo ya tiene cuenta, entra con su contraseña de siempre (no se cambia).
+  </p>
+  <div class="flex gap-2">
+    <%= f.submit "Crear administrador", class: "boton-primario cursor-pointer" %>
+    <%= link_to "Cancelar", plataforma_empresa_path(@empresa), class: "boton-secundario" %>
+  </div>
+<% end %>
