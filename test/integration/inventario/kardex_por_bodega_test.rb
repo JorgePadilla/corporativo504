@@ -3,7 +3,9 @@ require "test_helper"
 # Criterio de docs/PLAN.md: "Inventario: Venta, compra, traslado, ajuste, anulación y devolución →
 # Existencias = suma del kardex por bodega".
 # Compra, traslado y ajuste entran por las pantallas del inventario; venta, anulación y devolución las registran
-# pos y fiscal con Inventario::Kardex.registrar! (aquí se llaman igual que ellos).
+# pos y fiscal con Inventario::Kardex.registrar! (aquí se simulan llamándolo igual que ellos).
+# Por eso el criterio sigue "pendiente" en test/criterios.yml: al integrar pos y fiscal, la venta, la anulación y
+# la devolución de esta prueba deben pasar por sus rutas reales (cobro en el POS, anulación y nota de crédito).
 class Inventario::KardexPorBodegaTest < ActionDispatch::IntegrationTest
   include InventarioPruebasHelper
 

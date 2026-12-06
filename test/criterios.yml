@@ -36,7 +36,8 @@
 - criterio: "Inventario: Venta, compra, traslado, ajuste, anulación y devolución → Existencias = suma del kardex por bodega"
   prueba: test/integration/inventario/kardex_por_bodega_test.rb
   dueño: inventario
-  estado: cumplido
+  estado: pendiente
+  nota: "parcial: compra, traslado y ajuste probados por las pantallas del inventario; venta, anulación y devolución se simulan con Inventario::Kardex.registrar! hasta que pos (Ventas::Cobrar) y fiscal (anulación y nota de crédito) se integren y la prueba use sus rutas reales"
 
 - criterio: "Nota de crédito: Devolución parcial de una factura con RTN → Usa la serie 06, referencia la factura, devuelve el stock y resta en el cierre y los reportes"
   prueba: test/integration/fiscal/nota_de_credito_test.rb
