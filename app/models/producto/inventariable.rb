@@ -1,5 +1,80 @@
 # Frente dueño: inventario (docs/CONTRATOS.md). Aquí va lo que ese frente agrega a Producto,
 # para no editar app/models/producto.rb (que es de la fundación).
+#
+# Las reglas del formulario de productos corren solo en el contexto :inventario
+# (producto.save(context: :inventario)), para no cambiar lo que aceptan seeds, fixtures ni otros frentes.
 module Producto::Inventariable
   extend ActiveSupport::Concern
+
+  UNIDADES = %w[UND LB].freeze
+
+  included do
+    # Busca por código o nombre (LIKE de SQLite: sin distinguir mayúsculas en ASCII).
+    scope :buscar, ->(texto) {
+      texto = texto.to_s.strip
+      texto.empty? ? all : where("productos.codigo LIKE :patron OR productos.nombre LIKE :patron",
+                                 patron: "%#{sanitize_sql_like(texto)}%")
+    }
+    scope :ordenados, -> { order(:nombre, :id) }
+
+    normalizes :codigo, :nombre, with: ->(texto) { texto.to_s.squish }
+    normalizes :categoria, with: ->(texto) { texto.to_s.squish.presence }
+
+    validates :unidad, inclusion: { in: UNIDADES }, on: :inventario
+    validates :stock_minimo_milesimas, numericality: { greater_than_or_equal_to: 0 }, on: :inventario
+    validate :textos_del_formulario, on: :inventario
+  end
+
+  class_methods do
+    def categorias = where.not(categoria: nil).distinct.order(:categoria).pluck(:categoria)
+
+    # { producto_id => milésimas } sumando las existencias de esas bodegas (sin fila = sin entrada en el hash).
+    def existencias_en(bodegas, producto_ids)
+      Existencia.where(bodega_id: bodegas.select(:id), producto_id: producto_ids).group(:producto_id).sum(:cantidad_milesimas)
+    end
+
+    # Productos con existencia <= stock mínimo en esas bodegas (igual que Existencia#bajo_minimo?).
+    # Un producto sin fila de existencia (nunca tuvo movimientos ahí) cuenta como 0.
+    def bajo_minimo_en(bodegas)
+      suficientes = Existencia.where(bodega_id: bodegas.select(:id)).joins(:producto).group(:producto_id)
+                              .having("SUM(existencias.cantidad_milesimas) > MAX(productos.stock_minimo_milesimas)")
+                              .select(:producto_id)
+      where.not(id: suficientes)
+    end
+
+    # Valor del inventario a costo promedio, en centavos (redondeo medio hacia arriba).
+    def valor_en(bodegas)
+      milesimas_por_centavo = Existencia.where(bodega_id: bodegas.select(:id)).joins(:producto)
+                                        .sum("existencias.cantidad_milesimas * productos.costo_centavos")
+      Rational(milesimas_por_centavo, Cantidad::ESCALA).round(half: :up)
+    end
+  end
+
+  # Precio con ISV en lempiras, como lo escribe la persona ("85.50"). Se guarda en precio_centavos.
+  def precio_lempiras = @precio_lempiras || Inventario::Montos.texto(precio_centavos)
+
+  def precio_lempiras=(texto)
+    @precio_lempiras = texto.to_s
+    @error_precio = nil
+    self.precio_centavos = Inventario::Montos.centavos(texto)
+  rescue ArgumentError
+    @error_precio = texto.to_s.strip.empty? ? :blank : "no es un monto válido: use punto para los centavos (85.50)"
+  end
+
+  # Stock mínimo en la unidad del producto ("10", "2.5"). Se guarda en milésimas.
+  def stock_minimo = @stock_minimo || Cantidad.formatear(stock_minimo_milesimas || 0)
+
+  def stock_minimo=(texto)
+    @stock_minimo = texto.to_s
+    @error_stock_minimo = nil
+    self.stock_minimo_milesimas = texto.to_s.strip.empty? ? 0 : Cantidad.parse(texto)
+  rescue ArgumentError
+    @error_stock_minimo = "no es una cantidad válida: use punto para los decimales (2.5), máximo 3"
+  end
+
+  private
+    def textos_del_formulario
+      errors.add(:precio_centavos, @error_precio) if @error_precio
+      errors.add(:stock_minimo_milesimas, @error_stock_minimo) if @error_stock_minimo
+    end
 end
