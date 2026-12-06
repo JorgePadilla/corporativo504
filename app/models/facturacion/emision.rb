@@ -162,20 +162,8 @@ class Facturacion::Emision
     end
 
     # "CAI vencido o agotado": la caja no puede facturar hasta que el administrador registre el nuevo CAI.
-    def mensaje_sin_cai
-      identificador = caja.identificador(@tipo)
-      rangos = CaiRango.where(caja: caja, tipo_documento: @tipo).activos
-      motivo =
-        if rangos.none?
-          "no tiene un CAI registrado"
-        elsif rangos.vigentes.none?
-          "su CAI venció el #{rangos.maximum(:fecha_limite).strftime("%d/%m/%Y")}"
-        else
-          "el rango de su CAI se agotó"
-        end
-      "No se puede emitir #{documento} en #{caja.nombre} (#{identificador}): #{motivo}. " \
-        "El administrador debe registrar el nuevo CAI que otorgue el SAR."
-    end
+    # El mismo texto que muestra el aviso de Facturacion::SaludCai.
+    def mensaje_sin_cai = Facturacion::SaludCai.new(caja: caja, tipo: @tipo).mensaje_bloqueo
 
     def mensaje_de_cumplimiento(error)
       error.violations.map do |violacion|
