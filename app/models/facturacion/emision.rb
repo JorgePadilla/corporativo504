@@ -153,8 +153,9 @@ class Facturacion::Emision
     end
 
     # En una nota se devuelve lo que se cobró: el precio de la factura (el del catálogo pudo cambiar) y la
-    # parte del descuento que corresponde a lo devuelto, redondeada hacia arriba para no devolver de más;
-    # la nota que completa lo facturado lleva lo que quede del descuento.
+    # parte del descuento que corresponde a lo devuelto, proporcional y acumulada (la misma regla que
+    # Facturacion::NotaCredito::Linea#descuento_para): las notas sucesivas nunca pasan del descuento de la factura y
+    # la que completa lo facturado lleva exacto lo que quede.
     def precios_de_la_factura(lineas, referencia)
       facturado = referencia.facturado_por_producto
       devuelto = referencia.devuelto_por_producto
@@ -172,10 +173,9 @@ class Facturacion::Emision
     def descuento_proporcional(linea, vendido, ya_devuelto, precio_propio:)
       return 0 if precio_propio || vendido[:cantidad].zero? || vendido[:descuento].zero?
 
-      cantidad = linea[:cantidad_milesimas]
-      return [ vendido[:descuento] - ya_devuelto[:descuento], 0 ].max if cantidad == vendido[:cantidad] - ya_devuelto[:cantidad]
-
-      (vendido[:descuento] * cantidad).ceildiv(vendido[:cantidad])
+      restante = [ vendido[:descuento] - ya_devuelto[:descuento], 0 ].max
+      acumulado = Rational(vendido[:descuento] * (ya_devuelto[:cantidad] + linea[:cantidad_milesimas]), vendido[:cantidad]).round
+      (acumulado - ya_devuelto[:descuento]).clamp(0, restante)
     end
 
     # Dinero y cantidades son Integer (centavos y milésimas); un Float es un error de programación.
