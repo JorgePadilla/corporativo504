@@ -1,0 +1,64 @@
+<% content_for :title, "Consumo interno" %>
+<% filtros = { mes: (@periodo[:mes]&.strftime("%Y-%m") if @periodo[:mes]), desde: @periodo[:desde]&.iso8601, hasta: @periodo[:hasta]&.iso8601,
+               bodega_id: @bodega&.id }.compact %>
+<% texto_periodo = @periodo[:mes] ? l(@periodo[:mes], format: "%B de %Y") : "del #{@periodo[:desde].strftime("%d/%m/%Y")} al #{@periodo[:hasta].strftime("%d/%m/%Y")}" %>
+
+<%= render PageHeaderComponent.new(titulo: "Consumo interno",
+                                   subtitulo: "Órdenes de insumos gastados en la empresa · #{texto_periodo}") do |c| %>
+  <% c.with_acciones do %>
+    <% if policy(MovimientoInventario).consumo? %>
+      <%= link_to "+ Nueva orden", new_inventario_consumo_path, class: "boton-primario" %>
+    <% end %>
+  <% end %>
+<% end %>
+
+<div class="grid gap-4 sm:grid-cols-2">
+  <%= render KpiCardComponent.new(titulo: "Órdenes", valor: number_with_delimiter(@total), detalle: texto_periodo.upcase_first, tono: :primario) %>
+  <%= render KpiCardComponent.new(titulo: "Costo de lo consumido", valor: lempiras(@costo_periodo),
+                                  detalle: "Al costo promedio de cada movimiento", tono: :aviso) %>
+</div>
+
+<section class="tarjeta animate-entra flex flex-col gap-4 p-4">
+  <%= form_with url: inventario_consumos_path, method: :get, id: "filtros", class: "flex flex-wrap items-end gap-3" do |f| %>
+    <div>
+      <%= f.label :mes, "Mes", class: "etiqueta" %>
+      <%= f.month_field :mes, value: @periodo[:mes]&.strftime("%Y-%m"), class: "campo" %>
+    </div>
+    <div>
+      <%= f.label :desde, "Desde", class: "etiqueta" %>
+      <%= f.date_field :desde, value: @periodo[:desde], class: "campo" %>
+    </div>
+    <div>
+      <%= f.label :hasta, "Hasta", class: "etiqueta" %>
+      <%= f.date_field :hasta, value: @periodo[:hasta], class: "campo" %>
+    </div>
+    <% if @bodegas.size > 1 %>
+      <div>
+        <%= f.label :bodega_id, "Bodega", class: "etiqueta" %>
+        <%= f.select :bodega_id, inventario_opciones_bodegas(@bodegas, @bodega&.id), { include_blank: "Todas" }, class: "campo" %>
+      </div>
+    <% end %>
+    <%= f.submit "Ver", name: nil, class: "boton-secundario" %>
+    <p class="w-full text-xs text-tenue">Escoja un mes, o un rango de fechas (el rango manda). Fechas y horas de Honduras.</p>
+  <% end %>
+
+  <% if @ordenes.empty? %>
+    <%= render EstadoVacioComponent.new(titulo: "No hay órdenes de consumo",
+                                        descripcion: "No se registraron consumos #{@periodo[:mes] ? "en #{texto_periodo}" : texto_periodo}.") do |c| %>
+      <% if policy(MovimientoInventario).consumo? %>
+        <% c.with_accion { link_to "+ Nueva orden", new_inventario_consumo_path, class: "boton-primario" } %>
+      <% end %>
+    <% end %>
+  <% else %>
+    <%= render TablaComponent.new(filas: @ordenes, id: "ordenes-consumo") do |t| %>
+      <% t.columna("Número") { |orden| link_to orden.referencia, inventario_consumo_path(orden), class: "cifra font-semibold" } %>
+      <% t.columna("Fecha") { |orden| tag.span(orden.created_at.strftime("%d/%m/%Y %H:%M"), class: "cifra whitespace-nowrap") } %>
+      <% t.columna("Bodega") { |orden| orden.bodega.nombre } %>
+      <% t.columna("Registró") { |orden| orden.usuario&.nombre || "—" } %>
+      <% t.columna("Líneas", alinear: :derecha) { |orden| number_with_delimiter(@resumen.fetch(orden.id, [ 0, 0 ]).first) } %>
+      <% t.columna("Costo", alinear: :derecha) { |orden| render MoneyComponent.new(centavos: @resumen.fetch(orden.id, [ 0, 0 ]).last) } %>
+      <% t.columna("Motivo") { |orden| tag.span(orden.nota, class: "text-tenue") } %>
+    <% end %>
+    <%= render "inventario/paginacion", mostrando: @ordenes.size, filtros: filtros %>
+  <% end %>
+</section>

@@ -9,6 +9,7 @@ es:
       traslado_entrada: Traslado (entrada)
       devolucion: Devolución
       anulacion: Anulación
+      consumo: Consumo interno
     isv:
       g15: "15 %"
       g18: "18 %"
@@ -17,11 +18,15 @@ es:
       agotado: Agotado
       bajo_minimo: Bajo mínimo
       disponible: Disponible
+    consumos:
+      en_negativo: En negativo
   activemodel:
     models:
       inventario/compra: Compra
       inventario/traslado: Traslado
       inventario/ajuste: Ajuste
+      inventario/consumo: Orden de consumo
+      inventario/consumo_linea: Línea de consumo
     attributes:
       inventario/compra:
         bodega_id: Bodega
@@ -43,3 +48,9 @@ es:
         sentido: Tipo de ajuste
         cantidad: Cantidad
         nota: Motivo
+      inventario/consumo:
+        bodega_id: Bodega
+        nota: Motivo
+      inventario/consumo_linea:
+        producto_id: Producto
+        cantidad: Cantidad

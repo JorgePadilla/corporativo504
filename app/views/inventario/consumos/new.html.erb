@@ -1,0 +1,66 @@
+<% content_for :title, "Orden de consumo" %>
+<%= render PageHeaderComponent.new(titulo: "Orden de consumo",
+                                   subtitulo: "Los insumos que se gastan atendiendo (guantes, mascarillas, resina). Se rebajan todos de una vez.") do |c| %>
+  <% c.with_acciones do %>
+    <%= link_to "Ver órdenes", inventario_consumos_path, class: "boton-secundario" %>
+  <% end %>
+<% end %>
+
+<% filas = @consumo.filas %>
+<% opciones = consumo_productos(filas.map(&:producto_id)) %>
+
+<%= form_with model: @consumo, scope: :inventario_consumo, url: inventario_consumos_path, method: :post,
+              class: "tarjeta animate-entra flex max-w-4xl flex-col gap-5 p-6", id: "form-consumo" do |f| %>
+  <%= hidden_field_tag "inventario_consumo[token]", @token, id: nil %>
+
+  <% if @consumo.errors.any? %>
+    <div class="animate-entra rounded-xl border border-red-200 bg-error-suave px-4 py-3 text-sm text-red-700" role="alert" id="errores">
+      <p class="font-semibold">Revise lo siguiente:</p>
+      <ul class="mt-1 list-disc pl-5">
+        <% @consumo.errors.full_messages.each do |mensaje| %>
+          <li><%= mensaje %></li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+
+  <div class="grid gap-4 sm:grid-cols-2">
+    <div>
+      <%= f.label :bodega_id, "Bodega", class: "etiqueta" %>
+      <%= f.select :bodega_id, inventario_opciones_bodegas(@consumo.bodegas.ordenadas.includes(:tienda), @consumo.bodega_id),
+                   { include_blank: "Escoja la bodega" }, class: inventario_clase_campo(@consumo, :bodega_id), required: true %>
+    </div>
+    <div>
+      <%= f.label :nota, "Motivo", class: "etiqueta" %>
+      <%= f.text_field :nota, class: inventario_clase_campo(@consumo, :nota), required: true, maxlength: Inventario::Consumo::MAXIMO_NOTA,
+                       placeholder: "Limpiezas de la semana" %>
+    </div>
+  </div>
+
+  <fieldset class="flex flex-col gap-3" data-controller="inventario--lineas" id="lineas">
+    <legend class="mb-2 font-display text-base font-semibold text-texto">Insumos</legend>
+    <% if consumo_hay_mas_productos? %>
+      <p class="text-xs text-tenue" id="aviso-catalogo">
+        La lista muestra los primeros <%= Inventario::ConsumosHelper::LIMITE_PRODUCTOS_CONSUMO %> productos por nombre.
+      </p>
+    <% end %>
+    <div class="flex flex-col gap-3" data-inventario--lineas-target="lista">
+      <% filas.each_with_index do |linea, indice| %>
+        <%= render "inventario/consumos/fila", linea: linea, indice: indice, opciones: opciones %>
+      <% end %>
+    </div>
+    <template data-inventario--lineas-target="plantilla">
+      <%= render "inventario/consumos/fila", linea: Inventario::ConsumoLinea.new, indice: "NUEVA", opciones: opciones %>
+    </template>
+    <div>
+      <button type="button" class="boton-secundario" data-action="inventario--lineas#agregar">+ Agregar línea</button>
+    </div>
+  </fieldset>
+
+  <p class="text-sm text-tenue">Se rebaja al costo promedio. Si un insumo queda en negativo o bajo el mínimo se registra igual y se avisa.</p>
+
+  <div class="flex flex-wrap gap-2">
+    <%= f.submit "Registrar consumo", class: "boton-primario", data: { turbo_submits_with: "Registrando…" } %>
+    <%= link_to "Cancelar", inventario_consumos_path, class: "boton-secundario" %>
+  </div>
+<% end %>
