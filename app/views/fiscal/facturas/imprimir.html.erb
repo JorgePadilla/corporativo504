@@ -1,0 +1,171 @@
+<%#
+  Factura (01) o Nota de Crédito (06) en 80 mm (layout print: negro sobre blanco, sin tema).
+  Todo sale de @documento = factura.documento_fiscal (Invoicehn::Invoice tal como se emitió) y de las leyendas
+  legales de invoicehn (Renderers::Text): emisor (Art. 10 num. 1), denominación, CAI, rango y fecha límite
+  (num. 3-5), correlativo (num. 7), adquirente (Art. 11), desglose por tarifa con descuentos (Art. 10 num. 10),
+  total en letras y destino de los ejemplares (num. 6).
+%>
+<% texto = Invoicehn::Renderers::Text %>
+<% emisor = @documento.issuer %>
+<% autorizacion = @documento.authorization %>
+<% cliente = @documento.customer %>
+<% resumen = @documento.summary %>
+<% fecha = ->(d) { d&.strftime("%d/%m/%Y") } %>
+<% content_for :title, "#{texto.title_for(@documento)} #{@documento.correlative}" %>
+<% content_for :head do %>
+  <style>
+    .titulo { font-size: 15px; letter-spacing: 1px; }
+    .anulada { font-size: 18px; border: 2px solid #000; padding: 1mm 0; margin: 1mm 0; }
+    .grande { font-size: 15px; }
+    .tenue { font-size: 11px; }
+    .detalle td { padding-top: 1mm; }
+    .firma { margin-top: 3mm; }
+    .firma span { display: block; border-bottom: 1px solid #000; height: 6mm; }
+    .acciones button, .acciones a { font: inherit; padding: 2mm 3mm; border: 1px solid #000; background: #fff; color: #000; text-decoration: none; cursor: pointer; }
+    .errores { border: 2px solid #000; padding: 2mm; margin-bottom: 2mm; }
+  </style>
+<% end %>
+
+<% if @errores.any? %>
+  <div class="errores" id="errores-validacion" role="alert">
+    <p class="negrita">El documento no pasa la validación de invoicehn; no se imprime:</p>
+    <% @errores.each do |error| %><p><%= error %></p><% end %>
+  </div>
+<% end %>
+
+<article id="factura-80mm" data-correlativo="<%= @documento.correlative %>">
+  <header class="centro" id="emisor">
+    <p class="negrita grande"><%= emisor.trade_name.upcase %></p>
+    <p><%= emisor.legal_name %></p>
+    <p>RTN: <%= emisor.rtn.formatted %></p>
+    <p>Casa matriz: <%= emisor.headquarters_address %></p>
+    <% if emisor.branch? %><p>Establecimiento: <%= emisor.branch_address %></p><% end %>
+    <p>Tel.: <%= emisor.phone %></p>
+    <p><%= emisor.email %></p>
+  </header>
+
+  <div class="linea"></div>
+  <section class="centro" id="documento">
+    <p class="negrita titulo"><%= texto.title_for(@documento) %></p>
+    <% if @documento.annulled? %><p class="negrita anulada" id="leyenda-anulada"><%= texto::ANNULLED_LEGEND %></p><% end %>
+    <p class="negrita">No. <%= @documento.correlative %></p>
+    <p>Fecha de emisión: <%= fecha.(@documento.issue_date) %> <%= @factura.created_at.in_time_zone.strftime("%H:%M") %></p>
+  </section>
+  <section id="autorizacion">
+    <p>CAI: <%= autorizacion.cai %></p>
+    <p>Rango autorizado:</p>
+    <p><%= autorizacion.range_start %> al</p>
+    <p><%= autorizacion.range_end %></p>
+    <p>Fecha límite de emisión: <%= fecha.(autorizacion.limit_date) %></p>
+  </section>
+
+  <div class="linea"></div>
+  <section id="cliente">
+    <% if cliente.consumidor_final? %>
+      <p>Cliente: <%= cliente.display_name %></p>
+      <% if cliente.identified? %><p>Identificación: <%= cliente.identification_line %></p><% end %>
+    <% else %>
+      <p>Cliente: <%= cliente.name %></p>
+      <p>RTN: <%= cliente.rtn.formatted %></p>
+      <% if cliente.exonerado? %>
+        <% cliente.supporting_documents.each do |etiqueta, valor| %><p><%= etiqueta %>: <%= valor %></p><% end %>
+      <% end %>
+    <% end %>
+  </section>
+
+  <% if @documento.note? %>
+    <div class="linea"></div>
+    <section id="referencia">
+      <p class="negrita"><%= texto::REFERENCE_HEADING %></p>
+      <% texto.reference_lines(@documento).each do |etiqueta, valor| %>
+        <p><%= etiqueta %>: <%= etiqueta == "Fecha de emisión" ? fecha.(Date.iso8601(valor)) : valor %></p>
+      <% end %>
+      <p>Motivo: <%= @documento.motivo %></p>
+    </section>
+  <% end %>
+
+  <div class="linea"></div>
+  <% if @documento.prices_include_isv? %><p class="tenue"><%= texto::INCLUDED_LEGEND %></p><% end %>
+  <table class="detalle" id="detalle">
+    <thead>
+      <tr><th>Cant. x V. unitario</th><th class="derecha">Valor</th></tr>
+    </thead>
+    <tbody>
+      <% @documento.line_items.each do |item| %>
+        <tr><td colspan="2"><%= item.description %></td></tr>
+        <tr>
+          <td>
+            <%= item.quantity.frac.zero? ? item.quantity.to_i : item.quantity.to_s("F") %> x <%= item.unit_price.to_fixed %>
+            <% if item.discounted? %><br>Descuento: -<%= item.discount.to_fixed %><% end %>
+            <br><span class="tenue">(<%= item.treatment.label %>)</span>
+          </td>
+          <td class="derecha"><%= @documento.line_value(item).to_fixed %></td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+
+  <div class="linea"></div>
+  <table id="resumen">
+    <% resumen.untaxed_buckets.each do |cubeta| %>
+      <tr><td>Importe <%= cubeta.treatment.label.downcase %>:</td><td class="derecha"><%= cubeta.base %></td></tr>
+    <% end %>
+    <% resumen.taxed_buckets.each do |cubeta| %>
+      <tr><td>Importe gravado <%= cubeta.treatment.rate_percent %>%:</td><td class="derecha"><%= cubeta.base %></td></tr>
+    <% end %>
+    <tr><td>Subtotal:</td><td class="derecha"><%= resumen.gross %></td></tr>
+    <tr><td>Descuentos y rebajas otorgados:</td><td class="derecha"><%= resumen.discount %></td></tr>
+    <% resumen.taxed_buckets.each do |cubeta| %>
+      <tr><td>ISV <%= cubeta.treatment.rate_percent %>%:</td><td class="derecha"><%= cubeta.isv %></td></tr>
+    <% end %>
+    <tr class="negrita grande"><td>TOTAL:</td><td class="derecha" id="total"><%= @documento.total %></td></tr>
+  </table>
+  <p class="tenue" id="total-en-letras"><%= @documento.total_in_words %></p>
+
+  <% pagos = @factura.pagos.order(:id).to_a %>
+  <% if pagos.any? %>
+    <div class="linea"></div>
+    <table id="pagos">
+      <% pagos.each do |pago| %>
+        <tr><td><%= @factura.nota_credito? ? "Devuelto" : "Pago" %> (<%= pago.forma %>):</td><td class="derecha"><%= lempiras(pago.monto_centavos) %></td></tr>
+        <% if pago.efectivo_recibido_centavos %>
+          <tr><td>Recibido:</td><td class="derecha"><%= lempiras(pago.efectivo_recibido_centavos) %></td></tr>
+          <tr><td>Vuelto:</td><td class="derecha"><%= lempiras(pago.vuelto_centavos) %></td></tr>
+        <% end %>
+      <% end %>
+    </table>
+  <% end %>
+
+  <div class="linea"></div>
+  <footer id="pie">
+    <% if @documento.factura? && resumen.mixed_supply? %>
+      <p class="tenue">Esta factura sustenta crédito fiscal únicamente por las ventas gravadas: <%= resumen.credito_fiscal_base %> (Art. 11 num. 3).</p>
+    <% end %>
+    <% if @documento.annulled? %>
+      <p class="negrita"><%= texto::ANNULLED_LEGEND %> el <%= fecha.(@documento.annulled_at) %>: <%= @documento.annulment_reason %></p>
+    <% end %>
+    <% if @documento.credit_note? %>
+      <% texto::RECEIVER_FIELDS.each do |campo| %>
+        <p class="firma"><%= campo %>:<span></span></p>
+      <% end %>
+    <% end %>
+    <p class="tenue"><%= @factura.sesion_caja.caja.nombre %> · <%= @factura.usuario.nombre %></p>
+    <div class="linea"></div>
+    <p class="centro negrita" id="destino-ejemplares"><%= texto.copy_legend(@documento, :original) %></p>
+    <p class="centro"><%= texto.copy_legend(@documento, :copia) %></p>
+  </footer>
+</article>
+
+<div class="no-imprimir acciones centro">
+  <button type="button" onclick="window.print()" id="boton-imprimir">Imprimir</button>
+  <%= link_to "Volver", @volver, id: "volver" %>
+</div>
+
+<% if @autoimprimir %>
+  <script>
+    window.addEventListener("load", function () {
+      document.documentElement.dataset.impresion = "pedida";
+      window.print();
+    });
+  </script>
+<% end %>

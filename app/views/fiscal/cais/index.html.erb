@@ -1,0 +1,29 @@
+<% content_for :title, "Salud del CAI" %>
+<%= render PageHeaderComponent.new(titulo: "Salud del CAI",
+      subtitulo: "Aviso con #{CaiRango::DIAS_AVISO} días o #{CaiRango::DISPONIBLES_AVISO} números de anticipación; vencido o agotado bloquea la caja.") do |c| %>
+  <% if @gestionar_cai && respond_to?(:admin_cai_rangos_path) %>
+    <% c.with_acciones { link_to "Registrar CAI", admin_cai_rangos_path, class: "boton-primario" } %>
+  <% end %>
+<% end %>
+
+<% problemas = @saludes.select { |salud| salud.bloquea? || salud.avisa? } %>
+<% if problemas.any? %>
+  <section aria-label="Avisos del CAI" class="flex flex-col gap-2" id="avisos-cai">
+    <% problemas.each do |salud| %>
+      <div class="animate-entra rounded-xl border px-4 py-3 text-sm font-medium <%= salud.bloquea? ? "border-red-200 bg-error-suave text-error" : "border-amber-300 bg-aviso-suave text-aviso" %>"
+           role="<%= salud.bloquea? ? "alert" : "status" %>"><%= salud.mensaje %></div>
+    <% end %>
+  </section>
+<% end %>
+
+<%= render TablaComponent.new(filas: @saludes, id: "salud-cai", vacio: "No hay cajas activas en sus tiendas.") do |t| %>
+  <% t.columna("Caja") { |salud| safe_join([ tag.span(salud.caja.nombre, class: "font-medium"), tag.span(" · #{salud.caja.tienda.nombre}", class: "text-tenue") ]) } %>
+  <% t.columna("Documento") { |salud| safe_join([ salud.nombre_tipo, tag.span(" #{salud.identificador}", class: "cifra text-tenue") ]) } %>
+  <% t.columna("Estado") { |salud| badge_salud_cai(salud) } %>
+  <% t.columna("CAI") { |salud| tag.span(salud.cai_rango&.cai || "—", class: "cifra text-xs") } %>
+  <% t.columna("Rango") { |salud| salud.cai_rango ? "#{salud.cai_rango.rango_inicial} – #{salud.cai_rango.rango_final}" : "—" } %>
+  <% t.columna("Fecha límite") { |salud| salud.cai_rango ? l(salud.cai_rango.fecha_limite, format: "%d/%m/%Y") : "—" } %>
+  <% t.columna("Siguiente", alinear: :derecha) { |salud| format("%08d", salud.siguiente_numero) } %>
+  <% t.columna("Disponibles", alinear: :derecha) { |salud| salud.emite? ? number_with_delimiter(salud.disponibles) : "0" } %>
+  <% t.columna("Días", alinear: :derecha) { |salud| salud.emite? ? salud.dias_restantes.to_s : "—" } %>
+<% end %>

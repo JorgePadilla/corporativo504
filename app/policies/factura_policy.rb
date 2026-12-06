@@ -17,6 +17,9 @@ class FacturaPolicy < ApplicationPolicy
 
   def nota_credito? = en_su_tienda? && permite?(:emitir_notas_credito) && record.factura? && record.emitida?
 
+  # Pantalla para escoger la factura de la nota de crédito (sin registro): authorize Factura, :notas_credito?
+  def notas_credito? = permite?(:emitir_notas_credito)
+
   class Scope < Scope
     def resolve
       return scope.none if membresia.nil?

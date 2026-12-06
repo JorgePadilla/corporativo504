@@ -1,0 +1,86 @@
+<% content_for :title, "Facturas" %>
+<% subtitulo = if Permisos.permite?(Current.rol, :ver_facturas)
+                "Facturas y notas de crédito de #{Current.tienda&.nombre || "todas las tiendas"}"
+              else
+                "Sus facturas: las de sus turnos de caja, para reimprimir"
+              end %>
+<%= render PageHeaderComponent.new(titulo: "Facturas", subtitulo: subtitulo) do |c| %>
+  <% c.with_acciones do %>
+    <% if policy(Factura).notas_credito? %>
+      <%= link_to "Nota de crédito", fiscal_notas_credito_path, class: "boton-secundario" %>
+    <% end %>
+    <% if policy(%i[fiscal cai]).index? %>
+      <%= link_to "Salud del CAI", fiscal_cai_path, class: "boton-secundario" %>
+    <% end %>
+  <% end %>
+<% end %>
+
+<%= form_with url: fiscal_facturas_path, method: :get, id: "filtros-facturas",
+      class: "tarjeta animate-entra grid grid-cols-2 gap-3 p-4 md:grid-cols-4 xl:grid-cols-8", data: { turbo_frame: "_top" } do |f| %>
+  <div>
+    <%= f.label :desde, "Desde", class: "etiqueta" %>
+    <%= f.date_field :desde, value: @filtros.desde, class: "campo" %>
+  </div>
+  <div>
+    <%= f.label :hasta, "Hasta", class: "etiqueta" %>
+    <%= f.date_field :hasta, value: @filtros.hasta, class: "campo" %>
+  </div>
+  <% if @filtros.tiendas_opciones.size > 1 %>
+    <div>
+      <%= f.label :tienda_id, "Tienda", class: "etiqueta" %>
+      <%= f.select :tienda_id, options_from_collection_for_select(@filtros.tiendas_opciones, :id, :nombre, @filtros.tienda_id),
+            { include_blank: "Todas" }, class: "campo" %>
+    </div>
+  <% end %>
+  <div>
+    <%= f.label :caja_id, "Caja", class: "etiqueta" %>
+    <%= f.select :caja_id, options_for_select(@filtros.cajas_opciones.map { |caja| [ "#{caja.nombre} · #{caja.tienda.nombre}", caja.id ] }, @filtros.caja_id),
+          { include_blank: "Todas" }, class: "campo" %>
+  </div>
+  <div>
+    <%= f.label :estado, "Estado", class: "etiqueta" %>
+    <%= f.select :estado, options_for_select(Fiscal::FiltroFacturas::ESTADOS.invert, @filtros.estado), { include_blank: "Todos" }, class: "campo" %>
+  </div>
+  <div>
+    <%= f.label :tipo, "Tipo", class: "etiqueta" %>
+    <%= f.select :tipo, options_for_select(Fiscal::FiltroFacturas::TIPOS.invert, @filtros.tipo), { include_blank: "Todos" }, class: "campo" %>
+  </div>
+  <div class="col-span-2 md:col-span-2 xl:col-span-1">
+    <%= f.label :q, "Buscar", class: "etiqueta" %>
+    <%= f.search_field :q, value: @filtros.q, placeholder: "Número, cliente o RTN", class: "campo" %>
+  </div>
+  <div class="col-span-2 flex items-end gap-2 md:col-span-4 xl:col-span-1">
+    <%= f.submit "Filtrar", name: nil, class: "boton-primario w-full" %>
+    <% if @filtros.activos? %>
+      <%= link_to "Hoy", fiscal_facturas_path, class: "boton-secundario" %>
+    <% end %>
+  </div>
+<% end %>
+
+<% if @resumen %>
+  <section aria-label="Totales del periodo" class="grid gap-4 sm:grid-cols-3" id="totales-facturas">
+    <%= render KpiCardComponent.new(titulo: "Facturas emitidas", valor: lempiras(@resumen[:facturas]), detalle: pluralize(@resumen[:num_facturas], "factura", plural: "facturas"), tono: :primario) %>
+    <%= render KpiCardComponent.new(titulo: "Notas de crédito", valor: lempiras(@resumen[:notas]), detalle: pluralize(@resumen[:num_notas], "nota", plural: "notas"), tono: :acento) %>
+    <%= render KpiCardComponent.new(titulo: "Anuladas", valor: @resumen[:anuladas].to_s, detalle: "conservan su número (Art. 41)", tono: :aviso) %>
+  </section>
+<% end %>
+
+<p class="text-sm text-tenue" id="conteo-facturas">
+  <%= pluralize(@total_encontradas, "documento", plural: "documentos") %>
+  del <%= l(@filtros.desde, format: "%d/%m/%Y") %><%= " al #{l(@filtros.hasta, format: "%d/%m/%Y")}" if @filtros.hasta != @filtros.desde %>
+  <% if @total_encontradas > @facturas.size %>· se muestran los <%= @facturas.size %> más recientes<% end %>
+</p>
+
+<%= render TablaComponent.new(filas: @facturas, id: "facturas",
+      vacio: "No hay facturas con estos filtros. Pruebe con otras fechas.") do |t| %>
+  <% t.columna("Número") { |factura| link_to factura.numero, fiscal_factura_path(factura), class: "cifra font-medium" } %>
+  <% t.columna("Tipo") { |factura| badge_tipo_documento(factura) } %>
+  <% t.columna("Fecha") { |factura| fecha_hora_fiscal(factura.created_at) } %>
+  <% t.columna("Caja") { |factura| "#{factura.sesion_caja.caja.nombre} · #{factura.tienda.nombre}" } %>
+  <% t.columna("Cliente") { |factura| safe_join([ factura.cliente_nombre, (tag.span(" RTN #{factura.cliente_rtn}", class: "text-tenue") if factura.cliente_rtn) ].compact) } %>
+  <% t.columna("Estado") { |factura| badge_estado_factura(factura) } %>
+  <% t.columna("Total", alinear: :derecha) { |factura| render MoneyComponent.new(centavos: factura.total_centavos) } %>
+  <% t.columna("") do |factura| %>
+    <%= link_to "Reimprimir", fiscal_imprimir_factura_path(factura), class: "text-sm font-medium", target: "_blank", rel: "noopener" %>
+  <% end %>
+<% end %>
