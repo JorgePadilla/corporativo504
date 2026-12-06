@@ -73,7 +73,7 @@
 
 <%= render TablaComponent.new(filas: @facturas, id: "facturas",
       vacio: "No hay facturas con estos filtros. Pruebe con otras fechas.") do |t| %>
-  <% t.columna("Número") { |factura| link_to factura.numero, fiscal_factura_path(factura), class: "cifra font-medium" } %>
+  <% t.columna("Número") { |factura| link_to factura.numero, fiscal_factura_path(factura), class: "cifra whitespace-nowrap font-medium" } %>
   <% t.columna("Tipo") { |factura| badge_tipo_documento(factura) } %>
   <% t.columna("Fecha") { |factura| fecha_hora_fiscal(factura.created_at) } %>
   <% t.columna("Caja") { |factura| "#{factura.sesion_caja.caja.nombre} · #{factura.tienda.nombre}" } %>

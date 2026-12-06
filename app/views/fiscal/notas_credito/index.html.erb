@@ -18,7 +18,7 @@
 
 <%= render TablaComponent.new(filas: @facturas, id: "facturas-para-nota",
       vacio: "No se encontró ninguna factura emitida. Revise el número o el RTN.") do |t| %>
-  <% t.columna("Número") { |factura| link_to factura.numero, fiscal_factura_path(factura), class: "cifra font-medium" } %>
+  <% t.columna("Número") { |factura| link_to factura.numero, fiscal_factura_path(factura), class: "cifra whitespace-nowrap font-medium" } %>
   <% t.columna("Fecha") { |factura| fecha_hora_fiscal(factura.created_at) } %>
   <% t.columna("Tienda") { |factura| factura.tienda.nombre } %>
   <% t.columna("Cliente") { |factura| safe_join([ factura.cliente_nombre, (tag.span(" RTN #{factura.cliente_rtn}", class: "text-tenue") if factura.cliente_rtn) ].compact) } %>
