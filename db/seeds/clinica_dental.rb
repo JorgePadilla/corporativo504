@@ -48,7 +48,7 @@ ActsAsTenant.without_tenant do
     caja = Caja.find_or_initialize_by(tienda: tienda, punto_emision: "001")
     caja.update!(nombre: "Recepción", bodega: bodega)
 
-    { "01" => 2_000, "06" => 200 }.each do |tipo, final|
+    { "01" => 2_000, "06" => 1_000 }.each do |tipo, final|
       cai = Digest::SHA256.hexdigest("clinica-#{empresa.rtn}-#{tipo}").upcase
       cai = [ cai[0, 6], cai[6, 6], cai[12, 6], cai[18, 6], cai[24, 6], cai[30, 2] ].join("-")
       CaiRango.find_or_initialize_by(caja: caja, tipo_documento: tipo, cai: cai)

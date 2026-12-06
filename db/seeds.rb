@@ -75,10 +75,12 @@ ActsAsTenant.without_tenant do
 
     cajas.each_with_index do |caja, i|
       # La Caja 2 tiene su rango de facturas por vencer (< 30 días y < 500 disponibles) para ver el aviso.
+      # Las notas de crédito (06) llevan 1,000 números: con menos de CaiRango::DISPONIBLES_AVISO (500) el panel avisaría
+      # "por vencer" desde el primer día.
       por_vencer = i == 1
       cai!(caja, "01", cai: cai_demo(principal.rtn, caja.id, "01"), rango_final: por_vencer ? 400 : 5_000,
                        fecha_limite: por_vencer ? HOY + 20 : HOY + 300)
-      cai!(caja, "06", cai: cai_demo(principal.rtn, caja.id, "06"), rango_final: 500, fecha_limite: HOY + 300)
+      cai!(caja, "06", cai: cai_demo(principal.rtn, caja.id, "06"), rango_final: 1_000, fecha_limite: HOY + 300)
     end
 
     # 40 productos: exentos, ISV 15 % y 18 %; algunos por libra. Precio con ISV incluido.
@@ -162,7 +164,7 @@ ActsAsTenant.without_tenant do
     caja = Caja.find_or_initialize_by(tienda: tienda, punto_emision: "001")
     caja.update!(nombre: "Caja Guamilito", bodega: bodega)
     cai!(caja, "01", cai: cai_demo(segunda.rtn, caja.id, "01"), rango_final: 2_000, fecha_limite: HOY + 300)
-    cai!(caja, "06", cai: cai_demo(segunda.rtn, caja.id, "06"), rango_final: 200, fecha_limite: HOY + 300)
+    cai!(caja, "06", cai: cai_demo(segunda.rtn, caja.id, "06"), rango_final: 1_000, fecha_limite: HOY + 300)
 
     [ [ "CLAVO-2", "Clavo de 2 pulgadas", "LB", 3500, 2500, "g15" ],
       [ "MARTILLO-16", "Martillo 16 oz", "UND", 18000, 13000, "g15" ],
