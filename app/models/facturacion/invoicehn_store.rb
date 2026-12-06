@@ -9,7 +9,8 @@
 #   `documento` (Art. 41). Un documento ya guardado que no viene anulado → Invoicehn::ImmutableDocument.
 # - delete_document: `Factura#revertir_emision!` (solo para deshacer una emisión incompleta).
 # - find / exists?: por número dentro de la empresa; `find` reconstruye con `Invoice.from_h(documento)`,
-#   que conserva `prices_include_isv` tal como se emitió.
+#   que conserva `prices_include_isv`, el ajuste por redondeo y el cierre por tarifa tal como se emitieron.
+# - credit_notes_for: las notas de crédito de una factura, para el saldo y el redondeo de la gem (0.4).
 #
 # - precarga: (opcional, Facturacion::Precarga) authorizations_for y active_authorization leen los rangos ya cargados.
 #   Solo para la salud del CAI de varias cajas; la emisión no la usa.
@@ -83,6 +84,19 @@ class Facturacion::InvoicehnStore
 
   def exists?(correlative)
     con_tenant { Factura.exists?(numero: correlative.to_s) }
+  end
+
+  # Opcional en invoicehn 0.4: las notas de crédito (06) emitidas sobre la factura `correlative` (el estado de la tabla
+  # manda: una nota anulada ya no cuenta). Con esto la gem controla el saldo de la factura y redondea cada nota para que todas sumen lo
+  # cobrado (Invoicehn::CreditBalance).
+  def credit_notes_for(correlative)
+    con_tenant do
+      factura = Factura.find_by(numero: correlative.to_s)
+      next [] if factura.nil?
+
+      Factura.nota_credito.emitida.where(factura_referencia_id: factura.id).order(:id)
+             .map { |nota| Invoicehn::Invoice.from_h(nota.documento) }
+    end
   end
 
   private
