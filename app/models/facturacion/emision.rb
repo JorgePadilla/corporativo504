@@ -297,18 +297,19 @@ class Facturacion::Emision
     end
 
     # "CAI vencido o agotado": la caja no puede facturar hasta que el administrador registre el nuevo CAI.
-    # Si el CAI vigente empieza después del siguiente número de la serie (p. ej. 501..1000 porque 1..500
-    # se usaron en otro sistema), el rango no está agotado: la numeración de la caja no lo alcanza.
+    # Si un CAI vigente empieza después del siguiente número de la serie (p. ej. 501..1000 porque 1..500
+    # se usaron en otro sistema, o 1..300 agotado y llegó 401..1400), la numeración de la caja no lo alcanza:
+    # se ajusta en la administración (Admin::AjusteNumeracion).
     def mensaje_sin_cai
       identificador = caja.identificador(@tipo)
       rangos = CaiRango.where(caja: caja, tipo_documento: @tipo).activos
       vigentes = rangos.vigentes.order(:rango_inicial).to_a
       siguiente = SerieDocumento.ultimo_numero(caja, @tipo) + 1
-      if vigentes.any? && vigentes.all? { |rango| siguiente < rango.rango_inicial }
-        rango = vigentes.first
+      if (rango = vigentes.find { |vigente| siguiente < vigente.rango_inicial })
         return "No se puede emitir #{documento} en #{caja.nombre} (#{identificador}): el siguiente número " \
                "(#{siguiente}) está antes del rango de su CAI vigente (#{rango.rango_inicial} a #{rango.rango_final}). " \
-               "El administrador debe ajustar la numeración de la caja al CAI que otorgó el SAR."
+               "El administrador debe ajustar la numeración de la caja en Administración › Rangos CAI " \
+               "(«Ajustar numeración» en el CAI que otorgó el SAR)."
       end
 
       motivo =

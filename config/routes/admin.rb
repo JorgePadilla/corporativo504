@@ -8,9 +8,14 @@ scope "admin", module: "admin", as: "admin" do
     patch :estado, on: :member
   end
   resources :tiendas, only: %i[index new create edit update]
-  resources :cajas, only: %i[index new create edit update]
+  resources :cajas, only: %i[index new create edit update] do
+    # La bodega asignada se desactivó (p. ej. al bajar de plan Pro a Básico): reactivarla sin el módulo inventario.
+    patch :reactivar_bodega, on: :member
+  end
   resources :cai_rangos, path: "cai", only: %i[index new create edit update] do
     patch :estado, on: :member
+    # Mover la serie de la caja a rango_inicial - 1 de un CAI vigente que no continúa su numeración.
+    patch :ajustar_numeracion, on: :member
   end
   resource :emisor, only: %i[show edit update], controller: "emisor"
 end

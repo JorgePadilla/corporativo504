@@ -22,7 +22,10 @@ module Bodega::Almacen
       return unless persisted? && will_save_change_to_activa? && !activa?
 
       cajas = Caja.activas.where(bodega_id: id).order(:nombre).pluck(:nombre)
-      errors.add(:base, "No se puede desactivar: la usa una caja activa (#{cajas.join(', ')})") if cajas.any?
+      if cajas.any?
+        errors.add(:base, "No se puede desactivar: la usa una caja activa (#{cajas.join(', ')}). " \
+                          "Asígnele otra bodega en Administración › Cajas o desactive la caja primero")
+      end
       if Existencia.where(bodega_id: id).where.not(cantidad_milesimas: 0).exists?
         errors.add(:base, "No se puede desactivar: tiene existencias; trasládelas o ajústelas a cero primero")
       end

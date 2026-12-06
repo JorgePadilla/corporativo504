@@ -144,7 +144,7 @@
   <% end %>
 </div>
 
-<% if permite?(:ver_inventario) %>
+<% if policy(Existencia).index? %>
   <section aria-labelledby="titulo-bajo-minimo" class="flex flex-col gap-3" id="bajo-minimo">
     <div class="flex items-center justify-between gap-3">
       <h2 class="font-semibold" id="titulo-bajo-minimo">Productos bajo el mínimo</h2>

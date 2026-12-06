@@ -38,6 +38,12 @@
       <% if policy(rango).update? %>
         <%= link_to "Editar", edit_admin_cai_rango_path(rango) %>
       <% end %>
+      <% if @ajustables.include?(rango.id) %>
+        <%= button_to "Ajustar numeración", ajustar_numeracion_admin_cai_rango_path(rango), method: :patch,
+              class: "text-primario hover:underline",
+              form: { data: { turbo_confirm: "¿Pasar la numeración de #{rango.caja.nombre} al #{rango.rango_inicial}? " \
+                                             "Los números del #{@ultimos[rango] + 1} al #{rango.rango_inicial - 1} no se emitirán." } } %>
+      <% end %>
       <%= button_to (rango.activo ? "Dar de baja" : "Reactivar"), estado_admin_cai_rango_path(rango), method: :patch,
             params: { activo: (rango.activo ? "0" : "1") },
             class: (rango.activo ? "text-error hover:underline" : "text-exito hover:underline"),

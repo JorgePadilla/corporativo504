@@ -4,7 +4,7 @@ class Admin::CaiRangosController < ApplicationController
   helper Admin::AyudantesDeVista
   CAMPOS = %i[caja_id cai tipo_documento rango_inicial rango_final fecha_limite].freeze
 
-  before_action :cargar_rango, only: %i[edit update estado]
+  before_action :cargar_rango, only: %i[edit update estado ajustar_numeracion]
   before_action :cargar_cajas, only: %i[new create edit update]
 
   def index
@@ -16,6 +16,7 @@ class Admin::CaiRangosController < ApplicationController
     ultimos = SerieDocumento.where(caja_id: @rangos.map(&:caja_id)).pluck(:caja_id, :tipo_documento, :ultimo_numero)
                             .to_h { |caja_id, tipo, ultimo| [ [ caja_id, tipo ], ultimo ] }
     @ultimos = @rangos.index_with { |rango| ultimos.fetch([ rango.caja_id, rango.tipo_documento ], 0) }
+    @ajustables = Admin::AjusteNumeracion.ajustables(@rangos) { |rango| @ultimos[rango] }
   end
 
   def new
@@ -58,11 +59,24 @@ class Admin::CaiRangosController < ApplicationController
     redirect_to admin_cai_rangos_path, notice: aviso
   end
 
+  # Ajustar la numeración: la caja quedó bloqueada porque su siguiente número está antes de este CAI vigente (p. ej.
+  # 1..300 agotado y el SAR otorgó 401..1400). La serie pasa a rango_inicial - 1 (Admin::AjusteNumeracion verifica
+  # que se pueda y que no haya documentos en el hueco). El flash y el log quedan como constancia.
+  def ajustar_numeracion
+    ajuste = Admin::AjusteNumeracion.new(@rango)
+    if ajuste.aplicar!
+      Rails.logger.info("[admin] #{Current.usuario.email} (empresa #{Current.empresa.id}) #{ajuste.resumen}")
+      redirect_to admin_cai_rangos_path, notice: ajuste.resumen
+    else
+      redirect_to admin_cai_rangos_path, alert: ajuste.motivo
+    end
+  end
+
   private
     def cargar_rango
       authorize CaiRango, :index? # sin permiso: 403 antes de buscar (no 404)
       @rango = policy_scope(CaiRango).find(params[:id])
-      authorize @rango, :"#{action_name == "estado" ? "estado" : "update"}?"
+      authorize @rango, :"#{%w[estado ajustar_numeracion].include?(action_name) ? action_name : "update"}?"
     end
 
     def cargar_cajas

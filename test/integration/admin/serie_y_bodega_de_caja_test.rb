@@ -57,12 +57,24 @@ class Admin::SerieYBodegaDeCajaTest < ActionDispatch::IntegrationTest
     assert_equal 100, ultimo(caja)
   end
 
-  test "una serie que ya avanzó no se mueve con el primer CAI" do
+  test "sin documentos, el primer CAI alinea la serie aunque tenga otro valor; con documentos ya no se mueve" do
     caja = caja_nueva!("005")
     con_tenant(@empresa) { SerieDocumento.create!(caja: caja, tipo_documento: "factura", ultimo_numero: 7) }
     registrar_cai(caja, 501, 1_000)
     assert_redirected_to admin_cai_rangos_path
-    assert_equal 7, ultimo(caja)
+    assert_equal 500, ultimo(caja), "sin ningún documento de la caja, la serie no ha emitido nada que conservar"
+
+    # Con un documento emitido la serie ya no se mueve, ni aunque se vuelva a guardar el rango.
+    sesion = con_tenant(@empresa) { SesionCaja.create!(caja: caja, usuario: usuarios(:admin)) }
+    crear_documento!(sesion: sesion, lineas: [ { producto: productos(:arroz), cantidad_milesimas: 1_000 } ],
+                     numero: "001-005-01-00000501")
+    con_tenant(@empresa) do
+      SerieDocumento.where(caja: caja, tipo_documento: "factura").update_all(ultimo_numero: 501)
+      rango = CaiRango.find_by!(caja: caja, tipo_documento: "factura")
+      rango.assign_attributes(rango_final: 2_000)
+      assert rango.registrar_con_serie, rango.errors.full_messages.to_sentence
+    end
+    assert_equal 501, ultimo(caja)
   end
 
   test "al crear o editar una caja solo se ofrecen y aceptan bodegas activas" do

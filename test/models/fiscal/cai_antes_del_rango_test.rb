@@ -21,8 +21,8 @@ class FiscalCaiAntesDelRangoTest < ActiveSupport::TestCase
     error = assert_raises(Facturacion::Error) { emitir! }
     assert_no_match "se agotó", error.message, "el rango 501..1000 está intacto"
     assert_equal "No se puede emitir la factura en Caja Norte (001-001-01): el siguiente número (1) está antes del rango " \
-                 "de su CAI vigente (501 a 1000). El administrador debe ajustar la numeración de la caja al CAI que " \
-                 "otorgó el SAR.", error.message
+                 "de su CAI vigente (501 a 1000). El administrador debe ajustar la numeración de la caja en " \
+                 "Administración › Rangos CAI («Ajustar numeración» en el CAI que otorgó el SAR).", error.message
     assert_equal 0, con_tenant(@empresa) { SerieDocumento.ultimo_numero(cajas(:caja_norte), :factura) }
 
     # La salud del CAI dice lo mismo (no "agotado"), y no es una renovación: no se salta al 501.

@@ -132,14 +132,17 @@ Convenciones del esquema que los frentes deben respetar:
 - `facturas.sesion_caja_id`, `usuario_id` y `tienda_id` son obligatorios: el store de invoicehn se construye con
   ese contexto (en la prueba de contrato, con `sesiones_caja(:abierta)`).
 - `cajas.bodega_id`: la bodega de la que la venta descuenta stock. Siempre una bodega activa: la administración de
-  cajas solo ofrece y acepta bodegas activas (`Caja::Administracion`, contexto `:administracion`) e inventario no
-  desactiva una bodega que usa una caja activa.
+  cajas solo ofrece y acepta bodegas activas de la tienda, tenga o no el módulo inventario (`Caja::Administracion`,
+  contexto `:administracion`), e inventario no desactiva una bodega que usa una caja activa. Si la bodega guardada
+  quedó inactiva (datos anteriores, p. ej. una tienda que bajó de Pro a Básico), la edición de la caja lo avisa y
+  deja reactivarla sin el módulo (`PATCH /admin/cajas/:id/reactivar_bodega`, `gestionar_cajas`).
 - `pagos.token_cobro` (texto, opcional): token de la pantalla de venta (16 a 64 de `A-Z a-z 0-9 - _`,
   `Pago::FORMATO_TOKEN_COBRO`; vacío → nil). Único por empresa: índice parcial
   `idx_pagos_token_cobro (empresa_id, token_cobro) WHERE token_cobro IS NOT NULL`. Ver "Idempotencia del cobro".
-- `series_documento.ultimo_numero`: al registrar el **primer** CAI de una caja y tipo con `rango_inicial > 1`, la
-  administración deja la serie en `rango_inicial - 1` (la primera factura es la del inicio del rango). Una serie que
-  ya avanzó o que ya tiene documentos no se mueve.
+- `series_documento.ultimo_numero`: mientras una caja y tipo tenga un solo CAI y ningún documento de ese tipo, la
+  administración deja la serie en `rango_inicial - 1` (puede ser 0) al registrar ese CAI y también al corregirlo
+  (501..1000 → 1..1000 vuelve la serie a 0): la primera factura es la del inicio del rango. Es un UPDATE condicionado
+  al valor leído y a que no haya documentos. Una serie con documentos de ese tipo no se mueve.
 - Anular una factura devuelve stock con un movimiento `anulacion` (+); anular una nota de crédito, `anulacion` (−).
 
 ## Costuras entre frentes (quién llama a quién)

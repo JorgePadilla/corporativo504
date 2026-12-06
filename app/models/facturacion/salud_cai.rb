@@ -4,8 +4,10 @@
 #   salud = Facturacion::SaludCai.new(caja: caja)                  # tipo: :factura (o :nota_credito)
 #   salud.estado     # => :vigente | :por_vencer | :vencido | :agotado | :fuera_de_rango | :sin_cai
 #   salud.bloquea?   # vencido, agotado, fuera de rango o sin CAI: la emisión se niega (Facturacion::Emision lanza el
-#                    # mismo mensaje). Fuera de rango: el CAI vigente empieza después del siguiente número y no es
-#                    # la renovación de un CAI vencido (p. ej. 501..1000 porque 1..500 se usaron en otro sistema).
+#                    # mismo mensaje). Fuera de rango: ningún CAI vigente cubre el siguiente número, uno empieza
+#                    # después y no es la renovación de un CAI vencido (p. ej. 501..1000 porque 1..500 se usaron en
+#                    # otro sistema, o 1..300 agotado y llegó 401..1400). Se resuelve con «Ajustar numeración»
+#                    # (Admin::AjusteNumeracion).
 #   salud.avisa?     # por vencer: < 30 días para la fecha límite o < 500 números disponibles
 #   salud.mensaje    # texto para el usuario (nil si está vigente sin aviso)
 #   salud.dias_restantes, salud.disponibles, salud.cai_rango, salud.siguiente_numero
@@ -70,7 +72,8 @@ class Facturacion::SaludCai
       rango = @rango_posterior
       return "No se puede emitir #{documento} en #{caja.nombre} (#{identificador}): el siguiente número " \
              "(#{siguiente_numero}) está antes del rango de su CAI vigente (#{rango.rango_inicial} a #{rango.rango_final}). " \
-             "El administrador debe ajustar la numeración de la caja al CAI que otorgó el SAR."
+             "El administrador debe ajustar la numeración de la caja en Administración › Rangos CAI " \
+             "(«Ajustar numeración» en el CAI que otorgó el SAR)."
     end
 
     motivo =
@@ -105,7 +108,7 @@ class Facturacion::SaludCai
         @rango_posterior = vigentes.select { |r| r.rango_inicial > siguiente_numero }.min_by(&:rango_inicial)
         @estado = if rangos.empty? then :sin_cai
         elsif vigentes.empty? then :vencido
-        elsif vigentes.all? { |r| siguiente_numero < r.rango_inicial } then :fuera_de_rango
+        elsif @rango_posterior then :fuera_de_rango
         else :agotado
         end
       end
