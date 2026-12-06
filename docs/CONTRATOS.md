@@ -409,7 +409,7 @@ La fundación ya trae el esquema (migración `20261206000017`, Active Storage in
 
 | Frente | Dueño de |
 |---|---|
-| compras | `Compra::Registro`, `Inventario::ComprasController` (index, new, create, show, foto), `app/views/inventario/compras/`, `app/models/inventario/compra*.rb`, Stimulus `inventario--lineas` (filas dinámicas, lo puede reutilizar consumo), `CompraPolicy` |
+| compras | `Compra::Registro`, `Inventario::ComprasController` (index, new, create, show, foto), `app/views/inventario/compras/`, `app/models/inventario/compra*.rb`, (usa el Stimulus genérico `inventario--lineas` de la fundación), `CompraPolicy` |
 | consumo | `OrdenConsumo::Registro`, `Inventario::ConsumosController`, `app/views/inventario/consumos/`, `app/models/inventario/consumo*.rb`, `OrdenConsumoPolicy` |
 | servicios | `Producto::Servicio`, `RecetaItem::Receta`, `Inventario::RecetasController`, `app/views/inventario/recetas/`, el campo "servicio" del formulario de productos, y en pos/fiscal: no mover stock de servicios y registrar el `consumo` de su receta al vender (y revertirlo al anular) |
 
