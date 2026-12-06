@@ -1,0 +1,83 @@
+# Único punto de escritura del inventario: crea el movimiento de kardex y ajusta la existencia
+# de la bodega en la misma transacción. Las existencias siempre = suma del kardex por bodega.
+#
+#   resultado = Inventario::Kardex.registrar!(
+#     bodega:, producto:, tipo: :venta, cantidad_milesimas: -1500,
+#     costo_unit_centavos: nil,        # nil = costo promedio actual del producto
+#     referencia: "000-001-01-00000042", usuario: Current.usuario,
+#     proveedor: nil, nota: nil)
+#   resultado.movimiento      # MovimientoInventario creado
+#   resultado.existencia      # Existencia de la bodega, ya actualizada
+#   resultado.stock_negativo? # true si la existencia quedó < 0 (se permite al vender: la UI avisa)
+#
+# Signo de cantidad_milesimas (lo da quien llama; se valida por tipo):
+#   compra, traslado_entrada, devolucion   > 0
+#   venta, traslado_salida                 < 0
+#   ajuste, anulacion                      != 0 (anular una factura devuelve: +; anular una nota de crédito: -)
+#
+# Costo promedio (productos.costo_centavos, uno por producto en toda la empresa) solo cambia con
+# `compra`:
+#   stock previo = suma de existencias del producto en todas las bodegas
+#   si stock previo <= 0  => costo nuevo = costo de la compra
+#   si no                 => (stock*costo + cantidad*costo_compra) / (stock + cantidad), redondeo medio hacia arriba
+#
+# Lanza ActiveRecord::RecordInvalid si el movimiento no es válido, y ArgumentError si la bodega y
+# el producto no son de la misma empresa (o de otra que el tenant actual).
+# Si se llama dentro de otra transacción (la venta), se vuelve parte de ella.
+module Inventario
+  module Kardex
+    Resultado = Data.define(:movimiento, :existencia) do
+      def stock_negativo? = existencia.cantidad_milesimas.negative?
+    end
+
+    module_function
+
+    def registrar!(bodega:, producto:, tipo:, cantidad_milesimas:, referencia:, usuario:, costo_unit_centavos: nil,
+                   proveedor: nil, nota: nil)
+      verificar_empresa!(bodega, producto)
+
+      ActiveRecord::Base.transaction do
+        # El costo promedio se relee dentro de la transacción (otra compra pudo cambiarlo).
+        costo_promedio = Producto.unscoped.where(id: producto.id).pick(:costo_centavos)
+        costo = costo_unit_centavos.nil? ? costo_promedio : costo_unit_centavos
+
+        movimiento = MovimientoInventario.create!(
+          empresa_id: bodega.empresa_id, bodega: bodega, producto: producto, tipo: tipo.to_s,
+          cantidad_milesimas: cantidad_milesimas, costo_unit_centavos: costo, referencia: referencia,
+          usuario: usuario, proveedor: proveedor, nota: nota
+        )
+
+        actualizar_costo_promedio!(producto, costo_promedio, cantidad_milesimas, costo) if movimiento.tipo_compra?
+        existencia = sumar_existencia!(bodega, producto, cantidad_milesimas)
+
+        Resultado.new(movimiento: movimiento, existencia: existencia)
+      end
+    end
+
+    def verificar_empresa!(bodega, producto)
+      empresas = [ bodega.empresa_id, producto.empresa_id ]
+      empresas << ActsAsTenant.current_tenant.id if ActsAsTenant.current_tenant
+      raise ArgumentError, "La bodega y el producto deben ser de la misma empresa" unless empresas.uniq.size == 1
+    end
+
+    def sumar_existencia!(bodega, producto, cantidad)
+      existencia = Existencia.find_or_create_by!(empresa_id: bodega.empresa_id, bodega: bodega, producto: producto)
+      # Suma en SQL: no depende de lo que se haya leído antes.
+      Existencia.where(id: existencia.id)
+                .update_all([ "cantidad_milesimas = cantidad_milesimas + ?, updated_at = ?", cantidad, Time.current ])
+      existencia.reload
+    end
+
+    def actualizar_costo_promedio!(producto, costo_previo, cantidad, costo)
+      stock = Existencia.unscoped.where(producto_id: producto.id).sum(:cantidad_milesimas)
+      nuevo =
+        if stock <= 0
+          costo
+        else
+          (Rational(stock * costo_previo + cantidad * costo, stock + cantidad) + Rational(1, 2)).floor
+        end
+      producto.update_columns(costo_centavos: nuevo, updated_at: Time.current)
+    end
+    private_class_method :verificar_empresa!, :sumar_existencia!, :actualizar_costo_promedio!
+  end
+end
