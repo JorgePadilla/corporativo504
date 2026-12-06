@@ -143,4 +143,3 @@ class Inventario::BodegasYExistenciasTest < ActionDispatch::IntegrationTest
       sumas
     end
 end
-
