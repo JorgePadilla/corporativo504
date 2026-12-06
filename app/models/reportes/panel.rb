@@ -48,7 +48,8 @@ module Reportes
     # Cajas activas de las tiendas permitidas con su turno abierto (o nil) y el último cierre.
     def cajas
       @cajas ||= begin
-        cajas = Caja.activas.where(tienda_id: tiendas).includes(:tienda).order(:tienda_id, :punto_emision).to_a
+        cajas = Caja.activas.where(tienda_id: tiendas).includes(:tienda).references(:tienda)
+                     .order("tiendas.establecimiento", :punto_emision).to_a
         abiertas = SesionCaja.abierta.where(caja_id: cajas.map(&:id)).includes(:usuario).index_by(&:caja_id)
         cerradas = SesionCaja.cerradas.where(caja_id: cajas.map(&:id)).group(:caja_id).maximum(:cerrada_at)
         cajas.map { |caja| { caja: caja, sesion: abiertas[caja.id], ultimo_cierre: cerradas[caja.id] } }
