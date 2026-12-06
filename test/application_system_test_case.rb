@@ -14,5 +14,7 @@ end
 Capybara::Selenium::Driver::ChromeDriver.prepend(ChromeResetCompat)
 
 class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
-  driven_by :selenium, using: :headless_chrome, screen_size: [ 1400, 1000 ]
+  driven_by :selenium, using: :headless_chrome, screen_size: [ 1400, 1000 ] do |opciones|
+    opciones.add_option("goog:loggingPrefs", { browser: "ALL" }) # consola del navegador en las pruebas
+  end
 end

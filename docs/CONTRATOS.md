@@ -9,9 +9,12 @@ Frentes: **fiscal**, **pos**, **caja**, **inventario**, **admin** (incluye la co
 
 ## Reglas para todos los frentes
 
-1. **Un frente no edita** `app/models/*.rb`, `db/migrate/`, `db/structure.sql`, `test/fixtures/`,
+1. **Un frente no edita** `app/models/*.rb`, `app/lib/`, `db/migrate/`, `db/structure.sql`, `test/fixtures/`,
    `test/support/*.rb` de la fundación, `test/test_helper.rb`, `Gemfile`/`Gemfile.lock`, `config/` (salvo su
-   archivo de rutas y su locale), los layouts ni los archivos de otro frente.
+   archivo de rutas y su locale; `config/importmap.rb` también es de la fundación: un pin nuevo se pide),
+   `app/javascript/application.js`, ni los archivos de otro frente. Los layouts son de la fundación en su
+   estructura; el frente ui puede cambiar su aspecto (clases, marcado visual) sin quitar el bucle del menú,
+   el `FlashComponent` ni los ids `#empresa-activa`, `#usuario-actual`, `#empresas`, `#tiendas`.
 2. **Cambios de esquema** (columna, índice, CHECK, vista): un PR pequeño `schema/<tema>` que hace el orquestador
    (migración + `db/structure.sql` + modelo + `config/locales/modelos.es.yml`). Migraciones solo hacia adelante.
 3. El comportamiento que un frente agrega a un modelo va en **su concern** (tabla de abajo), no en el modelo.
@@ -44,7 +47,13 @@ y, si las necesita, sus ayudantes de prueba en `test/support/<frente>/*.rb` (se 
 `EnConstruccionController`, `app/helpers/{dinero,navegacion}_helper.rb`, `test/test_helper.rb`, `test/support/*.rb`,
 `test/fixtures/`, `test/criterios.yml` (estructura), `lib/tasks/qa.rake`, `bin/qa`, `.github/`.
 
-Si una ruta, vista o controlador nuevo no cae en la tabla, se pregunta antes de crearlo.
+Regla por defecto para lo que no está en la tabla: el código de un frente vive bajo su carpeta o su espacio de nombres:
+`app/controllers/<modulo>/`, `app/views/<modulo>/`, `app/javascript/controllers/<frente>/` (Stimulus
+`<frente>--nombre`), `app/jobs/<frente>/`, `app/policies/<frente>/` (políticas sin modelo, p. ej.
+`authorize [:reportes, :cierre]`), `app/components/<frente>/` (componentes propios) y servicios en
+`app/models/<modulo>/` (p. ej. `app/models/inventario/traslado.rb` → `Inventario::Traslado`). `app/lib/` es solo
+de la fundación aunque comparta los espacios de nombres `Inventario::` y `Reportes::`. Las políticas de un modelo
+(`<Modelo>Policy` en `app/policies/`) son del frente dueño del concern de ese modelo. Si algo no encaja, se pregunta.
 
 ## Rutas
 
@@ -94,6 +103,8 @@ Convenciones del esquema que los frentes deben respetar:
 - `pagos.monto_centavos` = lo aplicado al documento, **siempre > 0**. En una nota de crédito (06) es lo devuelto
   al cliente (una fila de `pagos` sobre la NC). `efectivo_recibido_centavos` y `vuelto_centavos` solo en efectivo,
   los dos o ninguno, y recibido = monto + vuelto.
+- Notas de crédito (06): totales, subtotales e items se guardan **positivos** (igual que en la factura); el signo
+  lo pone el reporte (`v_notas_credito_diarias` se resta de las ventas; `devoluciones_efectivo` del efectivo).
 - `facturas.documento` = `Invoicehn::Invoice#to_h` tal cual (JSON). Es lo que el store de invoicehn devuelve en
   `find` (`find(c).to_h == lo guardado`). El store lo reconstruye con `Invoicehn::Invoice.from_h`, **con
   `prices_include_isv: true`** cuando aplica (ver la gem).
@@ -213,8 +224,11 @@ plataforma lo usa y autoriza con `plataforma?`; consulta con `ActsAsTenant.witho
   - `assert_aislado(Modelo, propia:, ajena:)` — consultas y `find` no ven registros de la otra empresa.
   - `assert_respuesta_aislada(*textos_de_la_otra_empresa)` — en integración y sistema.
   - `iniciar_sesion(usuario, empresa: nil)` y `cerrar_sesion` — en integración y sistema.
+  - `assert_aislado` sirve también con las vistas sin llave primaria (`VentaDiaria`, `NotaCreditoDiaria`): compara
+    por `empresa_id`.
   - `solo_qa_final! :concurrencia | :rendimiento | :respaldo` — la prueba corre solo con `bin/qa --final`.
-- System tests: `ApplicationSystemTestCase` (Chrome headless, 1400×1000, con el arreglo de Chrome 158).
+- System tests: `ApplicationSystemTestCase` (Chrome headless, 1400×1000, con el arreglo de Chrome 158 y la consola
+  del navegador disponible en `page.driver.browser.logs.get(:browser)`).
 - `bin/qa` = `bin/ci`: rubocop, bundler-audit, importmap audit, brakeman, zeitwerk, pruebas, system tests, seeds,
   `qa:criterios`. CI de GitHub corre `bin/qa`.
 

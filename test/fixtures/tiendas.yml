@@ -6,7 +6,9 @@ centro:
   direccion: Col. Palmira, Tegucigalpa M.D.C.
   telefono: 2222-3333
   plan: total
-  modulos: '{"inventario":true,"reportes":true}'
+  modulos:
+    inventario: true
+    reportes: true
 
 norte:
   empresa: principal
@@ -15,7 +17,8 @@ norte:
   direccion: Col. Kennedy, Tegucigalpa M.D.C.
   telefono: 2222-4444
   plan: pro
-  modulos: '{"inventario":true}'
+  modulos:
+    inventario: true
 
 segunda:
   empresa: secundaria
@@ -24,4 +27,4 @@ segunda:
   direccion: Barrio Guamilito, San Pedro Sula
   telefono: 2550-1122
   plan: basico
-  modulos: '{}'
+  modulos: {}

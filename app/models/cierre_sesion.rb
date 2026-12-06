@@ -12,6 +12,8 @@ class CierreSesion < ApplicationRecord
   belongs_to :tienda
   belongs_to :usuario
 
+  attribute :fecha, :date # date(abierta_at, '-6 hours'): SQLite la devuelve como texto
+
   def readonly? = true
 
   # Fondo + ventas en efectivo − devoluciones en efectivo (NC 06) + entradas − salidas.

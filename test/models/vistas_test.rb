@@ -69,6 +69,26 @@ class VistasTest < ActiveSupport::TestCase
     con_tenant(empresas(:secundaria)) do
       assert_equal [ sesiones_caja(:segunda_abierta).id ], CierreSesion.pluck(:sesion_id)
       assert_predicate CierreSesion.first, :readonly?
+      assert_kind_of Date, CierreSesion.first.fecha
+    end
+  end
+
+  test "assert_aislado funciona con las vistas, con y sin llave primaria" do
+    con_tenant(@empresa) { factura!(total: 1_000, pagos: [ [ "efectivo", 1_000 ] ]) }
+    con_tenant(@empresa) { factura!(tipo: "06", total: 100, pagos: [ [ "efectivo", 100 ] ]) }
+    @sesion = sesiones_caja(:segunda_abierta)
+    con_tenant(empresas(:secundaria)) do
+      Factura.create!(tienda: tiendas(:segunda), sesion_caja: @sesion, cai_rango: cai_rangos(:caja_segunda_factura),
+                      numero: "000-001-01-00000001", total_centavos: 500, usuario: usuarios(:cajero_segunda),
+                      documento: { "correlative" => "x" }, tipo_documento: "01")
+      Factura.create!(tienda: tiendas(:segunda), sesion_caja: @sesion, cai_rango: cai_rangos(:caja_segunda_factura),
+                      numero: "000-001-06-00000001", total_centavos: 50, usuario: usuarios(:cajero_segunda),
+                      documento: { "correlative" => "x" }, tipo_documento: "06")
+    end
+
+    [ CierreSesion, VentaDiaria, NotaCreditoDiaria, Factura ].each do |modelo|
+      assert_aislado(modelo, propia: @empresa, ajena: empresas(:secundaria))
+      assert_aislado(modelo, propia: empresas(:secundaria), ajena: @empresa)
     end
   end
 end

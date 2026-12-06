@@ -45,6 +45,14 @@ class ModelosTest < ActiveSupport::TestCase
     end
   end
 
+  test "módulos por tienda (JSON)" do
+    con_tenant(empresas(:principal)) do
+      assert tiendas(:centro).modulo?("inventario")
+      assert tiendas(:centro).modulo?(:reportes)
+      refute tiendas(:norte).modulo?("reportes")
+    end
+  end
+
   test "identificador de invoicehn de la caja" do
     con_tenant(empresas(:principal)) do
       assert_equal "000-001-01", cajas(:caja1).identificador

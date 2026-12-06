@@ -18,7 +18,10 @@ module TenantHelper
   # `propia`, los registros de `ajena` no aparecen en consultas, find lanza RecordNotFound y
   # todo lo visible es de `propia`. Exige que `ajena` tenga al menos un registro del modelo
   # (créelo antes con sin_tenant / con_tenant(ajena) si las fixtures no lo traen).
+  # Las vistas sin llave primaria (VentaDiaria, NotaCreditoDiaria) se comparan por empresa_id.
   def assert_aislado(modelo, propia:, ajena:)
+    return assert_aislado_sin_llave(modelo, propia:, ajena:) if modelo.primary_key.nil?
+
     ids_ajenos = sin_tenant { modelo.where(empresa_id: ajena.id).pluck(modelo.primary_key) }
     assert ids_ajenos.any?, "#{modelo.name}: la empresa ajena no tiene registros; la prueba de aislamiento no prueba nada"
 
@@ -28,6 +31,16 @@ module TenantHelper
       assert_raises(ActiveRecord::RecordNotFound) { modelo.find(ids_ajenos.first) }
       assert modelo.all.all? { |registro| registro.empresa_id == propia.id },
              "#{modelo.name}: hay registros de otra empresa en la consulta"
+    end
+  end
+
+  def assert_aislado_sin_llave(modelo, propia:, ajena:)
+    assert sin_tenant { modelo.where(empresa_id: ajena.id).exists? },
+           "#{modelo.name}: la empresa ajena no tiene registros; la prueba de aislamiento no prueba nada"
+
+    con_tenant(propia) do
+      assert_empty modelo.distinct.pluck(:empresa_id) - [ propia.id ], "#{modelo.name}: hay filas de otra empresa en la consulta"
+      refute modelo.where(empresa_id: ajena.id).exists?, "#{modelo.name}: se ven filas de #{ajena.razon_social}"
     end
   end
 

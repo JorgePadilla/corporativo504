@@ -75,6 +75,9 @@ class EmpresaActivaTest < ActionDispatch::IntegrationTest
     iniciar_sesion(usuarios(:dueno), empresa: empresas(:principal))
     get root_path
     assert_select "#empresa-activa", empresas(:principal).nombre_visible
+    assert_select "#tiendas", /Tienda Centro/
+    assert_select "#tiendas", /Tienda Norte/
+    assert_respuesta_aislada(tiendas(:segunda).nombre, empresas(:secundaria).nombre_visible)
     assert_select "a[href=?]", admin_root_path      # admin en la principal
     get admin_root_path
     assert_response :success
@@ -82,12 +85,21 @@ class EmpresaActivaTest < ActionDispatch::IntegrationTest
     patch seleccion_empresa_path, params: { empresa_id: empresas(:secundaria).id }
     get root_path
     assert_select "#empresa-activa", empresas(:secundaria).nombre_visible
-    assert_respuesta_aislada(empresas(:principal).nombre_visible)
+    assert_select "#tiendas", /Ferretería Guamilito/
+    assert_respuesta_aislada(empresas(:principal).nombre_visible, tiendas(:centro).nombre, tiendas(:norte).nombre)
     assert_select "a[href=?]", admin_root_path, count: 0 # cajero en la segunda
     get admin_root_path
     assert_response :forbidden
     get pos_root_path
     assert_response :success
+  end
+
+  test "una membresía limitada a una tienda solo ve esa tienda" do
+    iniciar_sesion(usuarios(:cajero))
+    get root_path
+
+    assert_select "#tiendas", /Tienda Centro/
+    assert_respuesta_aislada(tiendas(:norte).nombre)
   end
 
   test "el cajero no entra a reportes ni a inventario de ajustes" do
