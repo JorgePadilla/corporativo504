@@ -19,6 +19,23 @@ class Membresia < ApplicationRecord
 
   def todas_las_tiendas? = tienda_id.nil?
 
+  # Ids de las tiendas activas que la membresía ve y que tienen el módulo (tiendas.modulos, docs/DECISIONES.md:
+  # planes modulares por tienda). Memoizado: Current.membresia es el mismo objeto todo el request.
+  def tiendas_con_modulo(modulo)
+    return [] if empresa.nil?
+
+    @tiendas_con_modulo ||= {}
+    @tiendas_con_modulo[modulo.to_s] ||= ActsAsTenant.with_tenant(empresa) do
+      tiendas = tienda_id ? Tienda.where(id: tienda_id) : Tienda.all
+      tiendas.activas.select { |tienda| tienda.modulo?(modulo) }.map(&:id)
+    end
+  end
+
+  def reload(*)
+    @tiendas_con_modulo = nil
+    super
+  end
+
   private
     def tienda_de_la_misma_empresa
       return if tienda_id.nil?

@@ -1,7 +1,7 @@
 <% r = @resumen %>
 <% content_for :title, "Resumen de ventas (Art. 38)" %>
 <% filtro = parametros_filtro.except(:periodo) %>
-<%= render PageHeaderComponent.new(titulo: "Resumen de ventas", subtitulo: "Art. 38 · #{@descripcion} · #{tienda&.nombre || "Todas las tiendas"} · hora de Honduras") do |h| %>
+<%= render PageHeaderComponent.new(titulo: "Resumen de ventas", subtitulo: "Art. 38 · #{@descripcion} · #{nombre_tiendas} · hora de Honduras") do |h| %>
   <% h.with_acciones do %>
     <%= link_to "PDF", reportes_sar_resumen_path(filtro.merge(format: :pdf)), class: "boton-primario", data: { turbo: false } %>
     <%= link_to "Excel", reportes_sar_resumen_path(filtro.merge(format: :xlsx)), class: "boton-secundario", data: { turbo: false } %>

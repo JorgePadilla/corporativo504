@@ -65,7 +65,7 @@ class Reportes::AccesoTest < ActionDispatch::IntegrationTest
       Reportes::SarPolicy => %w[admin]
     }.each do |politica, roles|
       Permisos::TODOS.each do |rol|
-        membresia = Membresia.new(rol: rol)
+        membresia = Membresia.new(rol: rol, empresa: empresas(:principal)) # Tienda Centro: plan Total, con reportes
         assert_equal roles.include?(rol), politica.new(membresia, nil).show?, "#{politica} para #{rol}"
       end
       refute politica.new(nil, nil).show?, "#{politica} sin membresía"

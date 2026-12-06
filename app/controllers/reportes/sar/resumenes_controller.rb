@@ -2,6 +2,8 @@
 module Reportes
   module Sar
     class ResumenesController < Reportes::BaseController
+      self.modulo_requerido = nil # obligación fiscal: todas las tiendas, en todos los planes
+
       def show
         authorize [ :reportes, :sar ], :show?
         @rango = Periodo.mes(fecha)

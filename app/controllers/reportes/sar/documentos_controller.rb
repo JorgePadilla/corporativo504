@@ -2,6 +2,8 @@
 module Reportes
   module Sar
     class DocumentosController < Reportes::BaseController
+      self.modulo_requerido = nil # obligación fiscal: todas las tiendas, en todos los planes
+
       def show
         authorize [ :reportes, :sar ], :show?
         @archivo = ArchivoFacturas.new(rango: Periodo.mes(fecha), tiendas: tiendas)

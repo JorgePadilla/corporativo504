@@ -1,6 +1,6 @@
 <% c = @cierre %>
 <% content_for :title, c.titulo %>
-<%= render PageHeaderComponent.new(titulo: c.titulo, subtitulo: "#{c.descripcion} · #{tienda&.nombre || "Todas las tiendas"} · hora de Honduras") do |h| %>
+<%= render PageHeaderComponent.new(titulo: c.titulo, subtitulo: "#{c.descripcion} · #{nombre_tiendas} · hora de Honduras") do |h| %>
   <% h.with_acciones do %>
     <%= link_to "Excel", reportes_cierre_path(parametros_filtro.merge(format: :xlsx)), class: "boton-secundario", data: { turbo: false } %>
     <%= link_to "PDF", reportes_cierre_path(parametros_filtro.merge(format: :pdf)), class: "boton-secundario", data: { turbo: false } %>

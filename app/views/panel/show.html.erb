@@ -4,7 +4,7 @@
 <% subtitulo = [ l(p.fecha, format: "%A %-d de %B").upcase_first, Current.tienda&.nombre || Current.empresa.nombre_visible ].join(" · ") %>
 <%= render PageHeaderComponent.new(titulo: "Panel", subtitulo: subtitulo) do |h| %>
   <% h.with_acciones do %>
-    <% if policy(:navegacion).reportes? %>
+    <% if policy([ :reportes, :cierre ]).show? %>
       <%= link_to "Ver reportes", reportes_root_path, class: "boton-secundario" %>
     <% end %>
     <% if policy(:navegacion).caja? %>

@@ -3,6 +3,8 @@
 module Reportes
   module Sar
     class NoUsadosController < Reportes::BaseController
+      self.modulo_requerido = nil # obligación fiscal: todas las tiendas, en todos los planes
+
       def show
         authorize [ :reportes, :sar ], :show?
         @aviso = DocumentosNoUsados.new(tiendas: tiendas)

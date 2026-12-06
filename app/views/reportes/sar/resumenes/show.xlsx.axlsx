@@ -1,6 +1,6 @@
 r = @resumen
 excel = Reportes::Excel.new(xlsx_package)
-titulo = [ Current.empresa.nombre_visible, "Resumen de ventas (Art. 38)", "#{@descripcion} · #{tienda&.nombre || "Todas las tiendas"}" ]
+titulo = [ Current.empresa.nombre_visible, "Resumen de ventas (Art. 38)", "#{@descripcion} · #{nombre_tiendas}" ]
 
 excel.hoja("Resumen", titulo: titulo) do |hoja|
   excel.encabezado(hoja, [ "Concepto", "Documentos", "Total" ])
