@@ -29,7 +29,7 @@ class Inventario::PermisosTest < ActionDispatch::IntegrationTest
       [ :patch, inventario_bodega_path(centro), %i[admin], { bodega: { nombre: "Centro cambiada" } } ],
       [ :get, new_inventario_compra_path, %i[admin bodeguero] ],
       [ :post, inventario_compras_path, %i[admin bodeguero],
-        { inventario_compra: { bodega_id: centro.id, producto_id: arroz.id, cantidad: "1", costo: "17", proveedor: "X" } } ],
+        { inventario_compra: { bodega_id: centro.id, proveedor: "X", lineas: { "0" => { producto_id: arroz.id, cantidad: "1", costo: "17" } } } } ],
       [ :get, new_inventario_traslado_path, %i[admin bodeguero] ],
       [ :post, inventario_traslados_path, %i[admin bodeguero],
         { inventario_traslado: { bodega_origen_id: centro.id, bodega_destino_id: norte.id, producto_id: arroz.id, cantidad: "1" } } ],

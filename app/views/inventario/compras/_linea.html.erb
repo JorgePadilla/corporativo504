@@ -1,0 +1,35 @@
+<%# Una fila de la compra. Locales: linea (Inventario::CompraLinea), indice (número de la fila o "NUEVA" en la plantilla
+    del Stimulus inventario--lineas), numero (1, 2, ... o nil en la plantilla), opciones (productos para el selector). %>
+<% prefijo = "inventario_compra[lineas][#{indice}]" %>
+<% id = "inventario_compra_lineas_#{indice}" %>
+<% errores = linea.errors %>
+<% campo = ->(atributo) { errores[atributo].any? || (atributo == :producto_id && errores[:base].any?) ? "campo border-error" : "campo" } %>
+<div class="fila-compra grid gap-3 rounded-xl border p-3 md:grid-cols-[minmax(0,1fr)_8rem_9rem_auto] md:items-start md:border-0 md:p-0 <%= errores.any? ? "border-error bg-error-suave/40 md:border md:p-2" : "border-borde" %>"
+     data-inventario--lineas-target="fila" <%= tag.attributes(id: ("linea-#{numero}" if numero), aria: { invalid: (errores.any? || nil) }) %>>
+  <div>
+    <%= label_tag "#{id}_producto_id", "Producto", class: "etiqueta md:sr-only" %>
+    <%= select_tag "#{prefijo}[producto_id]", options_for_select(opciones, linea.producto_id.to_s),
+                   include_blank: "Escoja el producto", id: "#{id}_producto_id", class: campo.(:producto_id) %>
+  </div>
+  <div>
+    <%= label_tag "#{id}_cantidad", "Cantidad", class: "etiqueta md:sr-only" %>
+    <%= text_field_tag "#{prefijo}[cantidad]", linea.cantidad, id: "#{id}_cantidad", class: "#{campo.(:cantidad)} cifra",
+                       inputmode: "decimal", placeholder: "10", autocomplete: "off" %>
+  </div>
+  <div>
+    <%= label_tag "#{id}_costo", "Costo unitario (L)", class: "etiqueta md:sr-only" %>
+    <%= text_field_tag "#{prefijo}[costo]", linea.costo, id: "#{id}_costo", class: "#{campo.(:costo)} cifra",
+                       inputmode: "decimal", placeholder: "0.00", autocomplete: "off" %>
+  </div>
+  <div class="flex md:justify-end">
+    <button type="button" class="boton-secundario px-3 py-2 text-sm" data-action="inventario--lineas#quitar"
+            aria-label="<%= numero ? "Quitar la línea #{numero}" : "Quitar la línea" %>">Quitar</button>
+  </div>
+  <% if errores.any? %>
+    <ul class="text-xs text-red-700 md:col-span-4" role="alert">
+      <% errores.full_messages.each do |mensaje| %>
+        <li><%= mensaje %></li>
+      <% end %>
+    </ul>
+  <% end %>
+</div>

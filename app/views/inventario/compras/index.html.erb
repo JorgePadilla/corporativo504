@@ -1,0 +1,66 @@
+<% content_for :title, "Compras" %>
+<%= render PageHeaderComponent.new(titulo: "Compras", subtitulo: "Facturas de proveedores registradas en sus bodegas. Fechas y horas de Honduras.") do |c| %>
+  <% c.with_acciones do %>
+    <%= link_to "+ Registrar compra", new_inventario_compra_path, class: "boton-primario" %>
+  <% end %>
+<% end %>
+
+<% if !@hay_compras %>
+  <%= render EstadoVacioComponent.new(titulo: "Aún no hay compras",
+                                      descripcion: "Registre la factura de su proveedor con todos sus productos y la foto adjunta.") do |c| %>
+    <% c.with_accion { link_to "+ Registrar compra", new_inventario_compra_path, class: "boton-primario" } %>
+  <% end %>
+<% else %>
+  <%= form_with url: inventario_compras_path, method: :get, id: "filtros-compras",
+                class: "tarjeta animate-entra grid grid-cols-2 gap-3 p-4 md:grid-cols-5" do |f| %>
+    <div>
+      <%= f.label :mes, "Mes", class: "etiqueta" %>
+      <%= f.month_field :mes, value: @filtro.mes_texto, class: "campo" %>
+    </div>
+    <div>
+      <%= f.label :desde, "Desde", class: "etiqueta" %>
+      <%= f.date_field :desde, value: @filtro.desde, class: "campo" %>
+    </div>
+    <div>
+      <%= f.label :hasta, "Hasta", class: "etiqueta" %>
+      <%= f.date_field :hasta, value: @filtro.hasta, class: "campo" %>
+    </div>
+    <div>
+      <%= f.label :proveedor, "Proveedor", class: "etiqueta" %>
+      <%= f.search_field :proveedor, value: @filtro.proveedor, class: "campo", placeholder: "Nombre del proveedor" %>
+    </div>
+    <div class="col-span-2 flex items-end gap-2 md:col-span-1">
+      <%= f.submit "Filtrar", name: nil, class: "boton-primario w-full" %>
+      <% if @filtro.activo? %>
+        <%= link_to "Quitar", inventario_compras_path, class: "boton-secundario" %>
+      <% end %>
+    </div>
+    <p class="col-span-2 text-xs text-tenue md:col-span-5">Escoja un mes o un rango de fechas (si escribe fechas, el mes no se toma en cuenta).</p>
+  <% end %>
+
+  <% if @compras.empty? %>
+    <%= render EstadoVacioComponent.new(titulo: "No hay compras con estos filtros",
+                                        descripcion: "Pruebe con otro mes, otras fechas u otro proveedor.") do |c| %>
+      <% c.with_accion { link_to "Quitar filtros", inventario_compras_path, class: "boton-secundario" } %>
+    <% end %>
+  <% else %>
+    <%= render TablaComponent.new(filas: @compras, id: "compras") do |t| %>
+      <% t.columna("Fecha") { |compra| tag.span(l(compra.created_at, format: "%d/%m/%Y %H:%M"), class: "cifra whitespace-nowrap") } %>
+      <% t.columna("Proveedor") { |compra| link_to compra.proveedor, inventario_compra_path(compra), class: "font-medium" } %>
+      <% t.columna("Factura") { |compra| tag.span(compra.referencia.presence || "—", class: "cifra text-tenue") } %>
+      <% t.columna("Bodega") { |compra| compra.bodega.nombre } %>
+      <% t.columna("Líneas", alinear: :derecha) { |compra| @lineas_por_compra.fetch(compra.id, 0).to_s } %>
+      <% t.columna("Total", alinear: :derecha) { |compra| render MoneyComponent.new(centavos: compra.total_centavos) } %>
+      <% t.columna("Foto", alinear: :centro) do |compra| %>
+        <% if compra.foto.attached? %>
+          <%= compras_icono_foto %>
+        <% else %>
+          <span class="text-tenue" aria-label="Sin foto">—</span>
+        <% end %>
+      <% end %>
+      <% t.columna("Registró") { |compra| compra.usuario&.nombre || "—" } %>
+    <% end %>
+    <%= render "inventario/paginacion", mostrando: @compras.size,
+               filtros: { mes: @filtro.mes_texto, desde: @filtro.desde, hasta: @filtro.hasta, proveedor: @filtro.proveedor.presence }.compact %>
+  <% end %>
+<% end %>

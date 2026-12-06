@@ -36,6 +36,12 @@ es:
         proveedor: Proveedor
         referencia: Factura del proveedor
         nota: Nota
+        foto: Foto de la factura
+        lineas: Líneas
+      inventario/compra_linea:
+        producto_id: Producto
+        cantidad: Cantidad
+        costo: Costo unitario
       inventario/traslado:
         bodega_origen_id: Bodega de origen
         bodega_destino_id: Bodega de destino
@@ -54,3 +60,7 @@ es:
       inventario/consumo_linea:
         producto_id: Producto
         cantidad: Cantidad
+  activerecord:
+    attributes:
+      compra:
+        foto: Foto de la factura

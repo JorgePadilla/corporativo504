@@ -6,6 +6,7 @@ require "test_helper"
 # la anulación y la devolución con nota de crédito por fiscal (supervisor).
 class Inventario::KardexPorBodegaTest < ActionDispatch::IntegrationTest
   include InventarioPruebasHelper
+  include ComprasPruebasHelper
 
   setup do
     @centro = bodegas(:centro)
@@ -123,14 +124,14 @@ class Inventario::KardexPorBodegaTest < ActionDispatch::IntegrationTest
     # arroz: costo 17.00 en la fixture, sin existencias => la primera compra fija el costo
     compra(@centro, @arroz, "10", "18.00")
     assert_equal 1_800, @arroz.reload.costo_centavos
-    assert_match "Costo promedio: L 18.00", flash[:notice]
+    assert_match "Compra registrada: 1 línea por L 180.00 en Bodega Centro.", flash[:notice]
 
     # (10 × 18.00 + 5 × 21.00) / 15 = 19.00 (promedio entre todas las bodegas)
     compra(@norte, @arroz, "5", "21.00")
     assert_equal 1_900, @arroz.reload.costo_centavos
 
     movimiento = sin_tenant { MovimientoInventario.where(tipo: "compra").order(:id).last }
-    assert_equal [ 2_100, "Distribuidora La Económica", "F-001" ], [ movimiento.costo_unit_centavos, movimiento.proveedor, movimiento.referencia ]
+    assert_equal [ 2_100, "Distribuidora La Económica", "F-001-2" ], [ movimiento.costo_unit_centavos, movimiento.proveedor, movimiento.referencia ]
   end
 
   test "un ajuste sin motivo no se registra; uno que deja la existencia en negativo avisa" do
@@ -146,24 +147,21 @@ class Inventario::KardexPorBodegaTest < ActionDispatch::IntegrationTest
   end
 
   test "cantidades y costos mal escritos se rechazan con un mensaje claro (nunca Float)" do
-    post inventario_compras_path, params: { inventario_compra: { bodega_id: @centro.id, producto_id: @arroz.id, cantidad: "1,5",
-                                                                 costo: "17.555", proveedor: "X" } }
+    post inventario_compras_path, params: parametros_compra(bodega: @centro, lineas: [ [ @arroz, "1,5", "17.555" ] ], proveedor: "X")
     assert_response :unprocessable_entity
     assert_select "#errores li", text: /Cantidad no es válida/
     assert_select "#errores li", text: /Costo unitario no es un monto válido/
 
-    post inventario_compras_path, params: { inventario_compra: { bodega_id: @centro.id, producto_id: @arroz.id, cantidad: "0",
-                                                                 costo: "17", proveedor: "X" } }
+    post inventario_compras_path, params: parametros_compra(bodega: @centro, lineas: [ [ @arroz, "0", "17" ] ], proveedor: "X")
     assert_select "#errores li", text: /Cantidad debe ser mayor que 0/
     assert_equal 0, existencia(@centro, @arroz)
   end
 
   test "una bodega inactiva no recibe movimientos" do
     @norte.update!(activa: false)
-    post inventario_compras_path, params: { inventario_compra: { bodega_id: @norte.id, producto_id: @arroz.id, cantidad: "1",
-                                                                 costo: "17", proveedor: "X" } }
+    post inventario_compras_path, params: parametros_compra(bodega: @norte, lineas: [ [ @arroz, "1", "17" ] ], proveedor: "X")
     assert_response :unprocessable_entity
-    assert_select "#errores li", text: /Bodega no existe o no la puede usar/
+    assert_select "#errores li", text: /Bodega no existe, está inactiva o no la puede usar/
   end
 
   private
@@ -181,11 +179,14 @@ class Inventario::KardexPorBodegaTest < ActionDispatch::IntegrationTest
       sin_tenant { Factura.order(:id).last }
     end
 
+    # Compra de una línea por la pantalla de compras (cada una con su número de factura del proveedor).
     def compra(bodega, producto, cantidad, costo)
-      post inventario_compras_path, params: { inventario_compra: { bodega_id: bodega.id, producto_id: producto.id, cantidad: cantidad,
-                                                                   costo: costo, proveedor: "Distribuidora La Económica",
-                                                                   referencia: "F-001" } }
-      assert_redirected_to inventario_producto_kardex_path(producto, bodega_id: bodega.id)
+      @facturas = @facturas.to_i + 1
+      antes = sin_tenant { Compra.count }
+      post inventario_compras_path, params: parametros_compra(bodega: bodega, lineas: [ [ producto, cantidad, costo ] ],
+                                                              proveedor: "Distribuidora La Económica", referencia: "F-001-#{@facturas}")
+      assert_redirected_to inventario_compra_path(sin_tenant { Compra.order(:id).last })
+      assert_equal antes + 1, sin_tenant { Compra.count }
     end
 
     def traslado(origen, destino, producto, cantidad)

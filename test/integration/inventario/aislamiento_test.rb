@@ -4,6 +4,7 @@ require "test_helper"
 # No ve nada; una prueba automatizada lo confirma". A = principal, B = secundaria (Ferretería La Segunda).
 class Inventario::AislamientoTest < ActionDispatch::IntegrationTest
   include InventarioPruebasHelper
+  include ComprasPruebasHelper
 
   setup do
     @clavos = productos(:clavos)
@@ -59,11 +60,9 @@ class Inventario::AislamientoTest < ActionDispatch::IntegrationTest
     assert_equal "Bodega Guamilito", @bodega_b.reload.nombre
 
     assert_no_difference -> { sin_tenant { MovimientoInventario.count } } do
-      post inventario_compras_path, params: { inventario_compra: { bodega_id: @bodega_b.id, producto_id: productos(:arroz).id,
-                                                                   cantidad: "1", costo: "10", proveedor: "X" } }
+      post inventario_compras_path, params: parametros_compra(bodega: @bodega_b, lineas: [ [ productos(:arroz), "1", "10" ] ])
       assert_response :unprocessable_entity
-      post inventario_compras_path, params: { inventario_compra: { bodega_id: bodegas(:centro).id, producto_id: @clavos.id,
-                                                                   cantidad: "1", costo: "10", proveedor: "X" } }
+      post inventario_compras_path, params: parametros_compra(bodega: bodegas(:centro), lineas: [ [ @clavos, "1", "10" ] ])
       assert_response :unprocessable_entity
       post inventario_traslados_path, params: { inventario_traslado: { bodega_origen_id: @bodega_b.id, bodega_destino_id: bodegas(:centro).id,
                                                                        producto_id: @clavos.id, cantidad: "1" } }
