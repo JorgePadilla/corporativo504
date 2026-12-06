@@ -29,12 +29,12 @@ Frentes: **fiscal**, **pos**, **caja**, **inventario**, **admin** (incluye la co
 
 | Frente | Rutas | Controladores | Vistas | Concerns de modelo | Otros archivos |
 |---|---|---|---|---|---|
-| fiscal | `config/routes/fiscal.rb` (`/fiscal`) | `app/controllers/fiscal/` (`Fiscal::`) | `app/views/fiscal/` | `Factura::Emision`, `FacturaItem::Linea`, `SerieDocumento::Numeracion` | `app/models/facturacion/` (adaptadores de invoicehn: `Facturacion::InvoicehnStore/Sequence/Ledger`), `FacturaPolicy`, factura de 80 mm (layout `print`), exportación SAR |
+| fiscal | `config/routes/fiscal.rb` (`/fiscal`) | `app/controllers/fiscal/` (`Fiscal::`) | `app/views/fiscal/` | `Factura::Emision`, `FacturaItem::Linea`, `SerieDocumento::Numeracion` | `app/models/facturacion/` (adaptadores de invoicehn: `Facturacion::InvoicehnStore/Sequence/Ledger`), `FacturaPolicy`, factura de 80 mm (layout `print`) y su ruta de impresión |
 | pos | `config/routes/pos.rb` (`/pos`) | `app/controllers/pos/` (`Pos::`) | `app/views/pos/` | `Pago::Cobro`, `Cliente::Facturable` | `PagoPolicy`, `ClientePolicy`, `app/javascript/controllers/pos/` |
 | caja | `config/routes/caja.rb` (`/caja`) | `app/controllers/cajas/` (**`Cajas::`**, no `Caja::`: `Caja` es un modelo) | `app/views/cajas/` | `SesionCaja::Cuadre`, `MovimientoCaja::Registro` | `SesionCajaPolicy`, `MovimientoCajaPolicy` |
 | inventario | `config/routes/inventario.rb` (`/inventario`) | `app/controllers/inventario/` (`Inventario::`) | `app/views/inventario/` | `Producto::Inventariable`, `Existencia::Stock`, `MovimientoInventario::Consulta`, `Bodega::Almacen` | `ProductoPolicy`, `BodegaPolicy`, `ExistenciaPolicy` |
 | admin | `config/routes/admin.rb` (`/admin`) y `config/routes/plataforma.rb` (`/plataforma`) | `app/controllers/admin/` (`Admin::`), `app/controllers/plataforma/` (`Plataforma::`) | `app/views/admin/`, `app/views/plataforma/` | `Empresa::`, `Tienda::`, `Usuario::`, `Membresia::`, `Caja::`, `CaiRango::Administracion` | Políticas de esos modelos |
-| reportes | `config/routes/reportes.rb` (`/reportes`) | `app/controllers/reportes/` (`Reportes::`), `PanelController` | `app/views/reportes/`, `app/views/panel/` | `CierreSesion::Reporte`, `VentaDiaria::Reporte`, `NotaCreditoDiaria::Reporte` | Excel (`caxlsx_rails`) y PDF (`prawn`) |
+| reportes | `config/routes/reportes.rb` (`/reportes`) | `app/controllers/reportes/` (`Reportes::`), `PanelController` | `app/views/reportes/`, `app/views/panel/` | `CierreSesion::Reporte`, `VentaDiaria::Reporte`, `NotaCreditoDiaria::Reporte` | Excel (`caxlsx_rails`) y PDF (`prawn`); exportaciones al SAR: archivo de texto del Art. 53, aviso de documentos no usados (Art. 42) y resumen de ventas (Art. 38) |
 | ui | — | — | `app/views/layouts/` (solo lo visual), `app/views/errores/`, vistas de `sessions/`, `passwords/`, `seleccion_empresa/`, `sin_acceso/` | — | `app/components/`, `app/assets/tailwind/application.css`, `test/components/`, ilustraciones |
 
 Cada frente además es dueño de: `app/views/navegacion/_<frente>.html.erb` (su parte del menú),
@@ -169,6 +169,17 @@ con producto. La nota de crédito (pantalla de fiscal) registra `devolucion` (+)
 Los reportes de diferencias (por cajero, faltantes y sobrantes) usan **lo guardado**:
 `efectivo_esperado_guardado_centavos` y `diferencia_centavos`; lo que pase después del cierre (p. ej. una anulación)
 cambia el calculado pero no el cuadre de ese turno.
+
+**Rutas entre frentes (congeladas).** Además de `<frente>_root_path`:
+- fiscal: `fiscal_imprimir_factura_path(factura)` → `GET /fiscal/facturas/:id/imprimir` (factura o nota de crédito en 80 mm,
+  layout `print`, abre el diálogo de impresión). pos redirige ahí después de cobrar.
+- caja: `caja_abrir_path(caja)` → `GET /caja/cajas/:caja_id/abrir` (formulario de apertura). pos manda ahí si la caja no
+  tiene sesión abierta. Y `caja_cierre_path(sesion_caja)` → `GET /caja/sesiones/:id/cierre`.
+- pos: `pos_venta_path(caja)` → `GET /pos/cajas/:caja_id` (pantalla de venta de esa caja). caja redirige ahí al abrir.
+
+**Store de invoicehn y la factura inmutable.** El store usa `Factura#revertir_emision!` en `delete_document` (solo
+lo llama invoicehn para deshacer una emisión incompleta, y su contrato de pruebas). `save_document` de la forma
+anulada actualiza `estado`, `anulada_at`, `motivo_anulacion` y `documento` (lo único que el modelo deja cambiar).
 
 **Tienda en la caja.** `Current.tienda` es `nil` cuando la membresía cubre todas las tiendas. pos y caja toman la tienda
 de `caja.tienda`, y validan que la caja esté en `Current.tiendas_permitidas`.
