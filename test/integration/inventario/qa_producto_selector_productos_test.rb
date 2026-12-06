@@ -21,7 +21,7 @@ class QaProductoSelectorProductosTest < ActionDispatch::IntegrationTest
       new_inventario_traslado_path => "inventario_traslado" }.each do |ruta, modelo|
       get ruta
       assert_response :success
-      opciones = css_select("select##{modelo}_producto_id option").size
+      opciones = css_select("select##{modelo}_producto_id option, select##{modelo}_lineas_0_producto_id option").size
       assert_operator opciones, :<=, 200, "#{ruta}: el selector de producto trae #{opciones} opciones " \
                                            "(#{response.body.bytesize / 1024} KB de página)"
     end
@@ -32,7 +32,7 @@ class QaProductoSelectorProductosTest < ActionDispatch::IntegrationTest
 
     get new_inventario_compra_path(buscar: "Producto de prueba 4999")
     assert_response :success
-    assert_select "select#inventario_compra_producto_id option", text: /Producto de prueba 4999 · REND-04999/
+    assert_select "select#inventario_compra_lineas_0_producto_id option", text: /Producto de prueba 4999 · REND-04999/
     assert_select "#aviso-catalogo", /5,00\d productos/
 
     get new_inventario_ajuste_path(buscar: "REND-03210") # el escáner manda el código exacto
@@ -47,7 +47,7 @@ class QaProductoSelectorProductosTest < ActionDispatch::IntegrationTest
     iniciar_sesion(usuarios(:bodeguero))
     get new_inventario_compra_path(buscar: productos(:clavos).codigo)
 
-    assert_select "select#inventario_compra_producto_id option[selected]", count: 0
+    assert_select "select#inventario_compra_lineas_0_producto_id option[selected]", count: 0
     assert_respuesta_aislada(productos(:clavos).nombre)
   end
 end

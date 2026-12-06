@@ -9,7 +9,7 @@
       <%= enlace_navegacion "Bodegas", inventario_bodegas_path %>
     <% end %>
     <% if policy(MovimientoInventario).compra? %>
-      <%= enlace_navegacion "Compras", new_inventario_compra_path, activo: request.path.start_with?("#{inventario_root_path}/compras") %>
+      <%= enlace_navegacion "Compras", inventario_compras_path, activo: request.path.start_with?("#{inventario_root_path}/compras") %>
     <% end %>
     <% if policy(MovimientoInventario).traslado? %>
       <%= enlace_navegacion "Traslados", new_inventario_traslado_path, activo: request.path.start_with?("#{inventario_root_path}/traslados") %>

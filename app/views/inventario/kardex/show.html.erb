@@ -2,6 +2,7 @@
 <% unidad = @producto.unidad %>
 <% saldo = @saldo_inicial %>
 <% ver_ordenes_consumo = policy(OrdenConsumo).show? %>
+<% ver_compras = policy(::Compra).index? %>
 
 <%= render PageHeaderComponent.new(titulo: "Kardex · #{@producto.nombre}",
                                    subtitulo: "#{@producto.codigo} · #{@bodega ? @bodega.nombre : "Todas las bodegas"}") do |c| %>
@@ -75,6 +76,8 @@
               <% if movimiento.orden_consumo && ver_ordenes_consumo %>
                 <%= link_to movimiento.referencia.presence || movimiento.orden_consumo.referencia, inventario_consumo_path(movimiento.orden_consumo),
                             aria: { label: "Orden de consumo #{movimiento.orden_consumo.referencia}" } %>
+              <% elsif movimiento.compra_id && ver_compras %>
+                <%= link_to movimiento.referencia.presence || "Ver compra", inventario_compra_path(movimiento.compra_id), class: "font-medium" %>
               <% else %>
                 <%= movimiento.referencia.presence || "—" %>
               <% end %>

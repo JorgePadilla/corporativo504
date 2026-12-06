@@ -3,6 +3,7 @@ require "test_helper"
 # Entradas fuera de rango o mal formadas: se rechazan con 422/400, nunca un 500.
 class Inventario::EntradasExtremasTest < ActionDispatch::IntegrationTest
   include InventarioPruebasHelper
+  include ComprasPruebasHelper
 
   setup do
     @centro = bodegas(:centro)
@@ -29,9 +30,9 @@ class Inventario::EntradasExtremasTest < ActionDispatch::IntegrationTest
   end
 
   test "la cantidad máxima sí se acepta" do
-    compra(cantidad: "999,999.999", costo: "9,999,999.99")
+    compra(cantidad: "999,999.999", costo: "9,999,999.99", producto: productos(:frijol)) # LB: con decimales
     assert_response :redirect
-    assert_equal 999_999_999, existencia(@centro, @arroz)
+    assert_equal 999_999_999, existencia(@centro, productos(:frijol))
   end
 
   test "una compra con costo enorme se rechaza con 422" do
@@ -91,8 +92,7 @@ class Inventario::EntradasExtremasTest < ActionDispatch::IntegrationTest
   end
 
   private
-    def compra(cantidad:, costo:)
-      post inventario_compras_path, params: { inventario_compra: { bodega_id: @centro.id, producto_id: @arroz.id,
-                                                                   cantidad: cantidad, costo: costo, proveedor: "X" } }
+    def compra(cantidad:, costo:, producto: @arroz)
+      post inventario_compras_path, params: parametros_compra(bodega: @centro, lineas: [ [ producto, cantidad, costo ] ], proveedor: "X")
     end
 end

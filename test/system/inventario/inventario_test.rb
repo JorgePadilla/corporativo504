@@ -17,14 +17,21 @@ class Inventario::InventarioTest < ApplicationSystemTestCase
     assert_text "Producto Café molido 400 g creado."
 
     within("#menu-inventario") { click_on "Compras" }
-    select "Café molido 400 g · CAF-400 (UND)", from: "Producto"
+    assert_text "Aún no hay compras"
+    click_on "+ Registrar compra", match: :first
     select "Bodega Centro · Tienda Centro", from: "Bodega"
     fill_in "Proveedor", with: "Distribuidora La Económica"
-    fill_in "Cantidad", with: "24"
-    fill_in "Costo unitario (L)", with: "88.00"
+    within("#linea-1") do
+      select "Café molido 400 g · CAF-400 (UND)", from: "Producto"
+      fill_in "Cantidad", with: "24"
+      fill_in "Costo unitario (L)", with: "88.00"
+    end
     click_on "Registrar compra"
-    assert_text "Compra registrada: 24 UND de Café molido 400 g en Bodega Centro. Costo promedio: L 88.00."
+    assert_text "Compra registrada: 1 línea por L 2,112.00 en Bodega Centro."
+    click_on "Café molido 400 g" # el kardex del producto en esa bodega
     assert_selector "#saldo-final", text: "24 UND"
+    assert_text "Costo promedio"
+    assert_text "L 88.00"
 
     click_on "Traslado entre bodegas"
     select "Bodega Norte · Tienda Norte", from: "Bodega de destino"
