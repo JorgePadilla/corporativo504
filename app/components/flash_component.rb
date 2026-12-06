@@ -1,9 +1,10 @@
 # Mensajes flash (notice / alert). Lo pinta el layout: render FlashComponent.new(flash: flash)
 # Cada mensaje lleva id = tipo (#notice, #alert, #aviso) y role status o alert. El alert entra con una sacudida corta.
 class FlashComponent < ApplicationComponent
+  # Texto text-sm: éxito y error en un tono más oscuro para cumplir WCAG AA (4.5:1) sobre su fondo suave.
   TONOS = {
-    "notice" => "bg-exito-suave text-exito border-emerald-200",
-    "alert" => "bg-error-suave text-error border-red-200",
+    "notice" => "bg-exito-suave text-emerald-700 border-emerald-200",
+    "alert" => "bg-error-suave text-red-700 border-red-200",
     "aviso" => "bg-aviso-suave text-aviso border-amber-300"
   }.freeze
   ANIMACIONES = { "notice" => "animate-entra", "alert" => "animate-sacude", "aviso" => "animate-entra" }.freeze
