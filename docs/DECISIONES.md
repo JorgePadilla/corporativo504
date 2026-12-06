@@ -121,3 +121,15 @@
 - **Devolución a consumidor final sin RTN:** consultar al contador del piloto.
 - **CAI y factura de ejemplo** de la tienda piloto para validar campos.
 - **Licencia de las ilustraciones de Flowbite:** confirmar el archivo LICENSE.
+
+## Tarifas del ISV (6 de diciembre de 2026)
+- Los productos de los demos llevan la tarifa que les da la Ley del ISV vigente, con el detalle y las fuentes en `docs/SAR.md`, sección "Exenciones y tarifas del ISV":
+  - **Exentos:** los productos de la canasta básica del Anexo I (el seed anota el numeral de cada uno).
+  - **18 %:** el alcohol y los cigarrillos.
+  - **15 %:** lo que no está en el Anexo I.
+- El formulario de producto trae una guía corta de la ley junto al campo "Impuesto". La tarifa la decide el negocio con su contador; el sistema no la infiere.
+- **Clínica dental (pendiente de confirmar con el contador o con una consulta al SAR):**
+  - Los servicios clínicos van exentos como "demás servicios médicos, de diagnóstico y quirúrgicos" (Art. 15 d).
+  - El blanqueamiento estético va al 15 %.
+  - Los productos de higiene bucal van al 15 %.
+
