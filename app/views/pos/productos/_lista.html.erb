@@ -1,0 +1,37 @@
+<%# Categorías y tarjetas de producto (dentro del turbo frame "pos-productos"). Los chips envían el formulario de
+    búsqueda (#pos-busqueda) con su categoría; la tarjeta agrega el producto al carrito (pos--venta#agregar). %>
+<div class="flex flex-col gap-3.5">
+  <div class="flex flex-wrap gap-2" role="group" aria-label="Categorías">
+    <% ([ nil ] + categorias).each do |nombre| %>
+      <% activa = nombre == categoria %>
+      <button type="submit" form="pos-busqueda" name="categoria" value="<%= nombre %>" aria-pressed="<%= activa %>"
+              class="<%= activa ? "border-primario bg-primario-suave text-primario" : "border-borde bg-superficie text-texto hover:border-primario" %> rounded-full border px-4 py-2 text-sm font-medium transition-colors">
+        <%= nombre || "Todos" %>
+      </button>
+    <% end %>
+  </div>
+
+  <% if productos.empty? %>
+    <div class="tarjeta px-6 py-10 text-center text-tenue" role="status">
+      No hay productos<%= " con “#{q}”" if q.present? %><%= " en #{categoria}" if categoria %>.
+    </div>
+  <% else %>
+    <div class="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-3" id="pos-tarjetas">
+      <% productos.each do |producto| %>
+        <button type="button" id="<%= dom_id(producto, :tarjeta) %>"
+                class="pos-tarjeta tarjeta tarjeta-viva flex min-h-28 flex-col gap-2 p-3.5 text-left text-texto"
+                aria-label="Agregar <%= producto.nombre %>"
+                data-action="pos--venta#agregar"
+                <%= "data-exacto=true" if exacto == producto %>
+                <%= tag.attributes(data: parametros_de_tarjeta(producto)) %>>
+          <span class="font-semibold leading-snug"><%= producto.nombre %></span>
+          <%= existencia_de_tarjeta(producto, existencias) %>
+          <span class="mt-auto flex items-center justify-between gap-1.5">
+            <strong class="cifra font-display text-[17px]"><%= precio_de_tarjeta(producto) %></strong>
+            <span class="rounded-full px-2 py-0.5 text-[11px] font-semibold <%= Pos::VentaHelper::ISV_TONOS[producto.tipo_isv] %>"><%= Pos::VentaHelper::ISV_ETIQUETAS[producto.tipo_isv] %></span>
+          </span>
+        </button>
+      <% end %>
+    </div>
+  <% end %>
+</div>

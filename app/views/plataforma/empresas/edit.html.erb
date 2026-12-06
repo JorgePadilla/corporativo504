@@ -1,0 +1,3 @@
+<% content_for :title, "Editar empresa" %>
+<%= render PageHeaderComponent.new(titulo: "Editar empresa", subtitulo: @empresa.razon_social_was) %>
+<%= render "plataforma/empresas/form", empresa: @empresa, url: plataforma_empresa_path(@empresa), cancelar: plataforma_empresa_path(@empresa) %>

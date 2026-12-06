@@ -1,0 +1,46 @@
+c = @cierre
+excel = Reportes::Excel.new(xlsx_package)
+titulo = [ Current.empresa.nombre_visible, c.titulo, "#{c.descripcion} · #{tienda&.nombre || "Todas las tiendas"} · hora de Honduras" ]
+
+excel.hoja("Resumen", titulo: titulo) do |hoja|
+  excel.encabezado(hoja, [ "Concepto", "Documentos", "Total" ])
+  excel.fila(hoja, [ "Facturas emitidas", c.ventas.documentos, excel.monto(c.ventas.total) ])
+  excel.fila(hoja, [ "Notas de crédito (se restan)", c.notas_credito.documentos, excel.monto(-c.notas_credito.total) ])
+  excel.fila(hoja, [ "Neto del periodo", nil, excel.monto(c.neto.total) ], negrita: true)
+  excel.fila(hoja, [ "Facturas anuladas (no suman)", c.anuladas.documentos, excel.monto(c.anuladas.total) ])
+
+  excel.seccion(hoja, "Desglose por tarifa")
+  excel.encabezado(hoja, [ "Tarifa", "Facturas", "Notas de crédito", "Neto" ])
+  Reportes::Formato::TARIFAS.each do |etiqueta, campo|
+    excel.fila(hoja, [ etiqueta, excel.monto(c.ventas.public_send(campo)), excel.monto(-c.notas_credito.public_send(campo)),
+                       excel.monto(c.neto.public_send(campo)) ], negrita: campo == :total)
+  end
+
+  excel.seccion(hoja, "Formas de pago")
+  excel.encabezado(hoja, [ "Forma", "Cobrado", "Devuelto", "Neto" ])
+  c.formas_de_pago.each do |f|
+    excel.fila(hoja, [ Reportes::Formato.forma_de_pago(f[:forma]), excel.monto(f[:cobrado]), excel.monto(-f[:devuelto]),
+                       excel.monto(f[:neto]) ])
+  end
+end
+
+excel.hoja("Por día", titulo: titulo) do |hoja|
+  excel.encabezado(hoja, [ "Fecha", "Facturas", "Total facturas", "Notas de crédito", "Neto", "ISV 15 %", "ISV 18 %" ])
+  c.dias.each do |d|
+    excel.fila(hoja, [ Reportes::Formato.fecha(d.fecha), d.ventas.documentos, excel.monto(d.ventas.total),
+                       excel.monto(-d.notas_credito.total), excel.monto(d.neto.total), excel.monto(d.neto.isv15),
+                       excel.monto(d.neto.isv18) ])
+  end
+end
+
+excel.hoja("Turnos", titulo: titulo) do |hoja|
+  excel.encabezado(hoja, [ "Caja", "Cajero", "Apertura", "Cierre", "Efectivo", "Tarjeta", "Transferencia", "Crédito",
+                           "Esperado", "Contado", "Diferencia" ])
+  c.turnos.each do |t|
+    excel.fila(hoja, [ t.caja.nombre, t.usuario.nombre, Reportes::Formato.fecha_hora(t.abierta_at),
+                       t.cerrada_at ? Reportes::Formato.fecha_hora(t.cerrada_at) : "Abierta",
+                       excel.monto(t.efectivo), excel.monto(t.tarjeta), excel.monto(t.transferencia), excel.monto(t.credito),
+                       excel.monto(t.efectivo_esperado_guardado_centavos || t.efectivo_esperado_calculado_centavos),
+                       excel.monto(t.efectivo_contado_centavos), excel.monto(t.diferencia_centavos) ])
+  end
+end

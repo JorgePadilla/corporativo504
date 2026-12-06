@@ -1,3 +1,20 @@
 # Textos del frente admin. Solo lo edita ese frente.
 es:
-  admin: {}
+  admin:
+    estados_cai:
+      vigente: Vigente
+      por_vencer: Por vencer
+      agotado: Agotado
+      vencido: Vencido
+      inactivo: Dado de baja
+    tipos_documento:
+      factura: Factura (01)
+      nota_credito: Nota de crédito (06)
+      nota_debito: Nota de débito (07)
+    planes:
+      basico: Básico
+      pro: Pro
+      total: Total
+    modulos:
+      inventario: Inventario y kardex
+      reportes: Reportes y cierres

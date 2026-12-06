@@ -1,0 +1,47 @@
+<% content_for :title, "Rangos CAI" %>
+<%= render PageHeaderComponent.new(titulo: "Rangos CAI", subtitulo: "Autorizaciones del SAR por caja y tipo de documento: disponibles y por vencer") do |c| %>
+  <% c.with_acciones { link_to "+ Registrar rango", new_admin_cai_rango_path, class: "boton-primario" } %>
+<% end %>
+<%= render "admin/pestanas" %>
+
+<% estados = @rangos.index_with { |rango| rango.estado_administracion(@ultimos[rango]) } %>
+<div class="flex flex-wrap gap-2" id="estados-cai">
+  <% estados.values.tally.sort_by { |estado, _| CaiRango::Administracion::ESTADOS.index(estado) }.each do |estado, cuantos| %>
+    <%= badge_estado_cai(estado) %><span class="cifra -ml-1 self-center text-sm text-tenue"><%= cuantos %></span>
+  <% end %>
+</div>
+
+<%= render TablaComponent.new(filas: @rangos, vacio: "Todavía no hay rangos CAI. Registre el que le autorizó el SAR.", id: "rangos-cai") do |t| %>
+  <% t.columna("Caja") do |rango| %>
+    <span class="font-medium text-texto"><%= rango.caja.nombre %></span>
+    <span class="block text-xs text-tenue"><%= rango.caja.tienda.nombre %></span>
+  <% end %>
+  <% t.columna("Tipo") { |rango| nombre_tipo_documento(rango.tipo_documento) } %>
+  <% t.columna("CAI") { |rango| tag.span(rango.cai, class: "cifra text-xs") } %>
+  <% t.columna("Rango") do |rango| %>
+    <span class="cifra text-xs"><%= rango.caja.identificador(rango.tipo_documento) %>-<%= format("%08d", rango.rango_inicial) %></span>
+    <span class="block cifra text-xs text-tenue">al <%= format("%08d", rango.rango_final) %></span>
+  <% end %>
+  <% t.columna("Fecha límite") do |rango| %>
+    <%= l(rango.fecha_limite) %>
+    <span class="block text-xs text-tenue">
+      <%= rango.vencido? ? "venció hace #{-rango.dias_para_vencer} día(s)" : "faltan #{rango.dias_para_vencer} día(s)" %>
+    </span>
+  <% end %>
+  <% t.columna("Disponibles", alinear: :derecha) do |rango| %>
+    <%= number_with_delimiter(rango.disponibles(@ultimos[rango])) %>
+    <span class="block text-xs text-tenue">de <%= number_with_delimiter(rango.rango_final - rango.rango_inicial + 1) %></span>
+  <% end %>
+  <% t.columna("Estado") { |rango| badge_estado_cai(estados[rango]) } %>
+  <% t.columna("Acciones", alinear: :derecha) do |rango| %>
+    <div class="flex justify-end gap-3">
+      <% if policy(rango).update? %>
+        <%= link_to "Editar", edit_admin_cai_rango_path(rango) %>
+      <% end %>
+      <%= button_to (rango.activo ? "Dar de baja" : "Reactivar"), estado_admin_cai_rango_path(rango), method: :patch,
+            params: { activo: (rango.activo ? "0" : "1") },
+            class: (rango.activo ? "text-error hover:underline" : "text-exito hover:underline"),
+            form: { data: { turbo_confirm: (rango.activo ? "¿Dar de baja este rango CAI? Los números sin usar se informan al SAR (Art. 42)." : nil) } } %>
+    </div>
+  <% end %>
+<% end %>

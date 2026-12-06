@@ -1,0 +1,80 @@
+<% c = @cierre %>
+<% content_for :title, c.titulo %>
+<%= render PageHeaderComponent.new(titulo: c.titulo, subtitulo: "#{c.descripcion} · #{tienda&.nombre || "Todas las tiendas"} · hora de Honduras") do |h| %>
+  <% h.with_acciones do %>
+    <%= link_to "Excel", reportes_cierre_path(parametros_filtro.merge(format: :xlsx)), class: "boton-secundario", data: { turbo: false } %>
+    <%= link_to "PDF", reportes_cierre_path(parametros_filtro.merge(format: :pdf)), class: "boton-secundario", data: { turbo: false } %>
+  <% end %>
+<% end %>
+
+<%= render "reportes/pestanas", activa: :cierre %>
+<%= render "reportes/filtros", url: reportes_cierre_path, con_periodo: true %>
+
+<section aria-label="Resumen del periodo" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" id="resumen-cierre">
+  <div id="total-facturas">
+    <%= render KpiCardComponent.new(titulo: "Facturas emitidas", valor: lempiras(c.ventas.total),
+                                    detalle: "#{c.ventas.documentos} facturas · ticket promedio #{lempiras(c.ticket_promedio)}", tono: :primario) %>
+  </div>
+  <div id="total-notas-credito">
+    <%= render KpiCardComponent.new(titulo: "Notas de crédito", valor: lempiras(-c.notas_credito.total),
+                                    detalle: "#{c.notas_credito.documentos} notas · se restan", tono: :aviso) %>
+  </div>
+  <div id="neto-periodo">
+    <%= render KpiCardComponent.new(titulo: "Neto del periodo", valor: lempiras(c.neto.total),
+                                    detalle: "ISV neto #{lempiras(c.neto.isv)}", tono: :exito) %>
+  </div>
+  <div id="total-anuladas">
+    <%= render KpiCardComponent.new(titulo: "Facturas anuladas", valor: c.anuladas.documentos.to_s,
+                                    detalle: "#{lempiras(c.anuladas.total)} · no suman", tono: :neutro) %>
+  </div>
+</section>
+
+<div class="grid gap-5 xl:grid-cols-2">
+  <section aria-labelledby="titulo-tarifas" class="flex flex-col gap-3">
+    <h2 class="text-lg font-semibold" id="titulo-tarifas">Desglose por tarifa</h2>
+    <%= render TablaComponent.new(filas: Reportes::Formato::TARIFAS, id: "desglose-tarifas") do |t| %>
+      <% t.columna("Tarifa") { |etiqueta, _campo| etiqueta } %>
+      <% t.columna("Facturas", alinear: :derecha) { |_e, campo| lempiras(c.ventas.public_send(campo)) } %>
+      <% t.columna("Notas de crédito", alinear: :derecha) { |_e, campo| lempiras(-c.notas_credito.public_send(campo)) } %>
+      <% t.columna("Neto", alinear: :derecha) { |_e, campo| tag.strong(lempiras(c.neto.public_send(campo))) } %>
+    <% end %>
+  </section>
+
+  <section aria-labelledby="titulo-formas" class="flex flex-col gap-3">
+    <h2 class="text-lg font-semibold" id="titulo-formas">Formas de pago</h2>
+    <%= render TablaComponent.new(filas: c.formas_de_pago, id: "formas-de-pago") do |t| %>
+      <% t.columna("Forma") { |f| Reportes::Formato.forma_de_pago(f[:forma]) } %>
+      <% t.columna("Cobrado", alinear: :derecha) { |f| lempiras(f[:cobrado]) } %>
+      <% t.columna("Devuelto", alinear: :derecha) { |f| lempiras(-f[:devuelto]) } %>
+      <% t.columna("Neto", alinear: :derecha) { |f| tag.strong(lempiras(f[:neto])) } %>
+    <% end %>
+  </section>
+</div>
+
+<% if c.dias.size > 1 %>
+  <section aria-labelledby="titulo-dias" class="flex flex-col gap-3">
+    <h2 class="text-lg font-semibold" id="titulo-dias">Por día</h2>
+    <%= render TablaComponent.new(filas: c.dias, id: "por-dia") do |t| %>
+      <% t.columna("Fecha") { |d| l(d.fecha, format: "%a %d/%m") } %>
+      <% t.columna("Facturas", alinear: :derecha) { |d| d.ventas.documentos.to_s } %>
+      <% t.columna("Total facturas", alinear: :derecha) { |d| lempiras(d.ventas.total) } %>
+      <% t.columna("Notas de crédito", alinear: :derecha) { |d| lempiras(-d.notas_credito.total) } %>
+      <% t.columna("Neto", alinear: :derecha) { |d| tag.strong(lempiras(d.neto.total)) } %>
+    <% end %>
+  </section>
+<% end %>
+
+<section aria-labelledby="titulo-turnos" class="flex flex-col gap-3">
+  <h2 class="text-lg font-semibold" id="titulo-turnos">Turnos de caja</h2>
+  <%= render TablaComponent.new(filas: c.turnos, vacio: "No hubo turnos de caja en el periodo.", id: "turnos") do |t| %>
+    <% t.columna("Caja") { |s| s.caja.nombre } %>
+    <% t.columna("Cajero") { |s| s.usuario.nombre } %>
+    <% t.columna("Apertura") { |s| Reportes::Formato.fecha_hora(s.abierta_at) } %>
+    <% t.columna("Cierre") { |s| s.cerrada? ? Reportes::Formato.fecha_hora(s.cerrada_at) : render(BadgeComponent.new(tono: :exito, punto: true).with_content("Abierta")) } %>
+    <% t.columna("Efectivo", alinear: :derecha) { |s| lempiras(s.efectivo) } %>
+    <% t.columna("Tarjeta", alinear: :derecha) { |s| lempiras(s.tarjeta) } %>
+    <% t.columna("Esperado", alinear: :derecha) { |s| lempiras(s.efectivo_esperado_guardado_centavos || s.efectivo_esperado_calculado_centavos) } %>
+    <% t.columna("Contado", alinear: :derecha) { |s| lempiras(s.efectivo_contado_centavos) } %>
+    <% t.columna("Diferencia", alinear: :derecha) { |s| render MoneyComponent.new(centavos: s.diferencia_centavos, signo: true) } %>
+  <% end %>
+</section>

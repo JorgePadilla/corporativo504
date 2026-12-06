@@ -1,0 +1,22 @@
+<%# Filtros por GET. url: ruta del reporte. con_periodo: muestra Diario/Semanal/Mensual (si no, el periodo es el mes). %>
+<%= form_with url: url, method: :get, class: "tarjeta animate-entra flex flex-wrap items-end gap-3 p-4", id: "filtros-reporte", data: { turbo_action: "advance" } do |f| %>
+  <% if con_periodo %>
+    <div>
+      <%= f.label :periodo, "Periodo", class: "etiqueta" %>
+      <%= f.select :periodo, [ [ "Diario", "dia" ], [ "Semanal (lunes a domingo)", "semana" ], [ "Mensual", "mes" ] ],
+                   { selected: periodo }, class: "campo" %>
+    </div>
+  <% end %>
+  <div>
+    <%= f.label :fecha, (con_periodo ? "Fecha" : "Cualquier día del mes"), class: "etiqueta" %>
+    <%= f.date_field :fecha, value: fecha.iso8601, class: "campo" %>
+  </div>
+  <% if tiendas_disponibles.size > 1 %>
+    <div>
+      <%= f.label :tienda_id, "Tienda", class: "etiqueta" %>
+      <%= f.select :tienda_id, tiendas_disponibles.map { |t| [ "#{t.nombre} · #{t.establecimiento}", t.id ] },
+                   { include_blank: "Todas las tiendas", selected: tienda&.id }, class: "campo" %>
+    </div>
+  <% end %>
+  <%= f.submit "Ver reporte", name: nil, class: "boton-primario" %>
+<% end %>

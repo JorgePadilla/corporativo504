@@ -1,0 +1,20 @@
+d = @diferencias
+excel = Reportes::Excel.new(xlsx_package)
+titulo = [ Current.empresa.nombre_visible, "Diferencias de caja", "#{@cierre.descripcion} · #{tienda&.nombre || "Todas las tiendas"}" ]
+
+excel.hoja("Por cajero", titulo: titulo) do |hoja|
+  excel.encabezado(hoja, [ "Cajero", "Turnos", "Faltante", "Sobrante", "Neto" ])
+  d.por_cajero.each do |c|
+    excel.fila(hoja, [ c.usuario.nombre, c.turnos, excel.monto(c.faltante), excel.monto(c.sobrante), excel.monto(c.neto) ])
+  end
+  excel.fila(hoja, [ "Total", d.turnos.size, excel.monto(d.faltante), excel.monto(d.sobrante), excel.monto(d.neto) ], negrita: true)
+end
+
+excel.hoja("Turnos cerrados", titulo: titulo) do |hoja|
+  excel.encabezado(hoja, [ "Caja", "Tienda", "Cajero", "Apertura", "Cierre", "Esperado", "Contado", "Diferencia" ])
+  d.turnos.each do |s|
+    excel.fila(hoja, [ s.caja.nombre, s.caja.tienda.nombre, s.usuario.nombre, Reportes::Formato.fecha_hora(s.abierta_at),
+                       Reportes::Formato.fecha_hora(s.cerrada_at), excel.monto(s.efectivo_esperado_guardado_centavos),
+                       excel.monto(s.efectivo_contado_centavos), excel.monto(s.diferencia_centavos) ])
+  end
+end

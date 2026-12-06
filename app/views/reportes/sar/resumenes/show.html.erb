@@ -1,0 +1,56 @@
+<% r = @resumen %>
+<% content_for :title, "Resumen de ventas (Art. 38)" %>
+<% filtro = parametros_filtro.except(:periodo) %>
+<%= render PageHeaderComponent.new(titulo: "Resumen de ventas", subtitulo: "Art. 38 · #{@descripcion} · #{tienda&.nombre || "Todas las tiendas"} · hora de Honduras") do |h| %>
+  <% h.with_acciones do %>
+    <%= link_to "PDF", reportes_sar_resumen_path(filtro.merge(format: :pdf)), class: "boton-primario", data: { turbo: false } %>
+    <%= link_to "Excel", reportes_sar_resumen_path(filtro.merge(format: :xlsx)), class: "boton-secundario", data: { turbo: false } %>
+  <% end %>
+<% end %>
+
+<%= render "reportes/pestanas", activa: :sar %>
+<%= render "reportes/filtros", url: reportes_sar_resumen_path, con_periodo: false %>
+
+<section aria-label="Documentos del periodo" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" id="resumen-sar">
+  <div id="sar-emitidas">
+    <%= render KpiCardComponent.new(titulo: "Facturas emitidas", valor: lempiras(r.emitidas.total), detalle: "#{r.emitidas.documentos} facturas", tono: :primario) %>
+  </div>
+  <div id="sar-anuladas">
+    <%= render KpiCardComponent.new(titulo: "Facturas anuladas", valor: r.anuladas.documentos.to_s, detalle: lempiras(r.anuladas.total), tono: :neutro) %>
+  </div>
+  <div id="sar-notas-credito">
+    <%= render KpiCardComponent.new(titulo: "Notas de crédito", valor: lempiras(r.notas_credito.total), detalle: "#{r.notas_credito.documentos} notas", tono: :aviso) %>
+  </div>
+  <div id="sar-neto">
+    <%= render KpiCardComponent.new(titulo: "Ventas netas", valor: lempiras(r.neto.total), detalle: "emitidas menos notas de crédito", tono: :exito) %>
+  </div>
+</section>
+
+<section aria-labelledby="titulo-tarifas-sar" class="flex flex-col gap-3">
+  <h2 class="text-lg font-semibold" id="titulo-tarifas-sar">Totales por tarifa</h2>
+  <%= render TablaComponent.new(filas: Reportes::Formato::TARIFAS, id: "tarifas-sar") do |t| %>
+    <% t.columna("Tarifa") { |etiqueta, _campo| etiqueta } %>
+    <% t.columna("Facturas emitidas", alinear: :derecha) { |_e, campo| lempiras(r.emitidas.public_send(campo)) } %>
+    <% t.columna("Notas de crédito", alinear: :derecha) { |_e, campo| lempiras(r.notas_credito.public_send(campo)) } %>
+    <% t.columna("Neto", alinear: :derecha) { |_e, campo| tag.strong(lempiras(r.neto.public_send(campo))) } %>
+  <% end %>
+</section>
+
+<section aria-labelledby="titulo-series" class="flex flex-col gap-3">
+  <h2 class="text-lg font-semibold" id="titulo-series">Numeración por punto de emisión</h2>
+  <%= render TablaComponent.new(filas: r.series, vacio: "No hay documentos en el periodo.", id: "series-sar") do |t| %>
+    <% t.columna("Serie") { |s| tag.span(s.identificador, class: "cifra") } %>
+    <% t.columna("Primer número") { |s| tag.span(s.primero, class: "cifra") } %>
+    <% t.columna("Último número") { |s| tag.span(s.ultimo, class: "cifra") } %>
+    <% t.columna("Documentos", alinear: :derecha) { |s| s.documentos.to_s } %>
+    <% t.columna("Anulados", alinear: :derecha) { |s| s.anulados.to_s } %>
+    <% t.columna("Total emitido", alinear: :derecha) { |s| lempiras(s.total_emitido) } %>
+  <% end %>
+</section>
+
+<% if r.numeros_anulados.any? %>
+  <section aria-labelledby="titulo-anulados" class="tarjeta flex flex-col gap-2 p-5" id="numeros-anulados">
+    <h2 class="text-lg font-semibold" id="titulo-anulados">Números anulados</h2>
+    <p class="cifra text-sm text-tenue"><%= r.numeros_anulados.join(", ") %></p>
+  </section>
+<% end %>

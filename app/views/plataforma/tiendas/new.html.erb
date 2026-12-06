@@ -1,0 +1,4 @@
+<% content_for :title, "Nueva tienda" %>
+<%= render PageHeaderComponent.new(titulo: "Nueva tienda", subtitulo: @empresa.nombre_visible) %>
+<%= render "admin/tiendas/form", tienda: @tienda, plataforma: true, url: plataforma_empresa_tiendas_path(@empresa),
+      cancelar: plataforma_empresa_path(@empresa) %>
