@@ -93,4 +93,54 @@ class Inventario::BodegasYExistenciasTest < ActionDispatch::IntegrationTest
     get inventario_producto_kardex_path(arroz, desde: "no-es-fecha")
     assert_response :success
   end
+
+  test "no se desactiva una bodega que usa una caja activa ni una que tiene existencias" do
+    kardex!(bodegas(:centro), productos(:arroz), :compra, 10_000, costo_unit_centavos: 1_700)
+    iniciar_sesion(usuarios(:admin))
+
+    patch inventario_bodega_path(bodegas(:centro)), params: { bodega: { activa: "0" } }
+    assert_response :unprocessable_entity
+    assert_select "#errores li", text: /la usa una caja activa \(Caja 1, Caja 2\)/
+    assert_select "#errores li", text: /tiene existencias/
+    assert bodegas(:centro).reload.activa?
+
+    # Se puede renombrar sin desactivarla
+    patch inventario_bodega_path(bodegas(:centro)), params: { bodega: { nombre: "Bodega Central" } }
+    assert_redirected_to inventario_bodegas_path
+  end
+
+  test "una bodega sin cajas activas y en cero sí se desactiva" do
+    sin_tenant { Caja.where(bodega: bodegas(:norte)).update_all(activa: false) }
+    kardex!(bodegas(:norte), productos(:arroz), :compra, 2_000, costo_unit_centavos: 1_700)
+    kardex!(bodegas(:norte), productos(:arroz), :ajuste, -2_000, nota: "Traslado manual")
+    iniciar_sesion(usuarios(:admin))
+
+    patch inventario_bodega_path(bodegas(:norte)), params: { bodega: { activa: "0" } }
+    assert_redirected_to inventario_bodegas_path
+    assert_not bodegas(:norte).reload.activa?
+
+    # Ya inactiva, se puede renombrar
+    patch inventario_bodega_path(bodegas(:norte)), params: { bodega: { nombre: "Norte vieja" } }
+    assert_redirected_to inventario_bodegas_path
+  end
+
+  test "el listado de bodegas calcula el valor de todas en una sola consulta" do
+    sin_tenant { 5.times { |i| Bodega.create!(empresa: empresas(:principal), tienda: tiendas(:centro), nombre: "Extra #{i}") } }
+    kardex!(bodegas(:centro), productos(:arroz), :compra, 4_000, costo_unit_centavos: 1_750)
+    iniciar_sesion(usuarios(:admin))
+
+    assert_equal 1, consultas_de_valor { get inventario_bodegas_path }
+    assert_response :success
+    assert_select "#bodegas", text: /L 70\.00/ # 4 × L 17.50
+    assert_select "#bodegas", text: /L 0\.00/  # bodegas sin existencias
+  end
+
+  private
+    def consultas_de_valor(&bloque)
+      sumas = 0
+      contar = ->(*, datos) { sumas += 1 if datos[:sql].include?("productos.costo_centavos") }
+      ActiveSupport::Notifications.subscribed(contar, "sql.active_record", &bloque)
+      sumas
+    end
 end
+

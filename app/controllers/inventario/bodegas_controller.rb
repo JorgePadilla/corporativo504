@@ -9,7 +9,7 @@ module Inventario
       @bodegas = bodegas_permitidas.to_a
       ids = @bodegas.map(&:id)
       @productos_con_stock = Existencia.where(bodega_id: ids).where.not(cantidad_milesimas: 0).group(:bodega_id).count
-      @valores = @bodegas.to_h { |bodega| [ bodega.id, Producto.valor_en(Bodega.where(id: bodega.id)) ] }
+      @valores = valores_por_bodega(ids) if policy(Producto).ver_costos?
     end
 
     def new
@@ -46,8 +46,16 @@ module Inventario
         atributos
       end
 
+      # { bodega_id => centavos } a costo promedio, en una sola consulta (una bodega sin existencias no sale: 0).
+      # Igual que Producto.valor_en: redondeo medio hacia arriba por bodega.
+      def valores_por_bodega(ids)
+        Existencia.where(bodega_id: ids).joins(:producto).group(:bodega_id)
+                  .sum("existencias.cantidad_milesimas * productos.costo_centavos")
+                  .transform_values { |milesimas_por_centavo| Rational(milesimas_por_centavo, Cantidad::ESCALA).round(half: :up) }
+      end
+
       def guardar(vista)
-        if @bodega.save
+        if @bodega.save(context: :inventario)
           redirect_to inventario_bodegas_path, notice: "Bodega #{@bodega.nombre} guardada."
         else
           @tiendas = tiendas

@@ -21,7 +21,7 @@
     <% t.columna("Tienda") { |b| "#{b.tienda.nombre} (#{b.tienda.establecimiento})" } %>
     <% t.columna("Productos con existencia", alinear: :derecha) { |b| @productos_con_stock.fetch(b.id, 0) } %>
     <% if policy(Producto).ver_costos? %>
-      <% t.columna("Valor a costo", alinear: :derecha) { |b| render MoneyComponent.new(centavos: @valores.fetch(b.id)) } %>
+      <% t.columna("Valor a costo", alinear: :derecha) { |b| render MoneyComponent.new(centavos: @valores.fetch(b.id, 0)) } %>
     <% end %>
     <% t.columna("Estado") do |b| %>
       <%= render BadgeComponent.new(tono: (b.activa? ? :exito : :neutro), punto: true).with_content(b.activa? ? "Activa" : "Inactiva") %>
