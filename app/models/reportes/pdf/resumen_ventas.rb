@@ -35,7 +35,7 @@ module Reportes
           return if r.numeros_anulados.empty?
 
           seccion pdf, "Números anulados"
-          pdf.text r.numeros_anulados.join(", "), size: 9
+          parrafo pdf, r.numeros_anulados.join(", "), size: 9
         end
     end
   end
