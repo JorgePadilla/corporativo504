@@ -149,7 +149,7 @@ class FiscalEmisionTest < ActiveSupport::TestCase
   test "nota de crédito: pide referencia, motivo y una factura emitida" do
     cliente = cliente_con_rtn!
     factura = emision.emitir!(tipo: :factura, lineas: [ arroz ], cliente: cliente)
-    nota = ->(**opciones) { emision.emitir!(tipo: :nota_credito, lineas: [ arroz ], cliente: cliente, **opciones) }
+    nota = ->(**opciones) { emision(@sesion, usuarios(:supervisor)).emitir!(tipo: :nota_credito, lineas: [ arroz ], cliente: cliente, **opciones) }
 
     assert_match "Indique la factura", assert_raises(Facturacion::Error) { nota.(motivo: "x") }.message
     assert_match "motivo", assert_raises(Facturacion::Error) { nota.(referencia: factura) }.message
@@ -163,7 +163,7 @@ class FiscalEmisionTest < ActiveSupport::TestCase
     factura = emision.emitir!(tipo: :factura, lineas: [ arroz ], cliente: cliente_con_rtn!)
     otro = con_tenant(@empresa) { Cliente.create!(nombre: "Otro, S.A.", rtn: "08019000000002") }
     error = assert_raises(Facturacion::Error) do
-      emision.emitir!(tipo: :nota_credito, lineas: [ arroz ], cliente: otro, referencia: factura, motivo: "x")
+      emision(@sesion, usuarios(:supervisor)).emitir!(tipo: :nota_credito, lineas: [ arroz ], cliente: otro, referencia: factura, motivo: "x")
     end
     assert_match "no es el de", error.message
   end

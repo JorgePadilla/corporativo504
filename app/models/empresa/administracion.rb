@@ -1,5 +1,19 @@
-# Frente dueño: admin (docs/CONTRATOS.md). Aquí va lo que ese frente agrega a Empresa,
-# para no editar app/models/empresa.rb (que es de la fundación).
+# Frente dueño: admin (docs/CONTRATOS.md). Lo que ese frente agrega a Empresa
+# (datos del emisor y consola plataforma), para no editar app/models/empresa.rb.
 module Empresa::Administracion
   extend ActiveSupport::Concern
+
+  # Campos del emisor (Art. 10 num. 1) que edita el admin de la empresa.
+  CAMPOS_EMISOR = %i[razon_social nombre_comercial rtn direccion telefono email].freeze
+
+  # Datos del Art. 10 num. 1 que faltan para facturar, según invoicehn (Issuer#missing_fields).
+  # El RTN se revisa con Invoicehn::Rtn: sin él, invoicehn ni siquiera arma el emisor.
+  def faltantes_emisor(tienda: nil)
+    faltan = []
+    faltan << "RTN de 14 dígitos (Art. 10 num. 1 lit. a)" unless Invoicehn::Rtn.valid?(rtn)
+    base = faltan.empty? ? self : dup.tap { |copia| copia.rtn = "0" * Invoicehn::Rtn::LENGTH }
+    faltan + base.emisor(tienda: tienda).missing_fields
+  end
+
+  def emisor_completo?(tienda: nil) = faltantes_emisor(tienda: tienda).empty?
 end

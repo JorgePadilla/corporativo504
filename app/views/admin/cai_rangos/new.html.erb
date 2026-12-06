@@ -1,0 +1,4 @@
+<% content_for :title, "Registrar rango CAI" %>
+<%= render PageHeaderComponent.new(titulo: "Registrar rango CAI", subtitulo: "Copie los datos de la resolución del SAR") %>
+<%= render "admin/pestanas" %>
+<%= render "admin/cai_rangos/form", rango: @rango, url: admin_cai_rangos_path %>

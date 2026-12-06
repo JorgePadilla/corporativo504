@@ -1,0 +1,4 @@
+<% content_for :title, "Nueva caja" %>
+<%= render PageHeaderComponent.new(titulo: "Nueva caja", subtitulo: "Un punto de emisión del SAR con su bodega") %>
+<%= render "admin/pestanas" %>
+<%= render "admin/cajas/form", caja: @caja, url: admin_cajas_path %>

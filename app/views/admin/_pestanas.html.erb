@@ -1,0 +1,17 @@
+<%# Pestañas de la administración de la empresa. %>
+<% pestanas = [
+     [ "Resumen", admin_root_path ],
+     [ "Usuarios", admin_membresias_path ],
+     [ "Tiendas", admin_tiendas_path ],
+     [ "Cajas", admin_cajas_path ],
+     [ "Rangos CAI", admin_cai_rangos_path ],
+     [ "Emisor", admin_emisor_path ]
+   ] %>
+<nav aria-label="Administración" class="animate-entra -mb-1 flex gap-1 overflow-x-auto rounded-2xl border border-borde bg-superficie/80 p-1 backdrop-blur" id="pestanas-admin">
+  <% pestanas.each do |texto, ruta| %>
+    <% activa = ruta == admin_root_path ? request.path == ruta : request.path.start_with?(ruta) %>
+    <%= link_to texto, ruta,
+          class: "whitespace-nowrap rounded-xl px-3.5 py-2 text-sm font-medium transition-colors #{activa ? "bg-primario text-white hover:text-white" : "text-tenue hover:bg-fondo hover:text-texto"}",
+          aria: { current: (activa ? "page" : nil) } %>
+  <% end %>
+</nav>

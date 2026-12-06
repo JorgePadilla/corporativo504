@@ -1,0 +1,86 @@
+<%# Cierre de caja en 80 mm (layout print, negro sobre blanco). Abierta: corte parcial con el esperado en vivo. %>
+<% caja = @sesion.caja %>
+<% cerrada = @sesion.cerrada? %>
+<% content_for :title, t("caja.impresion.titulo", caja: caja.nombre) %>
+
+<div class="centro">
+  <p class="negrita"><%= Current.empresa.nombre_visible %></p>
+  <p><%= caja.tienda.nombre %></p>
+  <div class="linea"></div>
+  <h1 class="negrita" style="font-size: 14px"><%= cerrada ? t("caja.impresion.cierre") : t("caja.impresion.corte_parcial") %></h1>
+</div>
+<div class="linea"></div>
+
+<table>
+  <tr><td><%= t("caja.columnas.caja") %></td><td class="derecha"><%= caja.nombre %> (<%= caja.identificador %>)</td></tr>
+  <tr><td><%= t("caja.columnas.cajero") %></td><td class="derecha"><%= @sesion.usuario.nombre %></td></tr>
+  <tr><td><%= t("caja.impresion.apertura") %></td><td class="derecha"><%= hora_honduras(@sesion.abierta_at) %></td></tr>
+  <tr><td><%= cerrada ? t("caja.impresion.cierre_hora") : t("caja.impresion.impreso") %></td>
+      <td class="derecha"><%= hora_honduras(cerrada ? @sesion.cerrada_at : Time.current) %></td></tr>
+</table>
+<div class="linea"></div>
+
+<table id="cuadre-impreso">
+  <tr><td><%= t("caja.cuadre.fondo") %></td><td class="derecha"><%= lempiras(@cuadre.fondo_inicial_centavos) %></td></tr>
+  <% if @ver_cuadre %>
+    <tr><td><%= t("caja.cuadre.ventas_efectivo") %></td><td class="derecha"><%= lempiras(@cuadre.efectivo) %></td></tr>
+    <tr><td><%= t("caja.cuadre.devoluciones_efectivo") %></td><td class="derecha"><%= lempiras(-@cuadre.devoluciones_efectivo) %></td></tr>
+  <% end %>
+  <tr><td><%= t("caja.cuadre.entradas") %></td><td class="derecha"><%= lempiras(@entradas) %></td></tr>
+  <tr><td><%= t("caja.cuadre.salidas") %></td><td class="derecha"><%= lempiras(-@salidas) %></td></tr>
+  <% if @ver_cuadre %>
+    <tr class="negrita"><td><%= t("caja.cuadre.esperado") %></td>
+        <td class="derecha"><%= lempiras(cerrada ? @sesion.efectivo_esperado_centavos : @cuadre.efectivo_esperado_calculado_centavos) %></td></tr>
+  <% end %>
+  <% if cerrada %>
+    <tr class="negrita"><td><%= t("caja.cuadre.contado") %></td><td class="derecha"><%= lempiras(@sesion.efectivo_contado_centavos) %></td></tr>
+    <tr class="negrita"><td><%= @sesion.resultado_cierre %></td><td class="derecha"><%= lempiras(@sesion.diferencia_centavos) %></td></tr>
+  <% end %>
+</table>
+
+<% if @ver_cuadre %>
+  <div class="linea"></div>
+  <table>
+    <tr><td><%= t("caja.cierre.ventas_turno") %></td><td class="derecha"><%= lempiras(@ventas[:total]) %></td></tr>
+    <tr><td><%= t("caja.cuadre.tarjeta") %></td><td class="derecha"><%= lempiras(@cuadre.tarjeta) %></td></tr>
+    <tr><td><%= t("caja.cuadre.transferencia") %></td><td class="derecha"><%= lempiras(@cuadre.transferencia) %></td></tr>
+    <tr><td><%= t("caja.cuadre.credito") %></td><td class="derecha"><%= lempiras(@cuadre.credito) %></td></tr>
+    <tr><td><%= t("caja.cuadre.facturas") %></td><td class="derecha"><%= @ventas[:cantidad] %></td></tr>
+    <% if @cuadre.primera_factura %>
+      <tr><td><%= t("caja.impresion.desde") %></td><td class="derecha"><%= @cuadre.primera_factura %></td></tr>
+      <tr><td><%= t("caja.impresion.hasta") %></td><td class="derecha"><%= @cuadre.ultima_factura %></td></tr>
+    <% end %>
+    <tr><td><%= t("caja.cuadre.anuladas") %></td><td class="derecha"><%= @cuadre.anuladas %></td></tr>
+    <tr><td><%= t("caja.cuadre.isv") %></td><td class="derecha"><%= lempiras(@ventas[:isv15]) %> / <%= lempiras(@ventas[:isv18]) %></td></tr>
+  </table>
+<% end %>
+
+<% movimientos = @sesion.movimientos_caja.order(:created_at, :id) %>
+<% if movimientos.any? %>
+  <div class="linea"></div>
+  <p class="negrita"><%= t("caja.movimientos.titulo") %></p>
+  <table>
+    <% movimientos.each do |m| %>
+      <tr><td><%= m.motivo %></td><td class="derecha"><%= lempiras(m.monto_con_signo_centavos) %></td></tr>
+    <% end %>
+  </table>
+<% end %>
+
+<% if @sesion.notas.present? %>
+  <div class="linea"></div>
+  <p><%= t("caja.cuadre.notas") %>: <%= @sesion.notas %></p>
+<% end %>
+<% if @sesion.aprobada? %>
+  <p><%= t("caja.turno.aprobada_por", nombre: @sesion.supervisor.nombre) %></p>
+<% elsif @sesion.aprobacion_pendiente? %>
+  <p><%= t("caja.turno.pendiente_aprobacion") %></p>
+<% end %>
+
+<div class="linea"></div>
+<table class="centro">
+  <tr><td><br><br>______________<br><%= t("caja.columnas.cajero") %></td><td><br><br>______________<br><%= t("caja.impresion.supervisor") %></td></tr>
+</table>
+
+<div class="no-imprimir centro">
+  <button type="button" onclick="window.print()"><%= t("caja.acciones.imprimir") %></button>
+</div>

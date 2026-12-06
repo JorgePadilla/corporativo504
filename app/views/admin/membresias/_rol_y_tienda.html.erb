@@ -1,0 +1,14 @@
+<%# Rol y tienda de una membresía. f: form builder; tiendas: las que el admin puede asignar. %>
+<div class="grid gap-4 sm:grid-cols-2">
+  <div>
+    <%= f.label :rol, "Rol", class: "etiqueta" %>
+    <%= f.select :rol, opciones_roles, {}, class: "campo" %>
+    <p class="mt-1 text-xs text-tenue">Admin: todo. Supervisor: vende, abre y cierra cajas de su tienda, anula y ve reportes.
+      Cajero: vende en su caja. Bodeguero: productos, compras, ajustes y traslados.</p>
+  </div>
+  <div>
+    <%= f.label :tienda_id, "Tienda", class: "etiqueta" %>
+    <%= f.select :tienda_id, tiendas.map { |t| [ "#{t.nombre} (#{t.establecimiento})", t.id ] },
+          { include_blank: (Current.tienda ? false : "Todas las tiendas") }, class: "campo" %>
+  </div>
+</div>

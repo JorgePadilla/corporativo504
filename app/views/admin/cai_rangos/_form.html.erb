@@ -1,0 +1,47 @@
+<%# Formulario de rango CAI. url: destino. %>
+<% if @cajas.empty? %>
+  <%= render EstadoVacioComponent.new(titulo: "Primero cree una caja", descripcion: "El SAR autoriza cada rango para un punto de emisión (caja).") do |c| %>
+    <% c.with_accion { link_to "Nueva caja", new_admin_caja_path, class: "boton-primario" } %>
+  <% end %>
+<% else %>
+  <%= form_with model: rango, scope: :cai_rango, url: url, method: (rango.persisted? ? :patch : :post),
+        class: "tarjeta animate-entra flex max-w-3xl flex-col gap-4 p-6", id: "form-cai" do |f| %>
+    <%= render "admin/errores", modelo: rango %>
+
+    <div class="grid gap-4 sm:grid-cols-2">
+      <div>
+        <%= f.label :caja_id, "Caja", class: "etiqueta" %>
+        <%= f.select :caja_id, @cajas.map { |c| [ "#{c.nombre} · #{c.tienda.nombre} (#{c.tienda.establecimiento}-#{c.punto_emision})", c.id ] }, {}, class: "campo" %>
+      </div>
+      <div>
+        <%= f.label :tipo_documento, "Tipo de documento", class: "etiqueta" %>
+        <%= f.select :tipo_documento, CaiRango::TIPOS_ADMINISTRADOS.map { |tipo| [ nombre_tipo_documento(tipo), tipo ] }, {}, class: "campo" %>
+      </div>
+    </div>
+    <div>
+      <%= f.label :cai, "CAI", class: "etiqueta" %>
+      <%= f.text_field :cai, class: "campo cifra", required: true, autocomplete: "off", spellcheck: false,
+            placeholder: "Tal como aparece en la resolución del SAR" %>
+    </div>
+    <div class="grid gap-4 sm:grid-cols-3">
+      <div>
+        <%= f.label :rango_inicial, "Del número", class: "etiqueta" %>
+        <%= f.number_field :rango_inicial, class: "campo cifra", required: true, min: 1, step: 1 %>
+      </div>
+      <div>
+        <%= f.label :rango_final, "Al número", class: "etiqueta" %>
+        <%= f.number_field :rango_final, class: "campo cifra", required: true, min: 1, step: 1 %>
+      </div>
+      <div>
+        <%= f.label :fecha_limite, "Fecha límite de emisión", class: "etiqueta" %>
+        <%= f.date_field :fecha_limite, class: "campo", required: true %>
+      </div>
+    </div>
+    <p class="text-xs text-tenue">Solo el correlativo (p. ej. 1 al 5000). El establecimiento, el punto de emisión y el tipo salen de la caja.</p>
+
+    <div class="flex gap-2">
+      <%= f.submit "Guardar rango", class: "boton-primario cursor-pointer" %>
+      <%= link_to "Cancelar", admin_cai_rangos_path, class: "boton-secundario" %>
+    </div>
+  <% end %>
+<% end %>
