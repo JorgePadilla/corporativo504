@@ -1,0 +1,21 @@
+<%# Una fila de la receta (inventario--lineas). indice: número o "NUEVA" (plantilla). fila: Inventario::Receta::Fila o nil. %>
+<% insumo = fila&.insumo %>
+<div class="grid items-start gap-3 rounded-xl border border-borde p-3 sm:grid-cols-[1fr_10rem_auto]" data-inventario--lineas-target="fila" data-fila-receta>
+  <div>
+    <%= text_field_tag "receta[lineas][#{indice}][insumo]", fila&.insumo_texto, id: nil, list: "insumos", class: "campo",
+                       autocomplete: "off", placeholder: "Código o nombre del insumo", aria: { label: "Insumo" } %>
+    <% if insumo %>
+      <p class="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-tenue">
+        <%= insumo.nombre %> · <%= insumo.unidad %>
+        <% unless insumo.activo? %>
+          <%= render BadgeComponent.new(tono: :aviso).with_content("Inactivo: cámbielo por otro") %>
+        <% end %>
+      </p>
+    <% end %>
+  </div>
+  <div>
+    <%= text_field_tag "receta[lineas][#{indice}][cantidad]", fila&.cantidad_texto, id: nil, class: "campo cifra",
+                       inputmode: "decimal", placeholder: "1", aria: { label: "Cantidad por servicio" } %>
+  </div>
+  <button type="button" class="boton-secundario" data-action="inventario--lineas#quitar">Quitar</button>
+</div>

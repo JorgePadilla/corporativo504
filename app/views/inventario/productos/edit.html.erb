@@ -1,7 +1,10 @@
 <% content_for :title, "Editar producto" %>
 <%= render PageHeaderComponent.new(titulo: "Editar producto", subtitulo: "#{@producto.codigo_was} · #{@producto.nombre_was}") do |c| %>
   <% c.with_acciones do %>
-    <% if policy(MovimientoInventario).index? %>
+    <% if @producto.servicio_was && policy(RecetaItem).update? %>
+      <%= link_to "Receta de insumos", edit_inventario_servicio_receta_path(@producto), class: "boton-secundario" %>
+    <% end %>
+    <% if policy(MovimientoInventario).index? && !@producto.servicio_was %>
       <%= link_to "Ver kardex", inventario_producto_kardex_path(@producto), class: "boton-secundario" %>
     <% end %>
   <% end %>

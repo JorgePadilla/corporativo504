@@ -29,7 +29,8 @@ module Inventario
       super(**atributos)
     end
 
-    def producto = @producto ||= producto_id && Producto.activos.find_by(id: producto_id)
+    # Un servicio no lleva inventario: no se encuentra ("no existe o está inactivo"), igual que en el selector.
+    def producto = @producto ||= producto_id && Producto.activos.con_stock.find_by(id: producto_id)
 
     # Cantidad en milésimas (positiva); nil si no se pudo leer.
     def cantidad_milesimas

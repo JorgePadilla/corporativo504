@@ -52,6 +52,7 @@
         <% t.columna("Código") { |p| tag.span(p.codigo, class: "cifra text-tenue") } %>
         <% t.columna("Producto") do |p| %>
           <span class="font-medium text-texto"><%= p.nombre %></span>
+          <% if p.servicio? %><%= render BadgeComponent.new(tono: :acento).with_content("Servicio") %><% end %>
           <% unless p.activo? %><%= render BadgeComponent.new(tono: :neutro).with_content("Inactivo") %><% end %>
         <% end %>
         <% t.columna("Categoría") { |p| p.categoria || "—" } %>
@@ -62,13 +63,18 @@
         <% end %>
         <% t.columna("Precio", alinear: :derecha) { |p| render MoneyComponent.new(centavos: p.precio_centavos, clase: "font-semibold") } %>
         <% if politica.ver_existencias? %>
-          <% t.columna("Existencia", alinear: :derecha) { |p| tag.span(cantidad(@existencias.fetch(p.id, 0), unidad: p.unidad), class: "font-semibold") } %>
-          <% t.columna("Estado") { |p| inventario_estado_existencia(@existencias.fetch(p.id, 0), p.stock_minimo_milesimas) } %>
+          <%# Un servicio no lleva existencias: "—". %>
+          <% t.columna("Existencia", alinear: :derecha) { |p| p.servicio? ? tag.span("—", class: "text-tenue") : tag.span(cantidad(@existencias.fetch(p.id, 0), unidad: p.unidad), class: "font-semibold") } %>
+          <% t.columna("Estado") { |p| p.servicio? ? tag.span("—", class: "text-tenue") : inventario_estado_existencia(@existencias.fetch(p.id, 0), p.stock_minimo_milesimas) } %>
         <% end %>
         <% if politica.update? || policy(MovimientoInventario).index? %>
+          <% puede_receta = policy(RecetaItem).update? %>
           <% t.columna(tag.span("Acciones", class: "sr-only")) do |p| %>
             <span class="flex justify-end gap-3 whitespace-nowrap">
-              <% if policy(MovimientoInventario).index? %>
+              <% if p.servicio? && puede_receta %>
+                <%= link_to "Receta", edit_inventario_servicio_receta_path(p), aria: { label: "Receta de #{p.nombre}" } %>
+              <% end %>
+              <% if policy(MovimientoInventario).index? && !p.servicio? %>
                 <%= link_to "Kardex", inventario_producto_kardex_path(p), aria: { label: "Kardex de #{p.nombre}" } %>
               <% end %>
               <% if politica.update? %>

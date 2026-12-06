@@ -8,6 +8,9 @@
 #   fecha; el número sigue consumido. Nada se borra.
 # - Devuelve el stock en la misma transacción: kardex `anulacion` por cada línea con producto, en la bodega
 #   de la caja de la factura. Factura: (+), la mercadería vuelve. Nota de crédito: (−), la devolución se revierte.
+#   Un servicio no lleva stock: su línea no mueve el kardex. Lo que sí vuelve son los insumos que gastó su receta al
+#   venderse: cada `consumo` con el número de la factura (y sin orden de consumo) se revierte con `anulacion` (+) por
+#   la misma cantidad, en su bodega y a su costo. Se revierte lo que se registró, no la receta de hoy (pudo cambiar).
 # - No pide sesión abierta: una factura de un turno ya cerrado también se anula (el cuadre guardado de ese
 #   turno no cambia; el calculado sí, ver docs/CONTRATOS.md).
 # - Una factura con notas de crédito emitidas no se anula: primero se anulan sus notas (si no, el stock que la
@@ -77,11 +80,27 @@ class Facturacion::Anulacion
     def devolver_stock!(motivo)
       signo = factura.nota_credito? ? -1 : 1
       bodega = factura.sesion_caja.caja.bodega
-      factura.items.includes(:producto).where.not(producto_id: nil).order(:id).each do |item|
+      items = factura.items.includes(:producto).where.not(producto_id: nil).order(:id).to_a
+      items.each do |item|
+        next if item.producto.servicio? # sin stock (Producto::Servicio no deja cambiar un servicio ya facturado)
+
         Inventario::Kardex.registrar!(
           bodega: bodega, producto: item.producto, tipo: :anulacion,
           cantidad_milesimas: signo * item.cantidad_milesimas, costo_unit_centavos: item.costo_unit_centavos,
           referencia: factura.numero, usuario: usuario, nota: "Anulación: #{motivo}"
+        )
+      end
+      devolver_insumos!(motivo) if factura.factura? && items.any? { |item| item.producto.servicio? }
+    end
+
+    # Los insumos que gastaron las recetas de los servicios de la factura vuelven a su bodega (+).
+    def devolver_insumos!(motivo)
+      MovimientoInventario.tipo_consumo.where(referencia: factura.numero, orden_consumo_id: nil)
+                          .includes(:bodega, :producto).order(:id).each do |consumo|
+        Inventario::Kardex.registrar!(
+          bodega: consumo.bodega, producto: consumo.producto, tipo: :anulacion,
+          cantidad_milesimas: -consumo.cantidad_milesimas, costo_unit_centavos: consumo.costo_unit_centavos,
+          referencia: factura.numero, usuario: usuario, nota: "Anulación (receta): #{motivo}"
         )
       end
     end

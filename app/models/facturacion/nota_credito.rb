@@ -206,9 +206,13 @@ class Facturacion::NotaCredito
         raise Facturacion::Error, "El cliente con RTN #{factura.cliente_rtn} no está registrado: regístrelo antes de la nota de crédito."
     end
 
+    # Un servicio no devuelve stock (no lleva) y los insumos de su receta ya se gastaron: no vuelven. La nota se emite
+    # igual (montos e ISV no cambian).
     def devolver_stock!(nota, devueltas)
       bodega = sesion_caja.caja.bodega
       devueltas.each do |linea, cantidad|
+        next if linea.producto.servicio?
+
         Inventario::Kardex.registrar!(
           bodega: bodega, producto: linea.producto, tipo: :devolucion, cantidad_milesimas: cantidad,
           costo_unit_centavos: linea.costo_unit_centavos, referencia: nota.numero, usuario: usuario,
