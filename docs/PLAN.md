@@ -121,6 +121,10 @@ En local la app corre igual que en producción: SQLite, Solid Queue dentro de Pu
 - No se emite factura si no hay un rango CAI vigente que cubra el siguiente número (vencido o agotado). La pantalla avisa con anticipación.
 - Ventas a consumidor final de más de L 10,000 piden nombre y documento de identidad.
 - Las facturas del periodo se exportan en archivo de texto para el SAR (Art. 53 num. 5 del Reglamento).
+- **Aviso de documentos no usados (Art. 42):** pantalla y exportación con los rangos CAI vencidos o dados de baja
+  con números sin usar, para notificar al SAR en los primeros 10 días hábiles del mes siguiente.
+- **Resumen de ventas (Art. 38, papel térmico):** reporte exportable por periodo (facturas emitidas, anuladas,
+  notas de crédito, totales por tarifa) para entregar al SAR cuando lo pida.
 - Anular una factura no borra nada. Cambia `estado` a `anulada` (con motivo y fecha), conserva el número y devuelve el stock con un movimiento de kardex.
 - La anulación es para facturas con errores. Las devoluciones van con **Nota de Crédito (06)**: lleva su propio CAI y su propia serie,
   referencia la factura original (CAI, número y fecha), pide motivo y el RTN del comprador, y devuelve el stock con un movimiento de kardex `devolucion`.
@@ -165,6 +169,8 @@ La Fase 1 se aprueba cuando se cumplen dos condiciones: todas las pruebas automa
 | ISV | Carrito con precios redondos (L 10.00, L 11.00, L 21.50) | El total de la factura es igual a la suma de los precios de góndola |
 | Rendimiento | Cobro en caja con 5,000 productos cargados | Responde en menos de 300 ms |
 | Respaldo | Restaurar la base desde el respaldo | La base restaurada abre y los totales coinciden |
+| SAR Art. 42 | Un rango CAI vencido con números sin usar | Aparece en el aviso con el rango sin usar exacto |
+| SAR Art. 38 | Resumen de ventas de un mes | Coincide con la suma de facturas, anuladas y notas de crédito del periodo |
 
 - [ ] Todas las pruebas de Minitest y los system tests pasan (`bin/rails test:all`)
 - [ ] Día simulado con la tienda piloto: más de 100 ventas, 2 cierres de caja y 1 traslado
@@ -196,7 +202,7 @@ Los datos se guardan en tres lugares independientes de DigitalOcean. Así, ni un
 | Copia | Dónde | Frecuencia | De qué protege |
 |---|---|---|---|
 | Litestream | Cloudflare R2 (bucket `corporativo504-backups`) | Continua (segundos), con 30 días de historial | Pérdida del servidor o de la cuenta de DO |
-| Job nocturno (`RespaldoNocturnoJob`: `VACUUM INTO` + gzip) | Backblaze B2 | Diario, 2 a. m. hora de Honduras | Falla de Litestream o de R2 |
+| Job nocturno (`RespaldoNocturnoJob`: `VACUUM INTO` + gzip de la base principal **y** la de la cola) | Backblaze B2 | Diario, 2 a. m. hora de Honduras | Falla de Litestream o de R2 |
 | Copia propia | Disco o servidor en casa, con `rclone` | Semanal | Cierre de cualquier proveedor |
 
 - Se respaldan `storage/production.sqlite3` y `storage/production_queue.sqlite3`. La caché y el cable no se respaldan.
@@ -208,7 +214,7 @@ Los datos se guardan en tres lugares independientes de DigitalOcean. Así, ni un
 
 Los deploys normales no cortan el servicio. kamal-proxy levanta el contenedor nuevo, espera a que responda y solo entonces le pasa el tráfico.
 
-Solo dos operaciones interrumpen el servicio: el cambio de servidor y las restauraciones. Ambas van en la ventana de mantenimiento del domingo.
+Interrumpen el servicio: el cambio de servidor, las restauraciones, el resize del droplet y un reinicio por parche. Todas van en la ventana de mantenimiento del domingo.
 
 - **Deploys:** en cualquier momento, siempre con `bin/rails test:all` en verde antes de `kamal deploy`.
 - **Migraciones:** solo hacia adelante y compatibles con la versión anterior. `bin/docker-entrypoint` corre `db:prepare` al arrancar.
@@ -220,7 +226,7 @@ Solo dos operaciones interrumpen el servicio: el cambio de servidor y las restau
   - rango CAI a 30 días de vencer o con menos de 500 facturas disponibles
   - productos bajo el mínimo
 
-**Cuándo escalar:** se usa Resize → "CPU and RAM only", de noche, y después se ajusta `WEB_CONCURRENCY` a la cantidad de CPU.
+**Cuándo escalar:** se usa Resize → "CPU and RAM only" en la ventana del domingo (corta el servicio unos minutos), y después se ajusta `WEB_CONCURRENCY` a la cantidad de CPU.
 
 | Señal | Umbral | Acción |
 |---|---|---|
@@ -240,7 +246,8 @@ Hay que crear `RUNBOOK.md` en la raíz del repositorio con estos procedimientos,
 - No hay mantenimiento en los 2 últimos ni en los 2 primeros días del mes, ni del 15 de diciembre al 5 de enero.
 
 **Preparación del servidor (`bin/provision`)**
-- `unattended-upgrades`, con reinicio automático a las 3:00 a. m. cuando un parche lo pida.
+- `unattended-upgrades` instala parches de seguridad solo, pero **sin reinicio automático** (`Automatic-Reboot "false"`).
+  Si un parche pide reinicio, se hace en la ventana del domingo (6:00–9:00 a. m.), fuera de las fechas de blackout.
 - `fail2ban`.
 - SSH solo con llave (`PasswordAuthentication no`).
 - `sqlite3` instalado.

@@ -3,7 +3,7 @@
 ## Producto y negocio
 - **Mercado:** negocios pequeños de Honduras. El esquema es mínimo a propósito.
 - **Precios:** en **USD** porque el lempira se devalúa, y **modulares por tienda**. Hay tres planes (Básico, Pro y Total) y los módulos se activan con `tiendas.modulos`.
-- **Nombre comercial:** pendiente. Los candidatos son "Corporativo 504" e "Imperio POS". En el código va como `APP_NAME`.
+- **Nombre comercial: "Corporativo 504"** (decidido el 5 de diciembre de 2026). Coincide con el dominio. En el código se sigue leyendo de `APP_NAME` (valor por omisión "Corporativo 504").
 - **Dominio:** `corporativo504.com`, comprado en Namecheap el 5 de diciembre de 2026.
   - La app vive en `app.corporativo504.com` y la raíz queda para la página de ventas.
   - El DNS se maneja en Cloudflare.
@@ -18,7 +18,7 @@
 - Se usa la gem **`invoicehn`** de Jorge para todo lo fiscal. Lo que la app necesite se le agrega a la gem (Fase 0 del plan).
   Repositorio local: `~/Documents/AI/invoicehn-gem` (GitHub `JorgePadilla/invoicehn`).
 - Lo que se imprime en 80 mm es una **Factura (01)**, no un Ticket (09).
-- Precios con ISV incluido; la gem tendrá un modo para calcular base e ISV por tarifa a partir de esos precios.
+- Precios con ISV incluido: `invoicehn` 0.3.0 (publicada) calcula base e ISV por tarifa a partir de esos precios (`prices_include_isv: true`).
   Las notas de crédito y débito heredan el modo de la factura original (se rechazan si se indica otro).
   Se acepta que en ~13 % de los casos el ISV impreso difiera en un centavo de "tasa × base impresa": el total siempre cuadra con la góndola.
 - **Devoluciones con Nota de Crédito (06) entran al MVP.** La anulación queda solo para facturas con errores.
@@ -69,7 +69,8 @@
 ## Fase 1: decisiones del 5 de diciembre de 2026
 - **Versiones:** Ruby 4.0.10 (última 4.x estable) y Rails 8.1.4.x. Si alguna gem del stack no funciona con Ruby 4, se usa Ruby 3.4.x.
 - **Nombre técnico:** `corporativo504` (módulo `Corporativo504`, servicio y volumen de Kamal `corporativo504`). El nombre visible sale de `APP_NAME`.
-- **Repositorio:** privado `JorgePadilla/corporativo504`; CI corre `bin/qa --final` en cada PR (sin las pruebas de rendimiento: `QA_SIN_RENDIMIENTO=1`).
+- **Repositorio:** **público** https://github.com/JorgePadilla/corporativo504 (cambiado de privado el 5 de diciembre). `main` está protegida:
+  solo entra por PR con el check `qa` en verde. CI corre `bin/qa --final` en cada PR (sin las pruebas de rendimiento: `QA_SIN_RENDIMIENTO=1`).
 - **Efectivo y vuelto:** `pagos.monto_centavos` = lo aplicado a la factura; `efectivo_recibido_centavos` y `vuelto_centavos` aparte.
 - **Permisos por rol (Pundit):**
   | Rol | Puede |
@@ -85,17 +86,17 @@
 - **Crédito:** solo como forma de pago, sin cuentas por cobrar.
 - **Compras:** entrada de inventario con costo que actualiza el costo promedio; proveedor como texto, sin tabla de proveedores.
 - **Devolución a consumidor final sin RTN:** bloqueada con aviso (hasta hablar con el contador del piloto). La anulación sigue disponible para errores.
-- **Impresión:** `window.print()` en la Fase 1. CloudPRNT (Star, para tabletas) después.
+- **Impresión:** `window.print()` desde PC (Windows o Mac). Con la Rongta RP326 **no se imprime desde tabletas**; CloudPRNT solo aplicaría si algún cliente usa una Star.
 - **Stock negativo al vender:** se permite, con aviso.
 - **Pantallas que se agregan:** login, selección de empresa, usuarios y membresías, CAI / SAR, consola plataforma.
+- **Hardware estándar:** impresora **Rongta RP326** (~$100, USB/serial/Ethernet, corte automático, gaveta) y papel **Koehler** (KralImports, $1.60/rollo)
+  si el vendedor entrega la carta del grado; mientras tanto Blue4est. El cliente necesita una PC para imprimir. Detalle en `docs/HARDWARE.md`.
+- **Funciones SAR que entran a la Fase 1:** aviso de documentos no usados (Art. 42) y resumen de ventas por papel térmico (Art. 38).
+- **Fase 2 corregida:** el DNS apunta a la Reserved IP; `deploy.yml` declara las llaves de B2; el respaldo nocturno incluye la base de la cola;
+  no hay reinicio automático (los reinicios y el resize van en la ventana del domingo).
 
 ## Pendientes (sin decidir)
-- **Impresora estándar:** Star TSP143IV recomendada (ver `docs/HARDWARE.md`).
-- **Papel de reventa:** pedir a KralImports la carta con el grado Koehler; si no, Blue4est.
-- **Funciones SAR fuera de la Fase 1:** aviso de documentos no usados (Art. 42) y resúmenes de ventas por papel térmico (Art. 38).
-- **Devolución a consumidor final:** consultar al contador del piloto.
+- **Papel de reventa:** pedir a KralImports la carta con el grado Koehler; si no la dan, buscar un distribuidor que certifique.
+- **Devolución a consumidor final sin RTN:** consultar al contador del piloto.
 - **CAI y factura de ejemplo** de la tienda piloto para validar campos.
-- **Contradicciones a corregir en Fase 2:** el comentario de `deploy.yml` apunta el DNS a la IP del droplet (debe ser la Reserved IP);
-  el job nocturno usa `RESPALDO2_*` que `deploy.yml` no declara y solo respalda la base principal;
-  el reinicio automático de las 3 a. m. y el resize nocturno cortan el servicio fuera de la ventana del domingo.
 - **Licencia de las ilustraciones de Flowbite:** confirmar el archivo LICENSE.

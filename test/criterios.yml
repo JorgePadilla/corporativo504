@@ -96,3 +96,13 @@
   dueño: fundacion
   estado: cumplido
   etiqueta: respaldo
+
+- criterio: "SAR Art. 42: Un rango CAI vencido con números sin usar → Aparece en el aviso con el rango sin usar exacto"
+  prueba: test/integration/reportes/sar_documentos_no_usados_test.rb
+  dueño: reportes
+  estado: pendiente
+
+- criterio: "SAR Art. 38: Resumen de ventas de un mes → Coincide con la suma de facturas, anuladas y notas de crédito del periodo"
+  prueba: test/integration/reportes/sar_resumen_ventas_test.rb
+  dueño: reportes
+  estado: pendiente
