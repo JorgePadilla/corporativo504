@@ -97,7 +97,7 @@ module DemoClinica
         const texto = document.getElementById("demo-texto");
         if (texto.textContent !== estado.texto) {
           texto.textContent = estado.texto;
-          if (!nueva && estado.texto) barra.animate([{ opacity: 0.2 }, { opacity: 1 }], { duration: 280, easing: "ease-out" });
+          if (!nueva && estado.texto) barra.animate([{ opacity: 0.55 }, { opacity: 1 }], { duration: 240, easing: "ease-out" });
         }
         document.getElementById("demo-capitulo-texto").textContent = estado.capitulo;
         document.getElementById("demo-capitulo").style.display = estado.capitulo ? "flex" : "none";
@@ -307,7 +307,6 @@ module DemoClinica
         paso("panel") do
           resaltar(@s.find("#kpis-panel"), "Al entrar ves el pulso de tu clínica: ventas de hoy, facturas, ticket promedio y faltantes de caja.")
           resaltar(@s.find("#grafica-semana"), "La gráfica de los últimos 7 días te dice cómo va la semana, sin pedirle reportes a nadie.")
-          resaltar(@s.find("#cajas-panel"), "Y ves qué cajas están abiertas y quién está cobrando ahora mismo.")
           resaltar(@s.find("#avisos-cai"), "Te avisa a tiempo cuando tu CAI está por vencer o se te acaban los números autorizados.")
           resaltar(@s.find("#empresa-activa"), "Con un solo usuario manejas varias empresas o clínicas, cada una con sus datos separados.")
           quitar_resaltado
@@ -323,7 +322,6 @@ module DemoClinica
           resaltar(fila("#productos", "Limpieza dental (profilaxis)").find("span", text: "Servicio", exact_text: true),
                    "Los servicios llevan su etiqueta: se facturan sin existencias, pero gastan insumos.")
           resaltar(fila("#productos", "Guantes de nitrilo"), "Los insumos, con su costo promedio y su existencia al día.")
-          resaltar(fila("#productos", "Enjuague bucal 500 ml"), "Y lo que vendes en recepción, con su precio con ISV incluido.")
         end
         paso("producto y guía del ISV") do
           clic(fila("#productos", "Enjuague bucal 500 ml").find_link("Editar Enjuague bucal 500 ml"))
@@ -382,7 +380,6 @@ module DemoClinica
           clic(@s.find_button("Registrar compra"))
           @s.assert_selector("#notice", text: "Compra registrada")
           resaltar(@s.find("#notice"), "Listo: la mercadería entra a la bodega y el kardex queda al día.")
-          resaltar(@s.find("#imagen-factura"), "La foto queda guardada con la compra, para cuando la pida tu contador.", 3.2)
           quitar_resaltado
         end
         paso("existencias actualizadas") do
@@ -720,7 +717,7 @@ module DemoClinica
 
       def decir(texto, segundos = nil)
         @estado[:texto] = texto
-        esperar(segundos || (texto.split.size * 0.3).clamp(3.2, 4.6))
+        esperar((segundos || texto.split.size * 0.28).clamp(3.0, 4.2)) # 3 a 4 s de lectura por subtítulo
       end
 
       def resaltar(elemento, texto = nil, segundos = nil)
@@ -748,11 +745,11 @@ module DemoClinica
         @estado[:x] = x
         @estado[:y] = y
         js("window.__demo.mover(arguments[0], arguments[1])", x, y)
-        esperar(0.7)
+        esperar(0.65)
       end
 
       # Cursor al elemento, anillo y el clic de verdad.
-      def clic(elemento, despues: 0.7)
+      def clic(elemento, despues: 0.5)
         quitar_resaltado
         mostrar(elemento)
         mover(elemento)
@@ -874,6 +871,7 @@ module DemoClinica
 
       # ---------------------------------------------------------------- tarjetas y teléfono
       def tarjeta(**datos)
+        asegurar_capa # la tarjeta cuelga de la capa: en la primera página todavía no existe
         js("window.__demo.tarjeta(arguments[0])", datos)
       end
 
@@ -1028,7 +1026,7 @@ module DemoClinica
           end
           archivo.puts "file '#{@cuadros.last[0]}'"
         end
-        ffmpeg("-f", "concat", "-safe", "0", "-i", lista, "-vf", "fps=30,format=yuv420p", "-c:v", "libx264", "-preset", "medium",
+        ffmpeg("-f", "concat", "-safe", "0", "-i", lista, "-vf", "fps=30,scale=in_range=full:out_range=tv,format=yuv420p", "-c:v", "libx264", "-preset", "medium",
                "-crf", "20", "-pix_fmt", "yuv420p", "-movflags", "+faststart", SALIDA)
       end
 
