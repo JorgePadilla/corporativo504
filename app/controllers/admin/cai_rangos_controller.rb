@@ -1,6 +1,7 @@
 # Rangos CAI de la empresa activa: alta (CAI, tipo 01/06, rango y fecha límite), disponibles y por vencer.
 # El CAI y el rango se validan con invoicehn (CaiRango::Administracion).
 class Admin::CaiRangosController < ApplicationController
+  helper Admin::AyudantesDeVista
   CAMPOS = %i[caja_id cai tipo_documento rango_inicial rango_final fecha_limite].freeze
 
   before_action :cargar_rango, only: %i[edit update estado]
@@ -11,6 +12,7 @@ class Admin::CaiRangosController < ApplicationController
     @rangos = policy_scope(CaiRango).includes(caja: :tienda)
                                     .order("tiendas.establecimiento", "cajas.punto_emision", :tipo_documento, :rango_inicial)
                                     .references(:caja, :tienda).to_a
+    CaiRango.marcar_con_documentos(@rangos) # la vista pregunta policy(rango).update? por fila
     ultimos = SerieDocumento.where(caja_id: @rangos.map(&:caja_id)).pluck(:caja_id, :tipo_documento, :ultimo_numero)
                             .to_h { |caja_id, tipo, ultimo| [ [ caja_id, tipo ], ultimo ] }
     @ultimos = @rangos.index_with { |rango| ultimos.fetch([ rango.caja_id, rango.tipo_documento ], 0) }
@@ -43,9 +45,17 @@ class Admin::CaiRangosController < ApplicationController
   end
 
   # Dar de baja o reactivar el rango (una baja con números sin usar va al aviso del Art. 42).
+  # El formulario manda el estado deseado (activo=1 reactiva; sin él o con 0, da de baja): repetir la petición
+  # (página vieja, otra pestaña, reintento) no deshace la anterior.
   def estado
-    @rango.update!(activo: !@rango.activo)
-    redirect_to admin_cai_rangos_path, notice: @rango.activo ? "Rango CAI reactivado." : "Rango CAI dado de baja."
+    activo = params[:activo] == "1"
+    if @rango.activo == activo
+      aviso = activo ? "El rango CAI ya estaba activo." : "El rango CAI ya estaba dado de baja."
+    else
+      @rango.update!(activo: activo)
+      aviso = activo ? "Rango CAI reactivado." : "Rango CAI dado de baja."
+    end
+    redirect_to admin_cai_rangos_path, notice: aviso
   end
 
   private

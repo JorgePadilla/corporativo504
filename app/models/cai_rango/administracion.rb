@@ -15,7 +15,8 @@ module CaiRango::Administracion
     normalizes :cai, with: ->(cai) { cai.to_s.strip }
 
     validates :tipo_documento, inclusion: { in: TIPOS_ADMINISTRADOS }, on: :administracion
-    validate :fecha_limite_no_vencida, on: :administracion, if: :new_record?
+    # Al registrar y al cambiar la fecha; corregir otro dato de un rango ya vencido no exige tocarla.
+    validate :fecha_limite_no_vencida, on: :administracion, if: -> { new_record? || will_save_change_to_fecha_limite? }
     validate :caja_de_la_empresa, on: :administracion
     validate :autorizacion_valida, on: :administracion
     validate :sin_traslape, on: :administracion
@@ -31,6 +32,23 @@ module CaiRango::Administracion
       true
     end
     guardado == true
+  end
+
+  # ¿Ya se emitió algún documento con este rango? (entonces sus datos ya no se corrigen). Una lista puede fijarlo
+  # de antemano para todos sus rangos con CaiRango.marcar_con_documentos(rangos): una consulta, no una por fila.
+  def con_documentos?
+    @con_documentos = facturas.exists? if @con_documentos.nil?
+    @con_documentos
+  end
+
+  attr_writer :con_documentos
+
+  class_methods do
+    # Fija con_documentos? en cada rango de la lista con una sola consulta a facturas.
+    def marcar_con_documentos(rangos)
+      usados = Factura.where(cai_rango_id: rangos.map(&:id)).distinct.pluck(:cai_rango_id).to_set
+      rangos.each { |rango| rango.con_documentos = usados.include?(rango.id) }
+    end
   end
 
   # Último número emitido en la serie de su caja y tipo (0 si la serie aún no existe).

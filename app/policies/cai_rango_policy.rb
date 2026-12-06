@@ -4,7 +4,7 @@ class CaiRangoPolicy < ApplicationPolicy
   def create? = permite?(:gestionar_cai)
 
   # Corregir los datos solo mientras no se ha emitido ningún documento con el rango.
-  def update? = estado? && record.facturas.none?
+  def update? = estado? && !record.con_documentos?
 
   # Dar de baja o reactivar el rango.
   def estado? = permite?(:gestionar_cai) && tienda_permitida?(record.caja.tienda_id)
