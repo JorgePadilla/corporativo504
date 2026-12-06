@@ -1,11 +1,9 @@
 require "test_helper"
 
 # Criterio de docs/PLAN.md: "Inventario: Venta, compra, traslado, ajuste, anulación y devolución →
-# Existencias = suma del kardex por bodega".
-# Compra, traslado y ajuste entran por las pantallas del inventario; venta, anulación y devolución las registran
-# pos y fiscal con Inventario::Kardex.registrar! (aquí se simulan llamándolo igual que ellos).
-# Por eso el criterio sigue "pendiente" en test/criterios.yml: al integrar pos y fiscal, la venta, la anulación y
-# la devolución de esta prueba deben pasar por sus rutas reales (cobro en el POS, anulación y nota de crédito).
+# Existencias = suma del kardex por bodega". Cada movimiento entra por su pantalla real y con su rol, sin dobles:
+# compra, traslado y ajuste por el inventario (bodeguero); la venta por el cobro del POS (cajera, Ventas::Cobrar);
+# la anulación y la devolución con nota de crédito por fiscal (supervisor).
 class Inventario::KardexPorBodegaTest < ActionDispatch::IntegrationTest
   include InventarioPruebasHelper
 
@@ -14,49 +12,76 @@ class Inventario::KardexPorBodegaTest < ActionDispatch::IntegrationTest
     @norte = bodegas(:norte)
     @arroz = productos(:arroz)
     @frijol = productos(:frijol)
+    @cerveza = productos(:cerveza)
     iniciar_sesion(usuarios(:bodeguero))
   end
 
   test "venta, compra, traslado, ajuste, anulación y devolución: existencias = suma del kardex en cada bodega" do
-    # Compras (pantalla)
+    # Compras (pantalla del inventario, bodeguero)
     compra(@centro, @arroz, "24", "17.00")
     compra(@centro, @frijol, "50.5", "20.00")
+    compra(@centro, @cerveza, "12", "22.00")
     compra(@norte, @arroz, "6", "18.00")
+    cerrar_sesion
 
-    # Venta y su anulación, devolución (pos y fiscal)
-    kardex!(@centro, @arroz, :venta, -3_000, referencia: "000-001-01-00000001")
-    kardex!(@centro, @frijol, :venta, -2_250, referencia: "000-001-01-00000002")
-    kardex!(@centro, @arroz, :anulacion, 3_000, referencia: "000-001-01-00000001")
-    kardex!(@centro, @arroz, :venta, -2_000, referencia: "000-001-01-00000003")
-    kardex!(@centro, @arroz, :devolucion, 1_000, referencia: "000-001-06-00000001")
+    # Ventas (cobro del POS en la Caja 1, que descuenta de la Bodega Centro)
+    iniciar_sesion(usuarios(:cajero))
+    venta_a = cobrar([ [ @arroz, "3" ], [ @frijol, "2.25" ] ])
+    venta_b = cobrar([ [ @arroz, "4" ], [ @cerveza, "2" ], [ @frijol, "1.5" ] ],
+                     cliente_documento: "0501-9005-123499", cliente_nombre: "Distribuidora del Norte, S.A.")
+    cerrar_sesion
 
-    # Traslados (pantalla): par salida/entrada
+    # Anulación de la venta A y devolución parcial de la B con nota de crédito (fiscal, supervisor)
+    iniciar_sesion(usuarios(:supervisor))
+    post fiscal_anulaciones_path(venta_a), params: { motivo: "Cliente se arrepintió" }
+    assert_redirected_to fiscal_factura_path(venta_a)
+    assert sin_tenant { venta_a.reload.anulada? }
+    post fiscal_crear_nota_credito_path(venta_b), params: {
+      cantidades: { clave(@arroz) => "1", clave(@frijol) => "0.5" }, motivo: "Producto dañado", forma_pago: "efectivo",
+      sesion_caja_id: sesiones_caja(:abierta).id
+    }
+    nota = sin_tenant { Factura.nota_credito.sole }
+    assert_redirected_to fiscal_factura_path(nota)
+    cerrar_sesion
+
+    # Traslados y ajustes (pantalla del inventario, bodeguero)
+    iniciar_sesion(usuarios(:bodeguero))
     traslado(@centro, @norte, @arroz, "5")
     traslado(@centro, @norte, @frijol, "10.25")
     traslado(@norte, @centro, @arroz, "1")
-
-    # Ajustes (pantalla)
     ajuste(@centro, @frijol, "restar", "0.5", "Bolsa rota")
     ajuste(@norte, @arroz, "sumar", "2", "Conteo físico")
 
     tipos = sin_tenant { MovimientoInventario.distinct.pluck(:tipo) }
     assert_equal %w[ajuste anulacion compra devolucion traslado_entrada traslado_salida venta], tipos.sort
 
-    [ @centro, @norte ].product([ @arroz, @frijol ]).each do |bodega, producto|
-      assert_equal suma_kardex(bodega, producto), existencia(bodega, producto),
-                   "#{bodega.nombre} / #{producto.nombre}: existencia distinta de la suma del kardex"
-    end
+    # Cada documento fiscal dejó su rastro en el kardex con su número
+    referencias = sin_tenant { MovimientoInventario.where(referencia: [ venta_a.numero, venta_b.numero, nota.numero ]).order(:id).pluck(:referencia, :tipo, :producto_id, :cantidad_milesimas) }
+    assert_equal [ [ venta_a.numero, "venta", @arroz.id, -3_000 ], [ venta_a.numero, "venta", @frijol.id, -2_250 ],
+                   [ venta_b.numero, "venta", @arroz.id, -4_000 ], [ venta_b.numero, "venta", @cerveza.id, -2_000 ],
+                   [ venta_b.numero, "venta", @frijol.id, -1_500 ],
+                   [ venta_a.numero, "anulacion", @arroz.id, 3_000 ], [ venta_a.numero, "anulacion", @frijol.id, 2_250 ],
+                   [ nota.numero, "devolucion", @arroz.id, 1_000 ], [ nota.numero, "devolucion", @frijol.id, 500 ] ], referencias
 
-    # Cifras a mano: centro arroz 24 - 3 + 3 - 2 + 1 - 5 + 1 = 19; norte arroz 6 + 5 - 1 + 2 = 12
-    assert_equal 19_000, existencia(@centro, @arroz)
+    # Existencias = suma del kardex en cada bodega y producto (y no hay existencias sin kardex ni al revés)
+    sumas = sin_tenant { MovimientoInventario.group(:bodega_id, :producto_id).sum(:cantidad_milesimas) }
+    existencias = sin_tenant { Existencia.pluck(:bodega_id, :producto_id, :cantidad_milesimas).to_h { |b, p, c| [ [ b, p ], c ] } }
+    assert_equal sumas, existencias
+
+    # Cifras a mano. Arroz centro: 24 − 3 − 4 + 3 (anulación) + 1 (devolución) − 5 + 1 = 17; norte: 6 + 5 − 1 + 2 = 12
+    assert_equal 17_000, existencia(@centro, @arroz)
     assert_equal 12_000, existencia(@norte, @arroz)
-    # frijol: centro 50.5 - 2.25 - 10.25 - 0.5 = 37.5; norte 10.25
-    assert_equal 37_500, existencia(@centro, @frijol)
+    # Frijol centro: 50.5 − 2.25 − 1.5 + 2.25 + 0.5 − 10.25 − 0.5 = 38.75; norte 10.25
+    assert_equal 38_750, existencia(@centro, @frijol)
     assert_equal 10_250, existencia(@norte, @frijol)
+    # Cerveza centro: 12 − 2 = 10
+    assert_equal 10_000, existencia(@centro, @cerveza)
 
-    # La pantalla de existencias muestra lo mismo que el kardex
+    # La pantalla de existencias y el kardex muestran lo mismo
     get inventario_existencias_path(bodega_id: @centro.id, q: "Arroz")
-    assert_select "#existencias td", text: "19 UND"
+    assert_select "#existencias td", text: "17 UND"
+    get inventario_producto_kardex_path(@frijol, bodega_id: @centro.id)
+    assert_select "#saldo-final", text: "38.75 LB"
     get inventario_producto_kardex_path(@arroz, bodega_id: @norte.id)
     assert_select "#saldo-final", text: "12 UND"
   end
@@ -142,6 +167,20 @@ class Inventario::KardexPorBodegaTest < ActionDispatch::IntegrationTest
   end
 
   private
+    def clave(producto) = "#{producto.id}-#{producto.precio_centavos}"
+
+    # Cobro real del POS en efectivo (POST /pos/cajas/:caja_id/cobros → Ventas::Cobrar). Devuelve la factura.
+    def cobrar(lineas, **cliente)
+      antes = sin_tenant { Factura.count }
+      post pos_cobros_path(cajas(:caja1)), params: {
+        lineas: lineas.map { |producto, cantidad| { producto_id: producto.id, cantidad: cantidad, descuento: "" } },
+        forma: "efectivo", efectivo_recibido: "500", **cliente
+      }
+      assert_response :see_other
+      assert_equal antes + 1, sin_tenant { Factura.count }, "el cobro no emitió la factura"
+      sin_tenant { Factura.order(:id).last }
+    end
+
     def compra(bodega, producto, cantidad, costo)
       post inventario_compras_path, params: { inventario_compra: { bodega_id: bodega.id, producto_id: producto.id, cantidad: cantidad,
                                                                    costo: costo, proveedor: "Distribuidora La Económica",

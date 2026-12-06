@@ -1,11 +1,10 @@
 require "test_helper"
 
-# Criterio de docs/PLAN.md:
-#   Caja: Conteo con faltante y con sobrante → La diferencia se guarda y aparece en el reporte por cajero
+# Criterio de docs/PLAN.md: "Caja: Conteo con faltante y con sobrante → La diferencia se guarda".
 # El reporte por cajero (frente reportes) lee v_cierre_sesion: efectivo_esperado_guardado_centavos y
 # diferencia_centavos por usuario_id. Aquí se comprueba lo guardado en esa vista y en la lista de cierres de caja.
-# Esta prueba cubre solo "la diferencia se guarda": el criterio queda pendiente en test/criterios.yml hasta que
-# reportes entregue el reporte por cajero y una prueba que lo recorra.
+# La otra mitad ("aparece en el reporte por cajero") la recorre de punta a punta, con la venta real de pos,
+# test/integration/reportes/faltante_sobrante_por_cajero_test.rb.
 class FaltanteSobranteTest < ActionDispatch::IntegrationTest
   setup do
     @empresa = empresas(:principal)
