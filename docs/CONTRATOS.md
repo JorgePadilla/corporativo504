@@ -97,7 +97,9 @@ El frente la reemplaza por las suyas **dentro del mismo `scope`** y conserva el 
 - Scopes y métodos: `SesionCaja.abierta`, `caja.sesion_abierta`, `CaiRango.vigentes(en: Date.current)`,
   `cai_rango.disponibles(ultimo_numero)`, `cai_rango.por_vencer?(ultimo_numero)` (< 30 días o < 500),
   `caja.identificador(:nota_credito)` → `"000-001-06"`, `empresa.emisor(tienda:)` → `Invoicehn::Issuer`,
-  `usuario.membresias_vigentes`, `Current.tiendas_permitidas`.
+  `usuario.membresias_vigentes` (activas, de empresa activa y, si tienen tienda, con la tienda activa),
+  `Current.tiendas_permitidas`.
+- `Usuario`: contraseña de al menos 8 caracteres (`Usuario::CLAVE_MINIMA`); desactivarlo borra sus `SesionUsuario`.
 - Vistas de solo lectura: `CierreSesion` (`v_cierre_sesion`), `VentaDiaria` (`v_ventas_diarias`), `NotaCreditoDiaria`
   (`v_notas_credito_diarias`). Las sumas por forma de pago cuentan solo facturas 01 emitidas.
   `v_cierre_sesion` trae dos cifras de efectivo esperado, las dos calculadas en SQL (`pick`, `sum` y el lector
@@ -196,7 +198,9 @@ resultado.stock_negativo?  # true => la UI avisa (vender sin stock se permite)
 - `compra` recalcula `productos.costo_centavos` (promedio ponderado por producto en toda la empresa; si el stock
   previo es ≤ 0 toma el costo de la compra; redondeo medio hacia arriba).
 - Bodega y producto de otra empresa (o de otra que el tenant) → `ArgumentError`. Necesita tenant fijado.
-- Dentro de la transacción de la venta, se vuelve parte de ella. El kardex no se edita (`readonly?`).
+- Dentro de la transacción de la venta corre en un savepoint propio (`transaction(requires_new: true)`): si falla,
+  movimiento y existencia se deshacen juntos aunque el llamador rescate el error; si la venta se deshace, el kardex
+  también. El kardex no se edita (`readonly?`).
 - Un traslado son dos llamadas (`traslado_salida` en origen, `traslado_entrada` en destino) en una transacción.
 
 ### `Cantidad` (milésimas)
@@ -221,6 +225,8 @@ En vistas: helper `lempiras(centavos)` y `cantidad(milesimas, unidad:)` (`Dinero
 `Reportes::Periodo.dia(fecha)`, `.semana(fecha)` (lunes a domingo), `.mes(fecha)` → `Range` de `Time` UTC con fin
 **exclusivo**, en hora de Honduras: `Factura.where(created_at: Reportes::Periodo.semana(fecha))`.
 `Reportes::Periodo.fechas(rango)` → `Date..Date` para consultar las vistas por `fecha`. Sin fecha: hoy en Honduras.
+Un `Date` (o `String`) es la fecha de Honduras tal cual; un instante (`Time`, `DateTime`, `TimeWithZone`) se pasa
+primero a hora de Honduras: `dia(Time.utc(2026, 12, 6, 3))` es el 5 de diciembre.
 
 ### `Current`
 
@@ -249,8 +255,10 @@ de la empresa), `.rol`, `.tiendas_permitidas`. Lo llena `EmpresaActiva`; no se a
 
 ### `EmpresaActiva` (concern de `ApplicationController`)
 
-En cada request: usuario activo (si no, al login), membresía activa en la empresa de la sesión y empresa activa
-(si no, borra la empresa de la sesión y manda a escoger empresa, a la consola plataforma o a "sin acceso");
+En cada request: usuario activo (si no, al login), membresía activa en la empresa de la sesión, empresa activa y,
+si la membresía está limitada a una tienda, esa tienda activa (si no, borra la empresa de la sesión y manda a
+escoger empresa, a la consola plataforma o a "sin acceso"; una tienda que no se puede cargar niega el acceso, nunca
+abre todas las tiendas);
 llena `Current` y llama `set_current_tenant(Current.empresa)`.
 Controladores sin empresa: `permitir_sin_empresa` (mismas opciones que `skip_before_action`). La consola
 plataforma lo usa y autoriza con `plataforma?`; consulta con `ActsAsTenant.without_tenant`.
@@ -291,8 +299,11 @@ plataforma lo usa y autoriza con `plataforma?`; consulta con `ActsAsTenant.witho
   - `con_tenant(empresa) { ... }` / `sin_tenant { ... }` — nunca hay tenant fijo para todo el proceso.
     Los accesos a fixtures (`productos(:arroz)`) funcionan sin tenant.
   - `assert_aislado(Modelo, propia:, ajena:)` — consultas y `find` no ven registros de la otra empresa.
-  - `assert_respuesta_aislada(*textos_de_la_otra_empresa)` — en integración y sistema.
-  - `iniciar_sesion(usuario, empresa: nil)` y `cerrar_sesion` — en integración y sistema.
+  - `assert_respuesta_aislada(*textos_de_la_otra_empresa)` — en integración y sistema. Exige una respuesta 2xx en
+    integración (en sistema, no estar en el login) y busca cada texto tal cual, escapado por ERB y en el texto
+    visible.
+  - `iniciar_sesion(usuario, empresa: nil)` y `cerrar_sesion` — en integración y sistema. `iniciar_sesion` falla
+    ("No se pudo iniciar sesión como ...") si el login se rechaza.
   - `assert_aislado` sirve también con las vistas sin llave primaria (`VentaDiaria`, `NotaCreditoDiaria`): compara
     por `empresa_id`.
   - `solo_qa_final! :concurrencia | :rendimiento | :respaldo` — la prueba corre solo con `bin/qa --final`.
