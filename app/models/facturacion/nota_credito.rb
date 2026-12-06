@@ -12,10 +12,28 @@
 #   línea viene cada devolución, así que lo devuelto antes se cuenta por grupo. Nunca se devuelve más de lo
 #   facturado menos lo que ya devolvieron las notas emitidas. El descuento de la línea se devuelve en proporción
 #   acumulada (al devolver lo último, completo).
+# - La nota acredita lo que la factura cobró: descripción, tarifa de ISV y costo de cada item original, aunque el
+#   producto haya cambiado después en el catálogo.
+# - Un reenvío del mismo formulario (doble clic, reintento de red) no emite otra nota: si el mismo usuario emitió en la
+#   misma caja, hace menos de VENTANA_REPETIDA, una nota sobre la factura con el mismo motivo y las mismas cantidades,
+#   se lanza Repetida con esa nota (el controlador lleva a ella). La revisión va dentro de la transacción (IMMEDIATE en
+#   SQLite), así que dos envíos simultáneos tampoco emiten dos notas.
 # - A consumidor final sin RTN no se emite (bloqueada con aviso, docs/DECISIONES.md): `bloqueo` da el mensaje.
 # - Todo rechazo llega como Facturacion::Error.
 class Facturacion::NotaCredito
   FORMAS_PAGO = %w[efectivo tarjeta transferencia credito].freeze
+  VENTANA_REPETIDA = 2.minutes
+
+  # El mismo formulario llegó otra vez: la nota ya se emitió (`nota`).
+  class Repetida < Facturacion::Error
+    attr_reader :nota
+
+    def initialize(nota)
+      @nota = nota
+      super("La nota de crédito #{nota.numero} ya se emitió con estas mismas cantidades hace un momento: no se emitió " \
+            "otra. Si el cliente devuelve más, emita una nota nueva en unos minutos o con otro motivo.")
+    end
+  end
 
   BLOQUEO_SIN_RTN = "Esta factura es a consumidor final sin RTN: no se le puede emitir nota de crédito " \
                     "(pendiente de definir con el contador). Si la factura tiene un error, anúlela."
@@ -73,6 +91,9 @@ class Facturacion::NotaCredito
 
       Factura.transaction do
         @lineas = nil # se recalcula dentro de la transacción: otra nota pudo devolver algo
+        if (anterior = repetida(cantidades, motivo))
+          raise Repetida, anterior
+        end
         if (mensaje = bloqueo)
           raise Facturacion::Error, mensaje
         end
@@ -82,7 +103,8 @@ class Facturacion::NotaCredito
           tipo: :nota_credito, cliente: cliente!, referencia: factura, motivo: motivo,
           lineas: devueltas.map do |linea, cantidad|
             { producto: linea.producto, cantidad_milesimas: cantidad, precio_unit_centavos: linea.precio_unit_centavos,
-              descuento_centavos: linea.descuento_para(cantidad) }
+              descuento_centavos: linea.descuento_para(cantidad), descripcion: linea.descripcion,
+              tipo_isv: linea.tipo_isv, costo_unit_centavos: linea.costo_unit_centavos }
           end
         )
         nota.pagos.create!(forma: forma, monto_centavos: nota.total_centavos) if nota.total_centavos.positive?
@@ -129,6 +151,23 @@ class Facturacion::NotaCredito
     end
 
     def clave(item) = "#{item.producto_id}-#{item.precio_unit_centavos}"
+
+    # Una nota emitida hace un momento por el mismo usuario, en la misma caja, sobre esta factura, con el mismo motivo
+    # y exactamente las mismas cantidades (o nil).
+    def repetida(cantidades, motivo)
+      pedido = cantidades.to_h.transform_keys(&:to_s).reject { |_clave, cantidad| cantidad.nil? || cantidad == 0 }
+      return if pedido.empty? || usuario.nil?
+
+      Factura.nota_credito.emitida
+             .where(factura_referencia_id: factura.id, usuario_id: usuario.id, sesion_caja_id: sesion_caja.id,
+                    motivo: motivo.to_s.strip, created_at: VENTANA_REPETIDA.ago..)
+             .includes(:items).order(id: :desc)
+             .detect { |nota| cantidades_de(nota) == pedido }
+    end
+
+    def cantidades_de(nota)
+      nota.items.group_by { |item| clave(item) }.transform_values { |items| items.sum(&:cantidad_milesimas) }
+    end
 
     # [[Linea, cantidad_milesimas]] de lo que se devuelve; valida contra lo disponible.
     def lineas_a_devolver(cantidades)
