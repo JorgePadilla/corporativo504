@@ -81,6 +81,10 @@ class ComponentesTest < ViewComponent::TestCase
 
     render_inline(TablaComponent.new(filas: [], vacio: "No hay productos.")) { |t| t.columna("Código", &:codigo) }
     assert_selector "td", text: "No hay productos."
+    assert_selector "td img[data-ilustracion=document-folders]" # estado vacío con la ilustración de Flowbite
+
+    render_inline(TablaComponent.new(filas: [], vacio: "Nada.", ilustracion: false)) { |t| t.columna("Código", &:codigo) }
+    assert_no_selector "td img"
   end
 
   test "Modal de Flowbite" do

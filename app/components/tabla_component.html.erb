@@ -9,7 +9,12 @@
     </thead>
     <tbody class="divide-y divide-borde">
       <% if filas.blank? %>
-        <tr><td colspan="<%= [columnas.size, 1].max %>" class="px-4 py-8 text-center text-tenue"><%= @vacio %></td></tr>
+        <tr>
+          <td colspan="<%= [columnas.size, 1].max %>" class="px-4 py-8 text-center text-tenue" role="status">
+            <%= ilustracion_vacia %>
+            <%= @vacio %>
+          </td>
+        </tr>
       <% else %>
         <% filas.each do |fila| %>
           <tr class="transition-colors hover:bg-primario-suave/50">
