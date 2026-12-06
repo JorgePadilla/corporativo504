@@ -37,7 +37,7 @@
             <span class="text-tenue">Devuelto todo</span>
           <% else %>
             <%= label_tag "cantidades_#{linea.clave}", "Devolver #{linea.descripcion}", class: "sr-only" %>
-            <%= text_field_tag "cantidades[#{linea.clave}]", params.dig(:cantidades, linea.clave),
+            <%= text_field_tag "cantidades[#{linea.clave}]", cantidad_escrita(linea.clave),
                   id: "cantidades_#{linea.clave}", inputmode: "decimal", autocomplete: "off",
                   placeholder: "hasta #{cantidad(linea.disponible_milesimas)}", class: "campo ml-auto w-36 text-right cifra" %>
           <% end %>
@@ -72,7 +72,7 @@
     </section>
 
     <div class="flex flex-wrap gap-2">
-      <%= f.submit "Emitir nota de crédito", class: "boton-primario" %>
+      <%= f.submit "Emitir nota de crédito", class: "boton-primario", data: { turbo_submits_with: "Emitiendo…" } %>
       <%= link_to "Cancelar", fiscal_factura_path(@factura), class: "boton-secundario" %>
     </div>
   <% end %>
