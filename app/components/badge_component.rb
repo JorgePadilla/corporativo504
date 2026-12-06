@@ -1,0 +1,26 @@
+# Píldora de estado.  render BadgeComponent.new(tono: :exito, punto: true).with_content("Caja abierta")
+# tono: :neutro | :primario | :acento | :exito | :aviso | :error
+class BadgeComponent < ApplicationComponent
+  # Clases literales (Tailwind solo genera las que ve escritas completas).
+  TONOS = {
+    neutro: "bg-fondo text-tenue border-borde",
+    primario: "bg-primario-suave text-primario border-indigo-200",
+    acento: "bg-acento-suave text-acento border-cyan-200",
+    exito: "bg-exito-suave text-exito border-emerald-200",
+    aviso: "bg-aviso-suave text-aviso border-amber-300",
+    error: "bg-error-suave text-error border-red-200"
+  }.freeze
+  PUNTOS = { neutro: "bg-tenue", primario: "bg-primario", acento: "bg-acento", exito: "bg-exito", aviso: "bg-aviso",
+             error: "bg-error" }.freeze
+
+  def initialize(tono: :neutro, punto: false)
+    @tono = TONOS.key?(tono.to_sym) ? tono.to_sym : :neutro
+    @punto = punto
+  end
+
+  def call
+    tag.span(class: "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium #{TONOS[@tono]}") do
+      safe_join([ (tag.span(class: "size-2 rounded-full #{PUNTOS[@tono]}") if @punto), content ].compact)
+    end
+  end
+end

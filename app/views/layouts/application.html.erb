@@ -1,31 +1,53 @@
 <!DOCTYPE html>
-<html>
+<html lang="es">
   <head>
-    <title><%= content_for(:title) || "Corporativo504" %></title>
-    <meta name="viewport" content="width=device-width,initial-scale=1">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="application-name" content="Corporativo504">
-    <meta name="mobile-web-app-capable" content="yes">
-    <%= csrf_meta_tags %>
-    <%= csp_meta_tag %>
-
+    <title><%= [content_for(:title), Rails.configuration.x.app_name].compact.join(" · ") %></title>
+    <%= render "layouts/compartido/head" %>
     <%= yield :head %>
-
-    <%# Enable PWA manifest for installable apps (make sure to enable in config/routes.rb too!) %>
-    <%#= tag.link rel: "manifest", href: pwa_manifest_path(format: :json) %>
-
-    <link rel="icon" href="/icon.png" type="image/png">
-    <link rel="icon" href="/icon.svg" type="image/svg+xml">
-    <link rel="apple-touch-icon" href="/icon.png">
-
-    <%# Includes all stylesheet files in app/assets/stylesheets %>
-    <%= stylesheet_link_tag :app, "data-turbo-track": "reload" %>
-    <%= javascript_importmap_tags %>
   </head>
 
-  <body>
-    <main class="container mx-auto mt-28 px-5 flex">
-      <%= yield %>
-    </main>
+  <body class="min-h-screen">
+    <div class="flex min-h-screen">
+      <nav aria-label="Principal" class="sticky top-0 hidden h-screen w-60 shrink-0 flex-col gap-1 border-r border-borde bg-superficie px-3 py-5 md:flex">
+        <%= link_to root_path, class: "mb-5 flex items-center gap-2.5 px-2 text-texto hover:text-texto" do %>
+          <span class="flex size-9 items-center justify-center rounded-xl bg-linear-135 from-primario to-acento font-display font-bold text-white">5</span>
+          <span class="font-display text-lg font-bold"><%= Rails.configuration.x.app_name %></span>
+        <% end %>
+
+        <% if policy(:navegacion).panel? %>
+          <%= enlace_navegacion "Panel", root_path, icono: :panel, activo: current_page?(root_path) %>
+        <% end %>
+        <%# Un parcial por frente (app/views/navegacion/_<frente>.html.erb), cada uno con su permiso. %>
+        <% frentes_visibles.each do |frente| %>
+          <%= render "navegacion/#{frente}" %>
+        <% end %>
+
+        <div class="mt-auto border-t border-borde px-2 pt-4 text-sm">
+          <p class="font-medium text-texto" id="usuario-actual"><%= Current.usuario&.nombre %></p>
+          <% if Current.membresia %>
+            <p class="text-tenue"><%= Current.membresia.rol.capitalize %><%= " · #{Current.tienda.nombre}" if Current.tienda %></p>
+          <% end %>
+          <%= button_to "Salir", session_path, method: :delete, class: "mt-2 text-tenue hover:text-error" %>
+        </div>
+      </nav>
+
+      <div class="flex min-w-0 flex-1 flex-col">
+        <header class="flex items-center justify-between gap-3 border-b border-borde bg-superficie/80 px-6 py-3 backdrop-blur">
+          <div class="flex items-center gap-2">
+            <% if Current.empresa %>
+              <span class="font-display font-semibold text-texto" id="empresa-activa"><%= Current.empresa.nombre_visible %></span>
+            <% end %>
+          </div>
+          <% if Current.usuario && Current.usuario.membresias_vigentes.size > 1 %>
+            <%= link_to "Cambiar empresa", seleccion_empresa_path, class: "text-sm" %>
+          <% end %>
+        </header>
+
+        <main class="fondo-puntos flex flex-1 flex-col gap-5 p-6">
+          <%= render FlashComponent.new(flash: flash) %>
+          <%= yield %>
+        </main>
+      </div>
+    </div>
   </body>
 </html>

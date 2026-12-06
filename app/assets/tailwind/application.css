@@ -1,1 +1,96 @@
 @import "tailwindcss";
+
+/* Paleta "Vidrio Claro" (docs/DECISIONES.md, sección UI). Úsela por nombre:
+   bg-fondo, bg-superficie, border-borde, text-texto, text-tenue, bg-primario, text-acento,
+   text-exito, text-aviso, text-error, bg-*-suave, font-display (Space Grotesk). */
+@theme {
+  --color-fondo: #EEF2F9;
+  --color-superficie: #FFFFFF;
+  --color-borde: #D5DCEB;
+  --color-texto: #0F172A;
+  --color-tenue: #5B6782;
+  --color-primario: #4F46E5;
+  --color-primario-oscuro: #3730A3;
+  --color-primario-suave: #EEF2FF;
+  --color-acento: #0891B2;
+  --color-acento-suave: #ECFEFF;
+  --color-exito: #059669;
+  --color-exito-suave: #ECFDF5;
+  --color-aviso: #B45309;
+  --color-aviso-suave: #FFFBEB;
+  --color-error: #DC2626;
+  --color-error-suave: #FEF2F2;
+
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Space Grotesk", "Inter", ui-sans-serif, system-ui, sans-serif;
+
+  /* Movimiento: corto (caja < 300 ms por escaneo). Los largos, solo en momentos raros. */
+  --animate-entra: entra 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-linea: linea 0.25s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-pulso: pulso 0.45s ease-out;
+  --animate-anillo: anillo 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+
+  @keyframes entra {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes linea {
+    from { opacity: 0; transform: translateX(16px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes pulso {
+    0% { box-shadow: 0 0 0 0 rgb(79 70 229 / 0.45); }
+    100% { box-shadow: 0 0 0 14px rgb(79 70 229 / 0); }
+  }
+  @keyframes anillo {
+    from { opacity: 0; transform: scale(0.9); }
+    to { opacity: 1; transform: none; }
+  }
+}
+
+@layer base {
+  body { @apply bg-fondo text-texto font-sans antialiased; }
+  h1, h2, h3 { @apply font-display; }
+  a { @apply text-primario; }
+  a:hover { @apply text-primario-oscuro; }
+}
+
+@layer components {
+  .fondo-puntos {
+    background-image: radial-gradient(var(--color-borde) 1px, transparent 1px);
+    background-size: 22px 22px;
+  }
+  .tarjeta { @apply bg-superficie border border-borde rounded-2xl; }
+  .tarjeta-viva {
+    transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s;
+  }
+  .tarjeta-viva:hover {
+    transform: translateY(-2px);
+    border-color: #A5B4FC;
+    box-shadow: 0 14px 28px -16px rgb(79 70 229 / 0.55);
+  }
+  .boton-primario {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-primario px-4 py-2.5 font-semibold text-white;
+    transition: transform 0.12s, box-shadow 0.2s, background-color 0.15s;
+  }
+  .boton-primario:hover { @apply bg-primario-oscuro text-white; transform: translateY(-1px); }
+  .boton-secundario {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-borde bg-superficie px-4 py-2.5 font-medium text-texto;
+    transition: border-color 0.15s;
+  }
+  .boton-secundario:hover { @apply border-primario text-primario; }
+  .campo {
+    @apply block w-full rounded-xl border border-borde bg-superficie px-3.5 py-2.5 text-texto placeholder:text-tenue;
+    @apply focus:border-primario focus:ring-2 focus:ring-primario/30 focus:outline-none;
+  }
+  .etiqueta { @apply mb-1.5 block text-sm font-medium text-texto; }
+  .cifra { font-variant-numeric: tabular-nums; }
+}
+
+/* Respeta "reducir movimiento" del sistema. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
