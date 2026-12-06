@@ -7,6 +7,7 @@ module Caja::Administracion
 
   included do
     validate :bodega_de_la_misma_tienda, on: :administracion
+    validate :bodega_activa, on: :administracion
     validate :identificador_fijo_con_cai, on: :administracion
   end
 
@@ -19,6 +20,11 @@ module Caja::Administracion
       return if bodega.nil? || tienda.nil?
 
       errors.add(:bodega, "debe ser de la misma tienda") unless bodega.tienda_id == tienda_id
+    end
+
+    # La venta descuenta de la bodega de la caja y el kardex no acepta una bodega inactiva.
+    def bodega_activa
+      errors.add(:bodega, "está inactiva: escoja una bodega activa") if bodega && !bodega.activa?
     end
 
     # El CAI se autoriza para un identificador (establecimiento-punto-tipo): con rangos CAI, la caja

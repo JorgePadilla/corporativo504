@@ -187,7 +187,7 @@ FOREIGN KEY ("producto_id")
 CREATE INDEX "index_factura_items_on_empresa_id" ON "factura_items" ("empresa_id");
 CREATE INDEX "idx_items_factura" ON "factura_items" ("factura_id");
 CREATE INDEX "index_factura_items_on_producto_id" ON "factura_items" ("producto_id");
-CREATE TABLE "pagos" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "empresa_id" integer NOT NULL, "factura_id" integer NOT NULL, "forma" varchar NOT NULL, "monto_centavos" integer NOT NULL, "efectivo_recibido_centavos" integer, "vuelto_centavos" integer, "referencia" varchar, "created_at" datetime(6) NOT NULL, "updated_at" datetime(6) NOT NULL, CONSTRAINT "fk_rails_0a29e7efd7"
+CREATE TABLE "pagos" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "empresa_id" integer NOT NULL, "factura_id" integer NOT NULL, "forma" varchar NOT NULL, "monto_centavos" integer NOT NULL, "efectivo_recibido_centavos" integer, "vuelto_centavos" integer, "referencia" varchar, "created_at" datetime(6) NOT NULL, "updated_at" datetime(6) NOT NULL, "token_cobro" varchar, CONSTRAINT "fk_rails_0a29e7efd7"
 FOREIGN KEY ("empresa_id")
   REFERENCES "empresas" ("id")
 , CONSTRAINT "fk_rails_5e27dcf97d"
@@ -270,7 +270,9 @@ FROM (
   GROUP BY s.id
 ) b
 /* v_cierre_sesion(sesion_id,empresa_id,caja_id,tienda_id,usuario_id,fecha,abierta_at,cerrada_at,fondo_inicial_centavos,efectivo,tarjeta,transferencia,credito,devoluciones_efectivo,neto_movimientos,efectivo_esperado_calculado_centavos,efectivo_contado_centavos,efectivo_esperado_guardado_centavos,diferencia_centavos,primera_factura,ultima_factura,anuladas) */;
+CREATE UNIQUE INDEX "idx_pagos_token_cobro" ON "pagos" ("empresa_id", "token_cobro") WHERE token_cobro IS NOT NULL;
 INSERT INTO "schema_migrations" (version) VALUES
+('20261206000015'),
 ('20261206000014'),
 ('20261206000013'),
 ('20261206000012'),
