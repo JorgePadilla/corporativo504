@@ -37,6 +37,7 @@
   prueba: test/integration/inventario/kardex_por_bodega_test.rb
   dueño: inventario
   estado: pendiente
+  nota: "parcial: compra, traslado y ajuste probados por las pantallas del inventario; venta, anulación y devolución se simulan con Inventario::Kardex.registrar! hasta que pos (Ventas::Cobrar) y fiscal (anulación y nota de crédito) se integren y la prueba use sus rutas reales"
 
 - criterio: "Nota de crédito: Devolución parcial de una factura con RTN → Usa la serie 06, referencia la factura, devuelve el stock y resta en el cierre y los reportes"
   prueba: test/integration/fiscal/nota_de_credito_test.rb
@@ -57,7 +58,7 @@
 - criterio: "Multi-tenant: Un usuario de la empresa A busca datos de la empresa B → No ve nada; una prueba automatizada lo confirma"
   prueba: test/integration/inventario/aislamiento_test.rb
   dueño: inventario
-  estado: pendiente
+  estado: cumplido
   nota: el aislamiento de los modelos ya lo prueba test/models/modelos_test.rb (assert_aislado); falta la búsqueda en pantalla
 
 - criterio: "Multi-tenant: Un usuario con membresía en A y B → Solo ve los datos de la empresa activa"

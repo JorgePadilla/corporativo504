@@ -1,0 +1,9 @@
+<% content_for :title, "Editar producto" %>
+<%= render PageHeaderComponent.new(titulo: "Editar producto", subtitulo: "#{@producto.codigo_was} · #{@producto.nombre_was}") do |c| %>
+  <% c.with_acciones do %>
+    <% if policy(MovimientoInventario).index? %>
+      <%= link_to "Ver kardex", inventario_producto_kardex_path(@producto), class: "boton-secundario" %>
+    <% end %>
+  <% end %>
+<% end %>
+<%= render "form", producto: @producto %>

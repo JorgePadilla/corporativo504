@@ -1,0 +1,3 @@
+<% content_for :title, "Editar bodega" %>
+<%= render PageHeaderComponent.new(titulo: "Editar bodega", subtitulo: @bodega.nombre_was) %>
+<%= render "form", bodega: @bodega, tiendas: @tiendas %>
