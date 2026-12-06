@@ -3,6 +3,8 @@ require "test_helper"
 # Concerns del frente admin (Empresa/Tienda/Caja/CaiRango/Membresia::Administracion), Admin::AltaMembresia
 # y las políticas de la administración (Membresia no es tenant: su aislamiento lo hace la política).
 class Admin::AdministracionTest < ActiveSupport::TestCase
+  include ActionMailer::TestHelper
+
   test "estado de cada rango CAI según su serie y su fecha" do
     con_tenant(empresas(:principal)) do
       assert_equal :vigente, cai_rangos(:caja1_factura).estado_administracion(0)
@@ -49,23 +51,31 @@ class Admin::AdministracionTest < ActiveSupport::TestCase
     refute empresa.emisor_completo?
   end
 
-  test "AltaMembresia: correo nuevo crea usuario; existente solo la membresía" do
-    alta = Admin::AltaMembresia.new(empresa: empresas(:secundaria), email: "NUEVO@x.test", nombre: "Nuevo", password: "clave-segura-1", rol: "bodeguero")
-    assert alta.guardar, alta.errors.full_messages.to_sentence
+  test "AltaMembresia: correo nuevo crea usuario y le manda el enlace; existente solo la membresía" do
+    alta = Admin::AltaMembresia.new(empresa: empresas(:secundaria), email: "NUEVO@x.test", nombre: "Nuevo", rol: "bodeguero")
+    assert_enqueued_email_with PasswordsMailer, :reset, args: ->(args) { args.first.email == "nuevo@x.test" } do
+      assert alta.guardar, alta.errors.full_messages.to_sentence
+    end
     assert alta.usuario_nuevo?
     assert_equal "nuevo@x.test", alta.usuario.email
+    assert_match "Le enviamos a nuevo@x.test el enlace", alta.aviso("se agregó a la empresa")
+
+    assert_raises(ActiveModel::UnknownAttributeError, "quien da de alta no escoge la contraseña") do
+      Admin::AltaMembresia.new(empresa: empresas(:secundaria), email: "otro@x.test", nombre: "Otro", password: "clave-segura-1")
+    end
 
     digest = usuarios(:admin).password_digest
-    alta = Admin::AltaMembresia.new(empresa: empresas(:secundaria), email: usuarios(:admin).email, password: "x", rol: "cajero")
-    assert alta.guardar, alta.errors.full_messages.to_sentence
+    alta = Admin::AltaMembresia.new(empresa: empresas(:secundaria), email: usuarios(:admin).email, rol: "cajero")
+    assert_no_enqueued_emails { assert alta.guardar, alta.errors.full_messages.to_sentence }
     refute alta.usuario_nuevo?
     assert_equal digest, usuarios(:admin).reload.password_digest
+    assert_match "no se cambió", alta.aviso("se agregó a la empresa")
 
     alta = Admin::AltaMembresia.new(empresa: empresas(:secundaria), email: usuarios(:admin).email, rol: "cajero")
     refute alta.guardar
     assert alta.errors.key?(:email)
 
-    refute Admin::AltaMembresia.new(empresa: empresas(:secundaria), email: "a@b.test", nombre: "A", password: "clave-segura-1", rol: "gerente").guardar
+    refute Admin::AltaMembresia.new(empresa: empresas(:secundaria), email: "a@b.test", nombre: "A", rol: "gerente").guardar
   end
 
   test "políticas: el Scope de membresías no ve otras empresas y el admin no se toca a sí mismo" do

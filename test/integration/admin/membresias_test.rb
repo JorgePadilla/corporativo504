@@ -2,6 +2,8 @@ require "test_helper"
 
 # Usuarios y membresías de la empresa activa (frente admin).
 class Admin::MembresiasTest < ActionDispatch::IntegrationTest
+  include AdminCorreoHelper
+
   setup { iniciar_sesion(usuarios(:admin)) }
 
   test "lista solo las membresías de la empresa activa" do
@@ -13,22 +15,26 @@ class Admin::MembresiasTest < ActionDispatch::IntegrationTest
     assert_respuesta_aislada(usuarios(:cajero_segunda).nombre, usuarios(:cajero_segunda).email)
   end
 
-  test "crea un usuario nuevo con contraseña, rol y tienda" do
+  test "crea un usuario nuevo con rol y tienda; la contraseña la crea él con el enlace de su correo" do
     assert_difference -> { Usuario.count } => 1, -> { Membresia.count } => 1 do
-      post admin_membresias_path, params: { membresia: { email: " Nueva@Principal.test ", nombre: "Nora Nueva",
-                                                         password: "clave-segura-1", rol: "supervisor", tienda_id: tiendas(:norte).id } }
+      assert_enqueued_emails 1 do
+        post admin_membresias_path, params: { membresia: { email: " Nueva@Principal.test ", nombre: "Nora Nueva",
+                                                           password: "clave-del-admin", rol: "supervisor", tienda_id: tiendas(:norte).id } }
+      end
     end
     assert_redirected_to admin_membresias_path
-    assert_equal "Usuario Nora Nueva creado.", flash[:notice]
+    assert_match "Usuario Nora Nueva creado", flash[:notice]
+    assert_match "Le enviamos a nueva@principal.test el enlace para crear su contraseña", flash[:notice]
 
     usuario = Usuario.find_by!(email: "nueva@principal.test")
     membresia = usuario.membresias.sole
     assert_equal [ empresas(:principal).id, "supervisor", tiendas(:norte).id, true ],
                  [ membresia.empresa_id, membresia.rol, membresia.tienda_id, membresia.activa ]
-    assert usuario.authenticate("clave-segura-1")
+    refute usuario.authenticate("clave-del-admin"), "el admin no escoge la contraseña de la cuenta"
 
     cerrar_sesion
-    post session_path, params: { email: "nueva@principal.test", password: "clave-segura-1" }
+    crear_contrasena_desde_correo!("nueva@principal.test", "clave-de-nora-1")
+    post session_path, params: { email: "nueva@principal.test", password: "clave-de-nora-1" }
     follow_redirect!
     assert_response :success
     assert_select "#empresa-activa", empresas(:principal).nombre_visible
@@ -40,12 +46,15 @@ class Admin::MembresiasTest < ActionDispatch::IntegrationTest
 
     assert_no_difference -> { Usuario.count } do
       assert_difference -> { Membresia.count } => 1 do
-        post admin_membresias_path, params: { membresia: { email: otro.email.upcase, nombre: "Otro Nombre",
-                                                           password: "clave-de-ataque", rol: "cajero", tienda_id: "" } }
+        assert_no_enqueued_emails do
+          post admin_membresias_path, params: { membresia: { email: otro.email.upcase, nombre: "Otro Nombre",
+                                                             password: "clave-de-ataque", rol: "cajero", tienda_id: "" } }
+        end
       end
     end
     assert_redirected_to admin_membresias_path
     assert_match "ya tenía cuenta", flash[:notice]
+    assert_match "su contraseña de siempre; no se cambió", flash[:notice]
 
     otro.reload
     assert_equal digest, otro.password_digest
@@ -54,16 +63,21 @@ class Admin::MembresiasTest < ActionDispatch::IntegrationTest
     assert otro.membresias.exists?(empresa: empresas(:secundaria)), "conserva su otra empresa"
   end
 
-  test "un correo nuevo sin contraseña o con contraseña corta no se guarda" do
+  test "un correo nuevo sin nombre no se guarda ni manda correo" do
     assert_no_difference [ "Usuario.count", "Membresia.count" ] do
-      post admin_membresias_path, params: { membresia: { email: "sin-clave@principal.test", nombre: "Sin Clave", password: "", rol: "cajero" } }
+      assert_no_enqueued_emails do
+        post admin_membresias_path, params: { membresia: { email: "sin-nombre@principal.test", nombre: "", rol: "cajero" } }
+      end
     end
     assert_response :unprocessable_content
-    assert_select "#errores", /Contraseña/
+    assert_select "#errores", /Nombre/
+  end
 
-    post admin_membresias_path, params: { membresia: { email: "corta@principal.test", nombre: "Corta", password: "corta", rol: "cajero" } }
-    assert_response :unprocessable_content
-    refute Usuario.exists?(email: "corta@principal.test")
+  test "el formulario no pide contraseña" do
+    get new_admin_membresia_path
+    assert_response :success
+    assert_select "#form-membresia input[type=password]", count: 0
+    assert_select "#aviso-contrasena", /enlace/
   end
 
   test "no duplica la membresía de alguien que ya está en la empresa" do
@@ -77,7 +91,7 @@ class Admin::MembresiasTest < ActionDispatch::IntegrationTest
 
   test "no asigna una tienda de otra empresa" do
     assert_no_difference [ "Usuario.count", "Membresia.count" ] do
-      post admin_membresias_path, params: { membresia: { email: "t@principal.test", nombre: "T", password: "clave-segura-1",
+      post admin_membresias_path, params: { membresia: { email: "t@principal.test", nombre: "T",
                                                          rol: "cajero", tienda_id: tiendas(:segunda).id } }
     end
     assert_response :unprocessable_content
@@ -88,12 +102,12 @@ class Admin::MembresiasTest < ActionDispatch::IntegrationTest
     assert_redirected_to admin_membresias_path
     assert_equal [ "supervisor", tiendas(:norte).id ], membresias(:cajero).reload.values_at(:rol, :tienda_id)
 
-    patch estado_admin_membresia_path(membresias(:cajero))
+    patch estado_admin_membresia_path(membresias(:cajero)), params: { activa: "0" }
     assert_redirected_to admin_membresias_path
     refute membresias(:cajero).reload.activa
     assert usuarios(:cajero).reload.activo, "el usuario global sigue activo"
 
-    patch estado_admin_membresia_path(membresias(:cajero))
+    patch estado_admin_membresia_path(membresias(:cajero)), params: { activa: "1" }
     assert membresias(:cajero).reload.activa
   end
 
@@ -139,10 +153,10 @@ class Admin::MembresiasTest < ActionDispatch::IntegrationTest
     assert_select "#membresias", /María Cajera/       # cajero de la Tienda Centro
     assert_respuesta_aislada(usuarios(:bodeguero).nombre) # todas las tiendas: fuera de su alcance
 
-    post admin_membresias_path, params: { membresia: { email: "n@principal.test", nombre: "N", password: "clave-segura-1",
+    post admin_membresias_path, params: { membresia: { email: "n@principal.test", nombre: "N",
                                                        rol: "cajero", tienda_id: tiendas(:norte).id } }
     assert_response :unprocessable_content
-    post admin_membresias_path, params: { membresia: { email: "n@principal.test", nombre: "N", password: "clave-segura-1",
+    post admin_membresias_path, params: { membresia: { email: "n@principal.test", nombre: "N",
                                                        rol: "cajero", tienda_id: "" } }
     assert_response :unprocessable_content
     refute Usuario.exists?(email: "n@principal.test")

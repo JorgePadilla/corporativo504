@@ -1,19 +1,20 @@
 # Alta de un usuario en una empresa (frente admin). La usan la administración de la empresa y la consola
 # plataforma ("primer admin").
 #
-#   alta = Admin::AltaMembresia.new(empresa:, email:, nombre:, password:, rol: "cajero", tienda_id: nil)
+#   alta = Admin::AltaMembresia.new(empresa:, email:, nombre:, rol: "cajero", tienda_id: nil)
 #   alta.guardar  # => true / false (alta.errors)
 #
-# - Correo nuevo: crea el Usuario (nombre y contraseña obligatorios) y su membresía.
-# - Correo que ya existe: solo agrega la membresía. El usuario es global (puede estar en otras empresas):
-#   aquí nunca se cambia su nombre, su contraseña ni si está activo.
+# - Correo nuevo: crea el Usuario (nombre obligatorio) con una contraseña al azar que nadie conoce y le manda al
+#   correo el enlace para fijar la suya (PasswordsMailer.reset). Quien da de alta nunca escoge ni ve la
+#   contraseña: el usuario es global y la misma cuenta puede entrar después a otras empresas.
+# - Correo que ya existe: solo agrega la membresía. Aquí nunca se cambia su nombre, su contraseña ni si está
+#   activo (usuario_nuevo? dice cuál de los dos casos fue, para avisarlo en pantalla).
 class Admin::AltaMembresia
   include ActiveModel::Model
   include ActiveModel::Attributes
 
   attribute :email, :string
   attribute :nombre, :string
-  attribute :password, :string
   attribute :rol, :string
   attribute :tienda_id, :integer
 
@@ -43,6 +44,18 @@ class Admin::AltaMembresia
   # true si guardar creó la cuenta (el correo no existía).
   def usuario_nuevo? = @usuario_nuevo == true
 
+  # Aviso para la pantalla después de guardar. hecho: "se agregó a la empresa", "es administrador de ...".
+  # Dice siempre qué pasó con la contraseña: enlace enviado (cuenta nueva) o sin cambio (cuenta que ya existía).
+  def aviso(hecho)
+    if usuario_nuevo?
+      minutos = (usuario.password_reset_token_expires_in / 60).to_i
+      "Usuario #{usuario.nombre} creado: #{hecho}. Le enviamos a #{usuario.email} el enlace para crear su contraseña " \
+        "(vence en #{minutos} minutos; después puede pedir otro con «¿Olvidó su contraseña?» al entrar)."
+    else
+      "#{usuario.nombre} ya tenía cuenta: #{hecho}. Entra con su contraseña de siempre; no se cambió."
+    end
+  end
+
   def guardar
     return false unless valid?
 
@@ -63,7 +76,11 @@ class Admin::AltaMembresia
         raise ActiveRecord::Rollback
       end
     end
-    errors.empty? && @membresia&.persisted?
+    return false unless errors.empty? && @membresia&.persisted?
+
+    # Fuera de la transacción: el correo sale solo si la cuenta quedó guardada.
+    PasswordsMailer.reset(@usuario).deliver_later if usuario_nuevo?
+    true
   rescue ActiveRecord::RecordNotUnique
     errors.add(:email, "ya está registrado; intente de nuevo")
     false
@@ -71,10 +88,10 @@ class Admin::AltaMembresia
 
   private
     def crear_usuario
-      nuevo = Usuario.new(email: email, nombre: nombre, password: password)
+      nuevo = Usuario.new(email: email, nombre: nombre, password: SecureRandom.base58(32))
       return nuevo if nuevo.save
 
-      nuevo.errors.each { |error| errors.add(error.attribute, error.message) unless error.attribute == :password_digest }
+      nuevo.errors.each { |error| errors.add(error.attribute, error.message) unless error.attribute.in?(%i[password password_digest]) }
       nil
     end
 end

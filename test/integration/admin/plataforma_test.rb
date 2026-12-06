@@ -2,6 +2,8 @@ require "test_helper"
 
 # Consola plataforma (/plataforma, solo usuario plataforma): empresas, tiendas, plan y módulos, primer admin.
 class Admin::PlataformaTest < ActionDispatch::IntegrationTest
+  include AdminCorreoHelper
+
   setup { iniciar_sesion(usuarios(:plataforma)) }
 
   test "lista todas las empresas con sus tiendas y admins" do
@@ -31,8 +33,11 @@ class Admin::PlataformaTest < ActionDispatch::IntegrationTest
       assert_equal 1, tienda.bodegas.count
     end
 
-    post plataforma_empresa_admins_path(empresa), params: { membresia: { email: "duena@farmacia.hn", nombre: "Dora Dueña", password: "clave-segura-1" } }
+    assert_enqueued_emails 1 do
+      post plataforma_empresa_admins_path(empresa), params: { membresia: { email: "duena@farmacia.hn", nombre: "Dora Dueña" } }
+    end
     assert_redirected_to plataforma_empresa_path(empresa)
+    assert_match "Le enviamos a duena@farmacia.hn el enlace para crear su contraseña", flash[:notice]
     membresia = Usuario.find_by!(email: "duena@farmacia.hn").membresias.sole
     assert_equal [ empresa.id, "admin", nil ], membresia.values_at(:empresa_id, :rol, :tienda_id)
 
@@ -41,17 +46,22 @@ class Admin::PlataformaTest < ActionDispatch::IntegrationTest
     assert_select "#admins-plataforma", /Dora Dueña/
 
     cerrar_sesion
+    crear_contrasena_desde_correo!("duena@farmacia.hn", "clave-segura-1")
     post session_path, params: { email: "duena@farmacia.hn", password: "clave-segura-1" }
     get admin_root_path
     assert_response :success
     assert_select "#empresa-activa", "Farmacia El Sol"
   end
 
-  test "el primer admin con un correo existente no cambia su contraseña" do
+  test "el primer admin con un correo existente no cambia su contraseña y el aviso lo dice" do
     digest = usuarios(:cajero).password_digest
-    post plataforma_empresa_admins_path(empresas(:secundaria)), params: { membresia: { email: usuarios(:cajero).email, password: "otra-clave-9" } }
+    assert_no_enqueued_emails do
+      post plataforma_empresa_admins_path(empresas(:secundaria)), params: { membresia: { email: usuarios(:cajero).email, password: "otra-clave-9" } }
+    end
 
     assert_redirected_to plataforma_empresa_path(empresas(:secundaria))
+    assert_equal "#{usuarios(:cajero).nombre} ya tenía cuenta: es administrador de #{empresas(:secundaria).nombre_visible}. " \
+                 "Entra con su contraseña de siempre; no se cambió.", flash[:notice]
     assert_equal digest, usuarios(:cajero).reload.password_digest
     assert usuarios(:cajero).membresias.exists?(empresa: empresas(:secundaria), rol: "admin")
   end
@@ -78,7 +88,7 @@ class Admin::PlataformaTest < ActionDispatch::IntegrationTest
   end
 
   test "desactiva y activa una empresa; desactivada nadie entra" do
-    patch estado_plataforma_empresa_path(empresas(:secundaria))
+    patch estado_plataforma_empresa_path(empresas(:secundaria)), params: { activa: "0" }
     assert_redirected_to plataforma_empresa_path(empresas(:secundaria))
     refute empresas(:secundaria).reload.activa
 
@@ -89,7 +99,7 @@ class Admin::PlataformaTest < ActionDispatch::IntegrationTest
     cerrar_sesion
 
     iniciar_sesion(usuarios(:plataforma))
-    patch estado_plataforma_empresa_path(empresas(:secundaria))
+    patch estado_plataforma_empresa_path(empresas(:secundaria)), params: { activa: "1" }
     assert empresas(:secundaria).reload.activa
   end
 

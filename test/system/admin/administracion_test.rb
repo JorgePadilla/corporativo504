@@ -12,11 +12,11 @@ class Admin::AdministracionSistemaTest < ApplicationSystemTestCase
     click_on "+ Agregar usuario"
     fill_in "Correo", with: "lucia@principal.test"
     fill_in "Nombre", with: "Lucía Cajera"
-    fill_in "Contraseña", with: "clave-segura-1"
+    assert_no_field "Contraseña"
     select "Cajero", from: "Rol"
     select "Tienda Norte (001)", from: "Tienda"
     click_on "Guardar usuario"
-    assert_text "Usuario Lucía Cajera creado."
+    assert_text "Usuario Lucía Cajera creado: se agregó a la empresa. Le enviamos a lucia@principal.test el enlace"
     assert_selector "#membresias", text: "Lucía Cajera"
 
     within("#pestanas-admin") { click_on "Cajas" }
@@ -57,8 +57,9 @@ class Admin::AdministracionSistemaTest < ApplicationSystemTestCase
     click_on "+ Crear el primer admin"
     fill_in "Correo", with: "dueno@morazan.hn"
     fill_in "Nombre", with: "Mario Morazán"
-    fill_in "Contraseña", with: "clave-segura-1"
+    assert_no_field "Contraseña"
     click_on "Crear administrador"
+    assert_text "Le enviamos a dueno@morazan.hn el enlace para crear su contraseña"
     assert_selector "#admins-plataforma", text: "Mario Morazán"
   end
 end

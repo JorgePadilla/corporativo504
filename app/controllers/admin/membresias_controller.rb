@@ -1,6 +1,7 @@
 # Usuarios de la empresa activa = sus membresías. Membresia no es tenant: todo se carga con policy_scope,
 # que filtra por la empresa activa (y por tienda si el admin está limitado a una).
 class Admin::MembresiasController < ApplicationController
+  helper Admin::AyudantesDeVista
   before_action :cargar_membresia, only: %i[edit update estado]
 
   def index
@@ -26,8 +27,7 @@ class Admin::MembresiasController < ApplicationController
     end
 
     if @alta.guardar
-      aviso = @alta.usuario_nuevo? ? "Usuario #{@alta.usuario.nombre} creado." : "#{@alta.usuario.nombre} ya tenía cuenta: se agregó a la empresa."
-      redirect_to admin_membresias_path, notice: aviso
+      redirect_to admin_membresias_path, notice: @alta.aviso("se agregó a la empresa")
     else
       render :new, status: :unprocessable_content
     end
@@ -54,11 +54,18 @@ class Admin::MembresiasController < ApplicationController
     end
   end
 
-  # Activa o desactiva la membresía en esta empresa (no el usuario, que es global).
+  # Activa o desactiva la membresía en esta empresa (no el usuario, que es global). El formulario manda el estado
+  # deseado (activa=1 activa; sin él o con 0, desactiva): repetir la petición no deshace la anterior.
   def estado
-    @membresia.update!(activa: !@membresia.activa)
-    accion = @membresia.activa ? "activada" : "desactivada"
-    redirect_to admin_membresias_path, notice: "Membresía de #{@membresia.usuario.nombre} #{accion}."
+    activa = params[:activa] == "1"
+    accion = activa ? "activada" : "desactivada"
+    if @membresia.activa == activa
+      aviso = "La membresía de #{@membresia.usuario.nombre} ya estaba #{accion}."
+    else
+      @membresia.update!(activa: activa)
+      aviso = "Membresía de #{@membresia.usuario.nombre} #{accion}."
+    end
+    redirect_to admin_membresias_path, notice: aviso
   end
 
   private
@@ -69,7 +76,7 @@ class Admin::MembresiasController < ApplicationController
     end
 
     def params_alta
-      atributos = params.expect(membresia: %i[email nombre password rol tienda_id]).to_h.symbolize_keys
+      atributos = params.expect(membresia: %i[email nombre rol tienda_id]).to_h.symbolize_keys
       atributos[:tienda_id] = atributos[:tienda_id].presence
       atributos
     end

@@ -9,17 +9,14 @@
     <%= f.label :email, "Correo", class: "etiqueta" %>
     <%= f.email_field :email, class: "campo", required: true, autocomplete: "off" %>
   </div>
-  <div class="grid gap-4 sm:grid-cols-2">
-    <div>
-      <%= f.label :nombre, "Nombre", class: "etiqueta" %>
-      <%= f.text_field :nombre, class: "campo", autocomplete: "off" %>
-    </div>
-    <div>
-      <%= f.label :password, "Contraseña", class: "etiqueta" %>
-      <%= f.password_field :password, class: "campo", autocomplete: "new-password", minlength: Usuario::CLAVE_MINIMA %>
-    </div>
+  <div>
+    <%= f.label :nombre, "Nombre", class: "etiqueta" %>
+    <%= f.text_field :nombre, class: "campo", autocomplete: "off" %>
   </div>
-  <p class="text-xs text-tenue">Nombre y contraseña solo para un correo nuevo (al menos <%= Usuario::CLAVE_MINIMA %> caracteres).</p>
+  <p class="text-xs text-tenue" id="aviso-contrasena">
+    El nombre solo se usa si el correo es nuevo. La contraseña la crea la persona con el enlace que le enviamos a ese
+    correo; si el correo ya tiene cuenta, entra con su contraseña de siempre (no se cambia).
+  </p>
   <div class="flex gap-2">
     <%= f.submit "Crear administrador", class: "boton-primario cursor-pointer" %>
     <%= link_to "Cancelar", plataforma_empresa_path(@empresa), class: "boton-secundario" %>

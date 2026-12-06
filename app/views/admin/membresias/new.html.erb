@@ -12,17 +12,14 @@
     <%= f.email_field :email, class: "campo", required: true, autocomplete: "off" %>
   </div>
 
-  <fieldset class="grid gap-4 rounded-xl border border-dashed border-borde p-4 sm:grid-cols-2">
+  <fieldset class="rounded-xl border border-dashed border-borde p-4">
     <legend class="px-1 text-sm text-tenue">Solo si el correo es nuevo</legend>
-    <div>
-      <%= f.label :nombre, "Nombre", class: "etiqueta" %>
-      <%= f.text_field :nombre, class: "campo", autocomplete: "off" %>
-    </div>
-    <div>
-      <%= f.label :password, "Contraseña", class: "etiqueta" %>
-      <%= f.password_field :password, class: "campo", autocomplete: "new-password", minlength: Usuario::CLAVE_MINIMA %>
-      <p class="mt-1 text-xs text-tenue">Al menos <%= Usuario::CLAVE_MINIMA %> caracteres.</p>
-    </div>
+    <%= f.label :nombre, "Nombre", class: "etiqueta" %>
+    <%= f.text_field :nombre, class: "campo", autocomplete: "off" %>
+    <p class="mt-2 text-xs text-tenue" id="aviso-contrasena">
+      La contraseña la crea la persona: le enviamos a ese correo un enlace para hacerlo. Nadie más la escoge ni la ve,
+      porque la misma cuenta puede entrar a otras empresas.
+    </p>
   </fieldset>
 
   <%= render "admin/membresias/rol_y_tienda", f: f, tiendas: @tiendas %>
