@@ -1,6 +1,8 @@
 name: CI
 
-# Corre bin/qa: los mismos pasos que en local (config/ci.rb).
+# Corre bin/qa --final: los mismos pasos que en local (config/ci.rb), con las pruebas de concurrencia y respaldo.
+# Las de rendimiento (tiempos) se saltan aquí (QA_SIN_RENDIMIENTO=1): en máquinas compartidas no son confiables;
+# corren con bin/qa --final en local.
 on:
   pull_request:
   push:
@@ -12,6 +14,7 @@ jobs:
     timeout-minutes: 30
     env:
       CI: "true"
+      QA_SIN_RENDIMIENTO: "1"
       RUBOCOP_CACHE_ROOT: tmp/rubocop
 
     steps:
@@ -38,8 +41,8 @@ jobs:
           restore-keys: |
             rubocop-${{ runner.os }}-${{ env.DEPENDENCIES_HASH }}-
 
-      - name: QA (bin/qa)
-        run: bin/qa
+      - name: QA (bin/qa --final, sin rendimiento)
+        run: bin/qa --final
 
       - name: Keep screenshots from failed system tests
         uses: actions/upload-artifact@v4

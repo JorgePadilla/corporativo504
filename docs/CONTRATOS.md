@@ -296,10 +296,12 @@ plataforma lo usa y autoriza con `plataforma?`; consulta con `ActsAsTenant.witho
   - `assert_aislado` sirve también con las vistas sin llave primaria (`VentaDiaria`, `NotaCreditoDiaria`): compara
     por `empresa_id`.
   - `solo_qa_final! :concurrencia | :rendimiento | :respaldo` — la prueba corre solo con `bin/qa --final`.
+    CI corre `bin/qa --final` con `QA_SIN_RENDIMIENTO=1`: concurrencia y respaldo corren en cada PR; rendimiento
+    (tiempos) solo en local.
 - System tests: `ApplicationSystemTestCase` (Chrome headless, 1400×1000, con el arreglo de Chrome 158 y la consola
   del navegador disponible en `page.driver.browser.logs.get(:browser)`).
 - `bin/qa` = `bin/ci`: rubocop, bundler-audit, importmap audit, brakeman, zeitwerk, pruebas, system tests, seeds,
-  `qa:criterios` y `qa:tenant`. CI de GitHub corre `bin/qa`.
+  `qa:criterios` y `qa:tenant`. CI de GitHub corre `bin/qa --final` (sin las de rendimiento).
 - `qa:criterios` (`Qa::Criterios`): cada fila del plan una sola vez en `test/criterios.yml`; un criterio `cumplido`
   apunta a un archivo `test/..._test.rb` que existe y, si tiene `etiqueta`, ese archivo llama
   `solo_qa_final! :<etiqueta>`.

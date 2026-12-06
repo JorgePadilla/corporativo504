@@ -69,7 +69,7 @@
 ## Fase 1: decisiones del 5 de diciembre de 2026
 - **Versiones:** Ruby 4.0.10 (última 4.x estable) y Rails 8.1.4.x. Si alguna gem del stack no funciona con Ruby 4, se usa Ruby 3.4.x.
 - **Nombre técnico:** `corporativo504` (módulo `Corporativo504`, servicio y volumen de Kamal `corporativo504`). El nombre visible sale de `APP_NAME`.
-- **Repositorio:** privado `JorgePadilla/corporativo504`; CI corre `bin/qa` en cada PR.
+- **Repositorio:** privado `JorgePadilla/corporativo504`; CI corre `bin/qa --final` en cada PR (sin las pruebas de rendimiento: `QA_SIN_RENDIMIENTO=1`).
 - **Efectivo y vuelto:** `pagos.monto_centavos` = lo aplicado a la factura; `efectivo_recibido_centavos` y `vuelto_centavos` aparte.
 - **Permisos por rol (Pundit):**
   | Rol | Puede |

@@ -1,5 +1,6 @@
 # Run using bin/ci (o bin/qa, que es lo mismo; bin/qa --final agrega QA_FINAL=1).
-# .github/workflows/ci.yml corre bin/qa: CI y local hacen exactamente estos pasos.
+# .github/workflows/ci.yml corre bin/qa --final con QA_SIN_RENDIMIENTO=1: CI y local hacen exactamente estos pasos
+# (en CI se saltan solo las pruebas de rendimiento).
 
 CI.run do
   step "Setup", "bin/setup --skip-server"

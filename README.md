@@ -18,8 +18,11 @@ bin/dev                 # http://localhost:3000
 ## QA
 
 ```
-bin/qa                  # linter, seguridad, zeitwerk, todas las pruebas y los criterios de aprobación
+bin/qa                  # linter, seguridad, zeitwerk, todas las pruebas, criterios de aprobación y salidas del tenant
 bin/qa --final          # además: concurrencia del CAI, rendimiento y restauración de respaldo
 ```
+
+CI de GitHub corre `bin/qa --final` con `QA_SIN_RENDIMIENTO=1`: concurrencia y respaldo en cada PR; las pruebas
+de rendimiento (tiempos) solo en local, porque las máquinas de CI no dan tiempos confiables.
 
 `.kamal/secrets` y `config/master.key` no se suben al repositorio.

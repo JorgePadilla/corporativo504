@@ -2,6 +2,7 @@
 # QA completo: bin/qa corre bin/ci (estilo, seguridad, zeitwerk, pruebas, system tests, seeds, criterios).
 #   bin/qa           lo de cada PR
 #   bin/qa --final   además las pruebas de concurrencia, rendimiento y respaldo (QA_FINAL=1)
+#                    CI de GitHub corre bin/qa --final con QA_SIN_RENDIMIENTO=1 (sin las de rendimiento)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
