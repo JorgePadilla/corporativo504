@@ -22,7 +22,6 @@
   prueba: test/integration/fiscal/cai_vencido_o_agotado_test.rb
   dueño: fiscal
   estado: cumplido
-  nota: el bloqueo y el aviso salen de Facturacion::Emision (Facturacion::Error); la pantalla de pos muestra el mensaje
 
 - criterio: "Caja: Apertura, ventas, gastos y cierre → Efectivo esperado = fondo + ventas en efectivo + entradas − salidas"
   prueba: test/integration/caja/cuadre_de_caja_test.rb
