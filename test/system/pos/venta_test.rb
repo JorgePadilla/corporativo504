@@ -3,6 +3,8 @@ require "application_system_test_case"
 # Venta en la caja de punta a punta en el navegador: escáner, tarjetas, media libra, cantidad manual,
 # descuento, efectivo y vuelto, COBRAR (un solo envío) y el panel "Venta lista".
 class PosVentaSistemaTest < ApplicationSystemTestCase
+  include PosConsolaLimpia # el cobro rechazado (422) no ensucia la consola de la prueba siguiente
+
   setup do
     @caja = cajas(:caja1)
   end
