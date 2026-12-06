@@ -39,6 +39,7 @@
         <%= link_to "Editar", edit_admin_cai_rango_path(rango) %>
       <% end %>
       <%= button_to (rango.activo ? "Dar de baja" : "Reactivar"), estado_admin_cai_rango_path(rango), method: :patch,
+            params: { activo: (rango.activo ? "0" : "1") },
             class: (rango.activo ? "text-error hover:underline" : "text-exito hover:underline"),
             form: { data: { turbo_confirm: (rango.activo ? "¿Dar de baja este rango CAI? Los números sin usar se informan al SAR (Art. 42)." : nil) } } %>
     </div>

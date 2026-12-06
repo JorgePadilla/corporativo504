@@ -18,6 +18,7 @@
       <div class="flex justify-end gap-3">
         <%= link_to "Editar", edit_admin_membresia_path(m) %>
         <%= button_to (m.activa ? "Desactivar" : "Activar"), estado_admin_membresia_path(m), method: :patch,
+              params: { activa: (m.activa ? "0" : "1") },
               class: (m.activa ? "text-error hover:underline" : "text-exito hover:underline"),
               form: { data: { turbo_confirm: (m.activa ? "¿Desactivar a #{m.usuario.nombre} en esta empresa?" : nil) } } %>
       </div>

@@ -3,6 +3,7 @@
   <% c.with_acciones do %>
     <%= link_to "Editar", edit_plataforma_empresa_path(@empresa), class: "boton-secundario" %>
     <%= button_to (@empresa.activa ? "Desactivar empresa" : "Activar empresa"), estado_plataforma_empresa_path(@empresa), method: :patch,
+          params: { activa: (@empresa.activa ? "0" : "1") },
           class: (@empresa.activa ? "boton-secundario text-error" : "boton-primario"),
           form: { data: { turbo_confirm: (@empresa.activa ? "Nadie podrá entrar a #{@empresa.nombre_visible}. ¿Desactivarla?" : nil) } } %>
   <% end %>

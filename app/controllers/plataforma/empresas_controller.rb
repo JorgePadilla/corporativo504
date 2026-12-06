@@ -53,9 +53,17 @@ class Plataforma::EmpresasController < Plataforma::BaseController
   end
 
   # Activa o desactiva la empresa: desactivada, nadie entra a ella (EmpresaActiva la rechaza en cada request).
+  # El formulario manda el estado deseado (activa=1 activa; sin él o con 0, desactiva): repetir la petición no
+  # deshace la anterior.
   def estado
     authorize [ :plataforma, @empresa ]
-    @empresa.update!(activa: !@empresa.activa)
-    redirect_to plataforma_empresa_path(@empresa), notice: @empresa.activa ? "Empresa activada." : "Empresa desactivada."
+    activa = params[:activa] == "1"
+    if @empresa.activa == activa
+      aviso = activa ? "La empresa ya estaba activa." : "La empresa ya estaba desactivada."
+    else
+      @empresa.update!(activa: activa)
+      aviso = activa ? "Empresa activada." : "Empresa desactivada."
+    end
+    redirect_to plataforma_empresa_path(@empresa), notice: aviso
   end
 end

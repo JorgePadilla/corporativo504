@@ -82,14 +82,14 @@ class Admin::CaiRangosTest < ActionDispatch::IntegrationTest
   end
 
   test "da de baja y reactiva un rango" do
-    patch estado_admin_cai_rango_path(cai_rangos(:caja2_factura))
+    patch estado_admin_cai_rango_path(cai_rangos(:caja2_factura)), params: { activo: "0" }
     assert_redirected_to admin_cai_rangos_path
     refute sin_tenant { cai_rangos(:caja2_factura).reload.activo }
 
     get admin_cai_rangos_path
     assert_select "#rangos-cai tr", text: /Caja 2.*Dado de baja/m
 
-    patch estado_admin_cai_rango_path(cai_rangos(:caja2_factura))
+    patch estado_admin_cai_rango_path(cai_rangos(:caja2_factura)), params: { activo: "1" }
     assert sin_tenant { cai_rangos(:caja2_factura).reload.activo }
   end
 
