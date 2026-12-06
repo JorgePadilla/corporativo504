@@ -1,6 +1,6 @@
 # Datos del panel (docs/bosquejos/Main.dc.html) para la membresía activa. Cada bloque lo pinta la vista solo si el
 # rol puede verlo: toda cifra de ventas (KPIs, gráfica de 7 días, diferencias de caja) exige ver_ventas;
-# productos bajo el mínimo, ver_inventario; avisos de CAI, ver_facturas; el turno propio, operar_caja_propia.
+# productos bajo el mínimo, ver_inventario y el módulo inventario (ExistenciaPolicy); avisos de CAI, ver_facturas; el turno propio, operar_caja_propia.
 #
 #   panel = Reportes::Panel.new(tiendas: Current.tiendas_permitidas, usuario: Current.usuario)
 #   panel.hoy.neto.total     # ventas del día − notas de crédito
@@ -12,10 +12,13 @@ module Reportes
 
     attr_reader :tiendas, :usuario, :fecha
 
-    def initialize(tiendas:, usuario:, fecha: Periodo.hoy)
+    # tiendas_inventario: ids de las tiendas con el módulo inventario (Membresia#tiendas_con_modulo). Productos bajo el
+    # mínimo solo sale de esas; nil = no filtra por módulo.
+    def initialize(tiendas:, usuario:, fecha: Periodo.hoy, tiendas_inventario: nil)
       @tiendas = tiendas
       @usuario = usuario
       @fecha = fecha
+      @tiendas_inventario = tiendas_inventario
     end
 
     def hoy = @hoy ||= Cierre.new(periodo: "dia", fecha: fecha, tiendas: tiendas)
@@ -62,14 +65,18 @@ module Reportes
                                 .includes(caja: :tienda).order(:abierta_at).to_a
     end
 
+    # Existencias de las bodegas activas de las tiendas permitidas que tienen el módulo inventario.
     def bajo_minimo
-      @bajo_minimo ||= Existencia.joins(:producto, :bodega)
-                                 .where(bodegas: { tienda_id: tiendas, activa: true }, productos: { activo: true })
-                                 .where("productos.stock_minimo_milesimas > 0")
-                                 .where("existencias.cantidad_milesimas <= productos.stock_minimo_milesimas")
-                                 .includes(:producto, :bodega)
-                                 .order(Arel.sql("existencias.cantidad_milesimas - productos.stock_minimo_milesimas"))
-                                 .limit(LIMITE_BAJO_MINIMO).to_a
+      @bajo_minimo ||= begin
+        bodegas = Bodega.where(tienda_id: tiendas, activa: true)
+        bodegas = bodegas.where(tienda_id: @tiendas_inventario) unless @tiendas_inventario.nil?
+        Existencia.joins(:producto).where(bodega_id: bodegas.select(:id), productos: { activo: true })
+                  .where("productos.stock_minimo_milesimas > 0")
+                  .where("existencias.cantidad_milesimas <= productos.stock_minimo_milesimas")
+                  .includes(:producto, :bodega)
+                  .order(Arel.sql("existencias.cantidad_milesimas - productos.stock_minimo_milesimas"))
+                  .limit(LIMITE_BAJO_MINIMO).to_a
+      end
     end
 
     # Avisos de CAI por caja y tipo de documento: se avisa solo si ningún rango vigente de ese grupo está sano por sí
