@@ -236,6 +236,17 @@ class PosVentaTest < ActionDispatch::IntegrationTest
     assert_select "[role=status]", text: /No hay productos/
   end
 
+  test "carrito vacío o mal formado: aviso, sin error del servidor" do
+    iniciar_sesion(usuarios(:cajero))
+    assert_no_difference(-> { facturas }) do
+      post pos_cobros_path(@caja), params: { forma: "efectivo" }
+      assert_response :unprocessable_entity
+      post pos_cobros_path(@caja), params: { lineas: [ "x" ], forma: "efectivo" }
+      assert_response :unprocessable_entity
+    end
+    assert_select "#alert", "Agregue al menos un producto a la venta."
+  end
+
   private
     def lempiras_de(centavos) = Dinero.lempiras(centavos)
 end

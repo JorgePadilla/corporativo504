@@ -27,7 +27,7 @@ class Pos::CobrosController < Pos::BaseController
     def parametros_de_lineas
       lineas = params[:lineas]
       lineas = lineas.values if lineas.respond_to?(:values) && !lineas.is_a?(Array)
-      Array(lineas).map { |l| l.permit(:producto_id, :cantidad, :descuento) }
+      Array(lineas).select { |l| l.respond_to?(:permit) }.map { |l| l.permit(:producto_id, :cantidad, :descuento) }
     end
 
     def productos_de(lineas)
