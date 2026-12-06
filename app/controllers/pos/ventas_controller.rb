@@ -10,7 +10,7 @@ class Pos::VentasController < Pos::BaseController
     return caja_cerrada if @sesion.nil?
 
     preparar_pantalla
-    @venta = venta_lista(params[:venta])
+    @venta = venta_lista(texto_param(:venta))
   end
 
   private

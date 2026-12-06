@@ -289,6 +289,26 @@ class PosVentaTest < ActionDispatch::IntegrationTest
     assert_select "#alert", "Agregue al menos un producto a la venta."
   end
 
+  test "parámetros con forma de hash (URL armada a mano): se ignoran, sin error del servidor" do
+    iniciar_sesion(usuarios(:cajero))
+    get pos_productos_path(@caja, categoria: { a: "b" })
+    assert_response :success
+    assert_select "#pos-tarjetas button[aria-label=?]", "Agregar Arroz Progreso 1 lb"
+    get pos_productos_path(@caja, q: { a: "b" })
+    assert_response :success
+    get pos_venta_path(@caja, venta: { a: "b" })
+    assert_response :success
+    assert_select "#venta-lista-titulo", count: 0
+    get pos_clientes_path(documento: { a: "b" }), as: :json
+    assert_response :success
+    assert_equal({ "encontrado" => false, "nombre" => nil }, response.parsed_body)
+
+    cobrar(cliente_documento: { a: "b" }, cliente_nombre: { a: "b" }, forma: { a: "b" }, efectivo_recibido: { a: "b" },
+           referencia: { a: "b" }, serie_vista: { a: "b" })
+    assert_response :unprocessable_entity
+    assert_select "#alert", "Escoja la forma de pago."
+  end
+
   private
     def lempiras_de(centavos) = Dinero.lempiras(centavos)
 end

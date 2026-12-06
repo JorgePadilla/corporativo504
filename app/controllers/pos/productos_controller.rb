@@ -5,8 +5,8 @@ class Pos::ProductosController < Pos::BaseController
 
   def index
     autorizar_venta
-    @categoria = params[:categoria].presence
-    @q = params[:q].to_s.strip
+    @categoria = texto_param(:categoria).presence
+    @q = texto_param(:q).to_s.strip
     @productos = buscar_productos(q: @q, categoria: @categoria)
     @existencias = existencias_de(@productos)
     @categorias = Producto.activos.where.not(categoria: [ nil, "" ]).distinct.order(:categoria).pluck(:categoria)

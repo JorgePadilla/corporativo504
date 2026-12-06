@@ -8,6 +8,12 @@ class Pos::BaseController < ApplicationController
   helper Pos::VentaHelper
 
   private
+    # Un parámetro de texto: si llega con otra forma (p. ej. ?categoria[a]=b en una URL armada a mano), nil.
+    def texto_param(clave)
+      valor = params[clave]
+      valor if valor.is_a?(String)
+    end
+
     def cargar_caja
       @caja = Caja.activas.includes(:tienda, :bodega).find(params[:caja_id])
     end

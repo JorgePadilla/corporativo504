@@ -4,7 +4,7 @@ class Pos::ClientesController < Pos::BaseController
   def index
     authorize Cliente, :index?
     tipo, numero = begin
-      Cliente.documento_de_venta(params[:documento])
+      Cliente.documento_de_venta(texto_param(:documento))
     rescue Ventas::Error
       nil
     end

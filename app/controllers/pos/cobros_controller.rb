@@ -43,11 +43,11 @@ class Pos::CobrosController < Pos::BaseController
           { producto: producto, cantidad_milesimas: cantidad(linea[:cantidad], producto),
             descuento_centavos: Pos::Monto.centavos(linea[:descuento], campo: "El descuento de #{producto.nombre}") || 0 }
         end,
-        forma: params[:forma].to_s,
-        cliente_documento: params[:cliente_documento], cliente_nombre: params[:cliente_nombre],
-        efectivo_recibido_centavos: (Pos::Monto.centavos(params[:efectivo_recibido], campo: "El efectivo recibido") if params[:forma].to_s == "efectivo"),
-        referencia: params[:referencia],
-        serie_vista: (Integer(params[:serie_vista], 10) if params[:serie_vista].to_s.match?(/\A\d+\z/))
+        forma: texto_param(:forma).to_s,
+        cliente_documento: texto_param(:cliente_documento), cliente_nombre: texto_param(:cliente_nombre),
+        efectivo_recibido_centavos: (Pos::Monto.centavos(texto_param(:efectivo_recibido), campo: "El efectivo recibido") if texto_param(:forma) == "efectivo"),
+        referencia: texto_param(:referencia),
+        serie_vista: (Integer(texto_param(:serie_vista), 10) if texto_param(:serie_vista).to_s.match?(/\A\d+\z/))
       }
     end
 
