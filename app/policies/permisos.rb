@@ -1,0 +1,59 @@
+# Matriz de permisos por rol (docs/DECISIONES.md, "Permisos por rol"), como datos.
+# Las políticas de cada frente preguntan Permisos.permite?(rol, :accion); nunca comparan roles a mano.
+#
+#   admin       todo: usuarios, CAI, tiendas, cajas, configuración, más lo de abajo
+#   supervisor  vender, abrir y cerrar cualquier caja de su tienda, anular facturas, notas de crédito,
+#               reportes, ver inventario, aprobar diferencias de cierre
+#   cajero      vender, abrir y cerrar SU caja, ver productos y precios
+#               (no anula, no ve reportes, no ajusta inventario)
+#   bodeguero   productos, compras, ajustes, traslados, kardex (no vende, no ve reportes de ventas)
+#
+# Una acción nueva se agrega aquí (archivo de la fundación) con su prueba en test/policies/permisos_test.rb.
+module Permisos
+  TODOS = %w[admin supervisor cajero bodeguero].freeze
+
+  MATRIZ = {
+    # Panel y catálogo
+    ver_panel:                  TODOS,
+    ver_productos:              TODOS,                                  # productos y precios
+    # Venta y caja
+    vender:                     %w[admin supervisor cajero],
+    operar_caja_propia:         %w[admin supervisor cajero],            # abrir y cerrar SU caja
+    operar_cajas_tienda:        %w[admin supervisor],                   # abrir y cerrar cualquier caja de su tienda
+    registrar_movimientos_caja: %w[admin supervisor cajero],            # entradas y salidas del turno
+    aprobar_diferencias_cierre: %w[admin supervisor],
+    # Fiscal
+    ver_facturas:               %w[admin supervisor],
+    anular_facturas:            %w[admin supervisor],
+    emitir_notas_credito:       %w[admin supervisor],
+    exportar_sar:               %w[admin],
+    # Inventario
+    ver_inventario:             %w[admin supervisor bodeguero],         # existencias por bodega
+    gestionar_productos:        %w[admin bodeguero],
+    registrar_compras:          %w[admin bodeguero],
+    ajustar_inventario:         %w[admin bodeguero],
+    trasladar_inventario:       %w[admin bodeguero],
+    ver_kardex:                 %w[admin supervisor bodeguero],
+    # Reportes
+    ver_reportes:               %w[admin supervisor],
+    # Administración de la empresa
+    gestionar_usuarios:         %w[admin],
+    gestionar_cai:              %w[admin],
+    gestionar_tiendas:          %w[admin],
+    gestionar_cajas:            %w[admin],
+    gestionar_bodegas:          %w[admin],
+    configurar_empresa:         %w[admin]
+  }.transform_values(&:freeze).freeze
+
+  module_function
+
+  # rol: "admin" | "supervisor" | "cajero" | "bodeguero" | nil. Acción desconocida => KeyError
+  # (un typo falla en voz alta en vez de negar en silencio).
+  def permite?(rol, accion)
+    roles = MATRIZ.fetch(accion.to_sym) { raise KeyError, "Acción de permisos desconocida: #{accion.inspect}" }
+    rol.present? && roles.include?(rol.to_s)
+  end
+
+  def acciones = MATRIZ.keys
+  def acciones_de(rol) = MATRIZ.select { |_accion, roles| roles.include?(rol.to_s) }.keys
+end

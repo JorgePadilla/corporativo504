@@ -1,0 +1,108 @@
+require "test_helper"
+
+# Criterios de docs/PLAN.md (Multi-tenant y Roles): la empresa activa se verifica en cada request.
+class EmpresaActivaTest < ActionDispatch::IntegrationTest
+  def sesion_actual = SesionUsuario.order(:id).last
+
+  test "llena Current y fija el tenant de la empresa activa" do
+    iniciar_sesion(usuarios(:cajero))
+    get root_path
+
+    assert_response :success
+    assert_select "#empresa-activa", empresas(:principal).nombre_visible
+    assert_select "#usuario-actual", usuarios(:cajero).nombre
+  end
+
+  test "una membresía desactivada saca al usuario a escoger empresa (o a sin acceso)" do
+    iniciar_sesion(usuarios(:cajero))
+    get root_path
+    assert_response :success
+
+    membresias(:cajero).update!(activa: false)
+    get root_path
+
+    assert_redirected_to sin_acceso_path
+    assert_nil sesion_actual.reload.empresa_id
+  end
+
+  test "membresía desactivada con otra empresa disponible: vuelve a escoger empresa" do
+    iniciar_sesion(usuarios(:dueno), empresa: empresas(:secundaria))
+    membresias(:dueno_segunda).update!(activa: false)
+
+    get root_path
+    assert_redirected_to seleccion_empresa_path
+    assert_equal "Ya no tiene acceso a esa empresa.", flash[:alert]
+  end
+
+  test "una sesión que apunta a una empresa sin membresía se rechaza" do
+    iniciar_sesion(usuarios(:cajero))
+    sesion_actual.update!(empresa_id: empresas(:secundaria).id)
+
+    get root_path
+    assert_redirected_to seleccion_empresa_path
+    assert_nil sesion_actual.reload.empresa_id
+
+    follow_redirect! # su única empresa vigente queda escogida de nuevo
+    assert_redirected_to root_path
+    assert_equal empresas(:principal).id, sesion_actual.reload.empresa_id
+  end
+
+  test "no se puede escoger una empresa sin membresía" do
+    iniciar_sesion(usuarios(:cajero))
+    patch seleccion_empresa_path, params: { empresa_id: empresas(:secundaria).id }
+
+    assert_redirected_to seleccion_empresa_path
+    assert_equal empresas(:principal).id, sesion_actual.reload.empresa_id
+  end
+
+  test "un usuario desactivado vuelve al login en el siguiente request" do
+    iniciar_sesion(usuarios(:admin))
+    usuarios(:admin).update!(activo: false)
+
+    get root_path
+    assert_redirected_to new_session_path
+  end
+
+  test "una empresa desactivada deja de estar disponible" do
+    iniciar_sesion(usuarios(:dueno), empresa: empresas(:secundaria))
+    empresas(:secundaria).update!(activa: false)
+
+    get root_path
+    assert_redirected_to seleccion_empresa_path
+  end
+
+  test "el dueño solo ve la empresa activa y tiene el rol de esa membresía" do
+    iniciar_sesion(usuarios(:dueno), empresa: empresas(:principal))
+    get root_path
+    assert_select "#empresa-activa", empresas(:principal).nombre_visible
+    assert_select "a[href=?]", admin_root_path      # admin en la principal
+    get admin_root_path
+    assert_response :success
+
+    patch seleccion_empresa_path, params: { empresa_id: empresas(:secundaria).id }
+    get root_path
+    assert_select "#empresa-activa", empresas(:secundaria).nombre_visible
+    assert_respuesta_aislada(empresas(:principal).nombre_visible)
+    assert_select "a[href=?]", admin_root_path, count: 0 # cajero en la segunda
+    get admin_root_path
+    assert_response :forbidden
+    get pos_root_path
+    assert_response :success
+  end
+
+  test "el cajero no entra a reportes ni a inventario de ajustes" do
+    iniciar_sesion(usuarios(:cajero))
+
+    get reportes_root_path
+    assert_response :forbidden
+    get admin_root_path
+    assert_response :forbidden
+  end
+
+  test "el tenant no queda fijado después del request" do
+    iniciar_sesion(usuarios(:cajero))
+    get root_path
+
+    assert_nil ActsAsTenant.current_tenant
+  end
+end

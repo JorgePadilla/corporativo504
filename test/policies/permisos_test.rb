@@ -1,0 +1,54 @@
+require "test_helper"
+
+# La matriz de docs/DECISIONES.md ("Permisos por rol").
+class PermisosTest < ActiveSupport::TestCase
+  ESPERADO = {
+    "admin" => Permisos.acciones,
+    "supervisor" => %i[ver_panel ver_productos vender operar_caja_propia operar_cajas_tienda registrar_movimientos_caja
+                       aprobar_diferencias_cierre ver_facturas anular_facturas emitir_notas_credito ver_inventario
+                       ver_kardex ver_reportes],
+    "cajero" => %i[ver_panel ver_productos vender operar_caja_propia registrar_movimientos_caja],
+    "bodeguero" => %i[ver_panel ver_productos ver_inventario gestionar_productos registrar_compras ajustar_inventario
+                      trasladar_inventario ver_kardex]
+  }.freeze
+
+  test "la matriz completa por rol" do
+    ESPERADO.each do |rol, acciones|
+      assert_equal acciones.sort, Permisos.acciones_de(rol).sort, "Permisos de #{rol}"
+      Permisos.acciones.each do |accion|
+        assert_equal acciones.include?(accion), Permisos.permite?(rol, accion), "#{rol} / #{accion}"
+      end
+    end
+  end
+
+  test "el cajero no ve reportes, no anula y no ajusta inventario" do
+    refute Permisos.permite?("cajero", :ver_reportes)
+    refute Permisos.permite?("cajero", :anular_facturas)
+    refute Permisos.permite?("cajero", :ajustar_inventario)
+    refute Permisos.permite?("cajero", :operar_cajas_tienda)
+  end
+
+  test "el bodeguero no vende ni ve reportes de ventas" do
+    refute Permisos.permite?("bodeguero", :vender)
+    refute Permisos.permite?("bodeguero", :ver_reportes)
+  end
+
+  test "sin rol no hay permisos; una acción desconocida falla" do
+    refute Permisos.permite?(nil, :ver_panel)
+    refute Permisos.permite?("gerente", :ver_panel)
+    assert_raises(KeyError) { Permisos.permite?("admin", :accion_que_no_existe) }
+  end
+
+  test "NavegacionPolicy por rol" do
+    politica = ->(membresia) { NavegacionPolicy.new(membresias(membresia), :navegacion) }
+
+    assert politica.(:cajero).pos?
+    refute politica.(:cajero).reportes?
+    refute politica.(:cajero).admin?
+    assert politica.(:bodeguero).inventario?
+    refute politica.(:bodeguero).pos?
+    assert politica.(:supervisor).reportes?
+    assert politica.(:admin).admin?
+    refute NavegacionPolicy.new(nil, :navegacion).panel?
+  end
+end

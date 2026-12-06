@@ -1,0 +1,3 @@
+<% content_for :title, "Panel" %>
+<%= render PageHeaderComponent.new(titulo: "Panel", subtitulo: Current.empresa.nombre_visible) %>
+<%= render EstadoVacioComponent.new(titulo: "En construcción", descripcion: "El panel con las ventas del día llegará con los reportes.") %>

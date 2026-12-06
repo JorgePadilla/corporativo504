@@ -1,14 +1,17 @@
+# Cada frente tiene su archivo en config/routes/<frente>.rb (docs/CONTRATOS.md).
+# Este archivo es de la fundación: no se edita en los frentes.
 Rails.application.routes.draw do
-  # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html
+  draw(:auth)
+  draw(:plataforma)
+  draw(:fiscal)
+  draw(:pos)
+  draw(:caja)
+  draw(:inventario)
+  draw(:admin)
+  draw(:reportes)
 
-  # Reveal health status on /up that returns 200 if the app boots with no exceptions, otherwise 500.
-  # Can be used by load balancers and uptime monitors to verify that the app is live.
+  # Health check para kamal-proxy y monitoreo.
   get "up" => "rails/health#show", as: :rails_health_check
 
-  # Render dynamic PWA files from app/views/pwa/* (remember to link manifest in application.html.erb)
-  # get "manifest" => "rails/pwa#manifest", as: :pwa_manifest
-  # get "service-worker" => "rails/pwa#service_worker", as: :pwa_service_worker
-
-  # Defines the root path route ("/")
-  # root "posts#index"
+  root "panel#show"
 end

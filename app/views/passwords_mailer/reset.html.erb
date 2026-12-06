@@ -1,0 +1,6 @@
+<p>
+  Puede cambiar su contraseña en
+  <%= link_to "esta página", edit_password_url(@usuario.password_reset_token) %>.
+
+  El enlace vence en <%= distance_of_time_in_words(0, @usuario.password_reset_token_expires_in) %>.
+</p>
