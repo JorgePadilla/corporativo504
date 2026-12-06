@@ -26,7 +26,9 @@ class ConsumoOrdenesConsumoTest < ActionDispatch::IntegrationTest
     end
     %i[cajero supervisor].each do |rol|
       iniciar_sesion(usuarios(rol))
-      [ inventario_consumos_path, new_inventario_consumo_path, inventario_consumo_path(orden) ].each do |ruta|
+      # Una orden que no existe también es 403 (no 404): sin permiso no se sabe qué números existen.
+      [ inventario_consumos_path, new_inventario_consumo_path, inventario_consumo_path(orden),
+        inventario_consumo_path(id: 999_999) ].each do |ruta|
         get ruta
         assert_response :forbidden, "#{rol}: #{ruta}"
       end
@@ -137,6 +139,27 @@ class ConsumoOrdenesConsumoTest < ActionDispatch::IntegrationTest
     # Otro formulario (otro token) sí es otra orden.
     post inventario_consumos_path, params: parametros(token: SecureRandom.urlsafe_base64(24))
     assert_equal 2, ordenes
+  end
+
+  test "mismo token con otros insumos (volvió atrás y cambió la orden): no redirige en silencio ni pierde la orden" do
+    iniciar_sesion(usuarios(:bodeguero))
+    token = SecureRandom.urlsafe_base64(24)
+    post inventario_consumos_path, params: parametros(token: token)
+    assert_equal 1, ordenes
+
+    otra = { "0" => { producto_id: productos(:frijol).id, cantidad: "3" } }
+    assert_no_difference -> { ordenes } do
+      post inventario_consumos_path, params: parametros(token: token, lineas: otra, nota: "Turno de la tarde")
+    end
+    assert_response :unprocessable_entity
+    assert_select "#errores", text: /Este formulario ya registró la orden OC-000001/
+    assert_select "input[name='inventario_consumo[lineas][0][cantidad]'][value='3']"
+    nuevo = css_select("input[name='inventario_consumo[token]']").first["value"]
+    refute_equal token, nuevo
+
+    post inventario_consumos_path, params: parametros(token: nuevo, lineas: otra, nota: "Turno de la tarde")
+    assert_equal 2, ordenes
+    assert_equal 25_500, existencia(bodegas(:centro), productos(:frijol)), "1.5 de la primera + 3 de la segunda"
   end
 
   test "ids de otra empresa: bodega, producto y orden ajenos no se usan ni se ven" do

@@ -74,6 +74,15 @@ module Inventario
       false
     end
 
+    # ¿Lo enviado es la orden ya guardada? (misma bodega, motivo y pares producto/cantidad). Para el doble envío.
+    def misma_orden?(orden)
+      return false unless bodega && orden.bodega_id == bodega.id && orden.nota == nota.to_s.strip
+
+      enviado = lineas_con_datos.map { |linea| [ linea.producto_id.to_s.strip, linea.cantidad_milesimas ] }
+      guardado = orden.movimientos.map { |movimiento| [ movimiento.producto_id.to_s, -movimiento.cantidad_milesimas ] }
+      enviado.sort_by(&:to_s) == guardado.sort_by(&:to_s)
+    end
+
     # Después de guardar: un aviso por producto que quedó en negativo o en/bajo su mínimo en la bodega.
     def avisos_de_stock
       return [] unless resultados

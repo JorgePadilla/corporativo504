@@ -65,7 +65,10 @@ class ConsumoOrdenConsumoSistemaTest < ApplicationSystemTestCase
     end
     # 60 × 3.50 + 10 × 2.00 + 0.5 × 900.00 = 210 + 20 + 450
     assert_selector "#costo-total", text: "L 680.00"
-    assert_button "Imprimir"
+    # El botón llama a window.print() (Stimulus inventario--imprimir-consumo); aquí se cambia por una marca.
+    page.execute_script("window.print = () => { document.body.dataset.impreso = 'si' }")
+    click_on "Imprimir"
+    assert_selector "body[data-impreso=si]"
 
     click_on "Ver órdenes"
     within("#ordenes-consumo") do

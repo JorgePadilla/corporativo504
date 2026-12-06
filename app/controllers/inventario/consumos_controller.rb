@@ -23,8 +23,8 @@ module Inventario
     end
 
     def show
+      authorize OrdenConsumo, :show? # antes de buscar: sin permiso es 403 exista o no la orden
       @orden = policy_scope(OrdenConsumo).includes(:bodega, :usuario).find(params[:id])
-      authorize @orden
       @movimientos = @orden.movimientos.includes(:producto).order(:id).to_a
       @costo_total = OrdenConsumo.centavos_de(@movimientos.sum { |movimiento| movimiento.cantidad_milesimas.abs * movimiento.costo_unit_centavos })
       @existencias = Existencia.where(bodega: @orden.bodega, producto_id: @movimientos.map(&:producto_id))
@@ -41,9 +41,9 @@ module Inventario
       authorize MovimientoInventario, :consumo?
       encabezado, lineas = consumo_params
       @token = encabezado.delete(:token).to_s
-      return redirect_a_orden_ya_registrada(@token) if ya_registrada?(@token)
-
       @consumo = formulario(**encabezado, lineas: lineas)
+      return orden_ya_registrada(@token) if ya_registrada?(@token)
+
       if @consumo.guardar
         recordar_token(@token, @consumo.orden)
         orden = @consumo.orden
@@ -88,14 +88,21 @@ module Inventario
         [ datos.to_h.symbolize_keys, lineas ]
       end
 
-      # Doble envío: el formulario lleva un token por carga; si ya registró una orden, se muestra esa en vez de otra.
+      # Doble envío: el formulario lleva un token por carga. Si ese token ya registró una orden y lo enviado es lo mismo
+      # (bodega, motivo y líneas), se muestra esa orden en vez de crear otra. Si es distinto (la persona volvió atrás y
+      # cambió los insumos), no se pierde: vuelve el formulario con sus filas, un token nuevo y el aviso.
       def ya_registrada?(token) = token.match?(FORMATO_TOKEN) && tokens_registrados.key?(token)
 
-      def redirect_a_orden_ya_registrada(token)
-        orden = policy_scope(OrdenConsumo).find_by(id: tokens_registrados[token])
-        return redirect_to(new_inventario_consumo_path, alert: "Ese formulario ya se envió. Llénelo de nuevo.") unless orden
+      def orden_ya_registrada(token)
+        orden = policy_scope(OrdenConsumo).includes(:movimientos).find_by(id: tokens_registrados[token])
+        if orden && @consumo.misma_orden?(orden)
+          return redirect_to(inventario_consumo_path(orden), notice: "La orden #{orden.referencia} ya estaba registrada; no se duplicó.")
+        end
 
-        redirect_to inventario_consumo_path(orden), notice: "La orden #{orden.referencia} ya estaba registrada; no se duplicó."
+        @consumo.errors.add(:base, "Este formulario ya registró #{orden ? "la orden #{orden.referencia}" : "una orden"}. " \
+                                   "Lo que envió ahora es distinto: revíselo y vuelva a registrar si es otra orden.")
+        @token = SecureRandom.urlsafe_base64(24)
+        render :new, status: :unprocessable_entity
       end
 
       def recordar_token(token, orden)
