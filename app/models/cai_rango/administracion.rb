@@ -25,7 +25,8 @@ module CaiRango::Administracion
   # Guarda el rango y asegura su serie (caja + tipo) en la misma transacción, como los seeds.
   # La serie la lee y avanza fiscal (SerieDocumento::Numeracion); aquí solo se crea si falta.
   # Con el primer CAI de la caja y tipo, la serie arranca en rango_inicial - 1: un CAI 501..1000 (porque 1..500 se
-  # usaron en otro sistema) emite primero el 501. Una serie que ya emitió no se mueve nunca.
+  # usaron en otro sistema) emite primero el 501. Corregir ese rango antes de vender vuelve a alinear la serie.
+  # Una serie con documentos de ese tipo no se mueve nunca.
   def registrar_con_serie
     guardado = self.class.transaction do
       raise ActiveRecord::Rollback unless save(context: :administracion)
@@ -76,14 +77,17 @@ module CaiRango::Administracion
   end
 
   private
-    # Solo si este es el único rango de la caja y tipo, la serie no ha avanzado y no hay documentos de ese tipo.
+    # Mientras este sea el único rango de la caja y tipo y no haya ningún documento de ese tipo en la caja, la serie
+    # queda en rango_inicial - 1 (puede ser 0): al registrar el primer CAI y también al corregirlo antes de vender
+    # (501..1000 → 1..1000 vuelve la serie a 0; → 601..1000 la deja en 600). Con documentos ya no se mueve.
     def alinear_serie_al_primer_rango!(serie)
-      return unless rango_inicial > 1 && serie.ultimo_numero.zero?
+      return if serie.ultimo_numero == rango_inicial - 1
       return if self.class.where(caja_id: caja_id, tipo_documento: tipo_documento).where.not(id: id).exists?
-      return if Factura.where(sesion_caja_id: SesionCaja.where(caja_id: caja_id).select(:id), tipo_documento: tipo_documento).exists?
 
-      # El UPDATE condicionado: si otra emisión avanzó la serie mientras tanto, no se toca.
-      SerieDocumento.where(id: serie.id, ultimo_numero: 0)
+      # UPDATE condicionado al valor leído y a que no haya documentos: si una emisión avanzó la serie o guardó un
+      # documento mientras tanto, no se toca.
+      documentos = Factura.where(sesion_caja_id: SesionCaja.where(caja_id: caja_id).select(:id), tipo_documento: tipo_documento)
+      SerieDocumento.where(id: serie.id, ultimo_numero: serie.ultimo_numero).where.not(documentos.arel.exists)
                     .update_all([ "ultimo_numero = ?, updated_at = ?", rango_inicial - 1, Time.current ])
     end
 
