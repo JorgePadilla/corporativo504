@@ -1,5 +1,7 @@
-# Ayudantes de vista del frente admin (administración de la empresa y consola plataforma).
-module AdminHelper
+# Ayudantes de vista del frente admin (administración de la empresa y consola plataforma). Viven aquí y no en
+# app/helpers/ (que es de la fundación): cada controlador de Admin:: y Plataforma::BaseController los incluye con
+# `helper Admin::AyudantesDeVista`.
+module Admin::AyudantesDeVista
   TONOS_CAI = { vigente: :exito, por_vencer: :aviso, agotado: :error, vencido: :error, inactivo: :neutro }.freeze
 
   def badge_estado_cai(estado)

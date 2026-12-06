@@ -1,5 +1,7 @@
 # Portada de la administración de la empresa: resumen de usuarios, tiendas, cajas, CAI y emisor.
 class Admin::InicioController < ApplicationController
+  helper Admin::AyudantesDeVista
+
   def show
     authorize :navegacion, :admin?
 

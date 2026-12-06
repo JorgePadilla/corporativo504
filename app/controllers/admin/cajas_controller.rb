@@ -1,5 +1,6 @@
 # Cajas (puntos de emisión del SAR) de la empresa activa: punto de emisión único por tienda y su bodega.
 class Admin::CajasController < ApplicationController
+  helper Admin::AyudantesDeVista
   CAMPOS = %i[tienda_id bodega_id nombre punto_emision activa].freeze
 
   before_action :cargar_caja, only: %i[edit update]

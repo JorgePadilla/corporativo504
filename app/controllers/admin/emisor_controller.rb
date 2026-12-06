@@ -1,6 +1,7 @@
 # Datos del emisor (Art. 10 num. 1) de la empresa activa: razón social, nombre comercial, RTN, dirección,
 # teléfono y correo. Lo que falta para facturar lo dice invoicehn (Empresa::Administracion#faltantes_emisor).
 class Admin::EmisorController < ApplicationController
+  helper Admin::AyudantesDeVista
   before_action :cargar_empresa
 
   def show

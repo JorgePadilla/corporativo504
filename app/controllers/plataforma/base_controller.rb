@@ -2,6 +2,7 @@
 # Plataforma::*Policy (solo usuarios plataforma). Sin empresa no hay tenant: lo que es de una empresa corre
 # dentro de con_tenant_de_la_empresa (ActsAsTenant.with_tenant, no es salida del tenant).
 class Plataforma::BaseController < ApplicationController
+  helper Admin::AyudantesDeVista
   permitir_sin_empresa
 
   private
