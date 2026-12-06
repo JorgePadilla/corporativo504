@@ -399,3 +399,18 @@ plataforma lo usa y autoriza con `plataforma?`; consulta con `ActsAsTenant.witho
 `bin/rails db:seed` (idempotente) imprime los usuarios demo; `bin/rails runner db/seeds/rendimiento.rb` carga 5,000
 productos con `insert_all`. Los seeds son de la fundación. En producción `db:seed` no carga los datos demo
 (usuarios con contraseña conocida) salvo con `SEED_DEMO=1` a propósito.
+
+## Clínica dental (diciembre 2026): compras, consumo y servicios
+
+La fundación ya trae el esquema (migración `20261206000017`, Active Storage instalado sin rutas públicas), los modelos
+`Compra`, `OrdenConsumo`, `RecetaItem`, `Producto#servicio`, el tipo de kardex `consumo` (salida), el permiso
+`registrar_consumo` (admin, bodeguero), `MovimientoInventarioPolicy#consumo?` y las rutas. Cada frente agrega su enlace en `app/views/navegacion/_inventario.html.erb` (compras cambia "Compras" a `inventario_compras_path`; consumo agrega "Consumo interno" con `policy(MovimientoInventario).consumo?`).
+`Inventario::Kardex.registrar!` acepta `compra:` y `orden_consumo:` y rechaza un servicio (`Inventario::Kardex::SinStock`).
+
+| Frente | Dueño de |
+|---|---|
+| compras | `Compra::Registro`, `Inventario::ComprasController` (index, new, create, show, foto), `app/views/inventario/compras/`, `app/models/inventario/compra*.rb`, Stimulus `inventario--lineas` (filas dinámicas, lo puede reutilizar consumo), `CompraPolicy` |
+| consumo | `OrdenConsumo::Registro`, `Inventario::ConsumosController`, `app/views/inventario/consumos/`, `app/models/inventario/consumo*.rb`, `OrdenConsumoPolicy` |
+| servicios | `Producto::Servicio`, `RecetaItem::Receta`, `Inventario::RecetasController`, `app/views/inventario/recetas/`, el campo "servicio" del formulario de productos, y en pos/fiscal: no mover stock de servicios y registrar el `consumo` de su receta al vender (y revertirlo al anular) |
+
+Los tres pueden tocar `config/locales/inventario.es.yml` (agregar claves, no cambiar las que hay).
