@@ -1,0 +1,38 @@
+<% content_for :title, "Bodegas" %>
+<% politica = policy(Bodega) %>
+
+<%= render PageHeaderComponent.new(titulo: "Bodegas", subtitulo: "Cada caja descuenta de una bodega; las compras y traslados entran a una bodega.") do |c| %>
+  <% c.with_acciones do %>
+    <% if politica.create? %>
+      <%= link_to "+ Nueva bodega", new_inventario_bodega_path, class: "boton-primario" %>
+    <% end %>
+  <% end %>
+<% end %>
+
+<% if @bodegas.empty? %>
+  <%= render EstadoVacioComponent.new(titulo: "No hay bodegas", descripcion: "Cree la primera bodega de la tienda.") do |c| %>
+    <% if politica.create? %>
+      <% c.with_accion { link_to "+ Nueva bodega", new_inventario_bodega_path, class: "boton-primario" } %>
+    <% end %>
+  <% end %>
+<% else %>
+  <%= render TablaComponent.new(filas: @bodegas, id: "bodegas") do |t| %>
+    <% t.columna("Bodega") { |b| tag.span(b.nombre, class: "font-medium text-texto") } %>
+    <% t.columna("Tienda") { |b| "#{b.tienda.nombre} (#{b.tienda.establecimiento})" } %>
+    <% t.columna("Productos con existencia", alinear: :derecha) { |b| @productos_con_stock.fetch(b.id, 0) } %>
+    <% if policy(Producto).ver_costos? %>
+      <% t.columna("Valor a costo", alinear: :derecha) { |b| render MoneyComponent.new(centavos: @valores.fetch(b.id)) } %>
+    <% end %>
+    <% t.columna("Estado") do |b| %>
+      <%= render BadgeComponent.new(tono: (b.activa? ? :exito : :neutro), punto: true).with_content(b.activa? ? "Activa" : "Inactiva") %>
+    <% end %>
+    <% t.columna(tag.span("Acciones", class: "sr-only")) do |b| %>
+      <span class="flex justify-end gap-3 whitespace-nowrap">
+        <%= link_to "Existencias", inventario_existencias_path(bodega_id: b.id) %>
+        <% if policy(b).update? %>
+          <%= link_to "Editar", edit_inventario_bodega_path(b), aria: { label: "Editar #{b.nombre}" } %>
+        <% end %>
+      </span>
+    <% end %>
+  <% end %>
+<% end %>

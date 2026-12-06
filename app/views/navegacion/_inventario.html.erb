@@ -1,2 +1,21 @@
 <%# Menú del frente inventario: lo edita ese frente. Se muestra si NavegacionPolicy#inventario? lo permite. %>
-<%= enlace_navegacion "Inventario", inventario_root_path, icono: :inventario %>
+<% en_inventario = request.path.start_with?(inventario_root_path) %>
+<%= enlace_navegacion "Inventario", inventario_root_path, icono: :inventario, activo: en_inventario %>
+<% if en_inventario %>
+  <div class="ml-5 flex flex-col gap-0.5 border-l border-borde pl-2" id="menu-inventario">
+    <%= enlace_navegacion "Productos", inventario_productos_path, activo: request.path == inventario_root_path || request.path.start_with?(inventario_productos_path) %>
+    <% if policy(Existencia).index? %>
+      <%= enlace_navegacion "Existencias", inventario_existencias_path %>
+      <%= enlace_navegacion "Bodegas", inventario_bodegas_path %>
+    <% end %>
+    <% if policy(MovimientoInventario).compra? %>
+      <%= enlace_navegacion "Compras", new_inventario_compra_path, activo: request.path.start_with?("#{inventario_root_path}/compras") %>
+    <% end %>
+    <% if policy(MovimientoInventario).traslado? %>
+      <%= enlace_navegacion "Traslados", new_inventario_traslado_path, activo: request.path.start_with?("#{inventario_root_path}/traslados") %>
+    <% end %>
+    <% if policy(MovimientoInventario).ajuste? %>
+      <%= enlace_navegacion "Ajustes", new_inventario_ajuste_path, activo: request.path.start_with?("#{inventario_root_path}/ajustes") %>
+    <% end %>
+  </div>
+<% end %>

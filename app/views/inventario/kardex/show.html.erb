@@ -1,0 +1,88 @@
+<% content_for :title, "Kardex · #{@producto.nombre}" %>
+<% unidad = @producto.unidad %>
+<% saldo = @saldo_inicial %>
+
+<%= render PageHeaderComponent.new(titulo: "Kardex · #{@producto.nombre}",
+                                   subtitulo: "#{@producto.codigo} · #{@bodega ? @bodega.nombre : "Todas las bodegas"}") do |c| %>
+  <% c.with_acciones do %>
+    <%= render "inventario/acciones", producto: @producto, bodega: @bodega %>
+  <% end %>
+<% end %>
+
+<div class="grid gap-4 sm:grid-cols-3">
+  <%= render KpiCardComponent.new(titulo: "Existencia actual", valor: cantidad(@existencia, unidad: unidad),
+                                  detalle: (@bodega ? @bodega.nombre : "Todas las bodegas"), tono: (@existencia.positive? ? :exito : :error)) %>
+  <%= render KpiCardComponent.new(titulo: "Stock mínimo", valor: cantidad(@producto.stock_minimo_milesimas, unidad: unidad),
+                                  detalle: "Por bodega", tono: :aviso) %>
+  <% if policy(Producto).ver_costos? %>
+    <%= render KpiCardComponent.new(titulo: "Costo promedio", valor: lempiras(@producto.costo_centavos),
+                                    detalle: "Precio: #{lempiras(@producto.precio_centavos)}", tono: :primario) %>
+  <% end %>
+</div>
+
+<section class="tarjeta animate-entra flex flex-col gap-4 p-4">
+  <%= form_with url: inventario_producto_kardex_path(@producto), method: :get, id: "filtros",
+                class: "flex flex-wrap items-end gap-3" do |f| %>
+    <div>
+      <%= f.label :bodega_id, "Bodega", class: "etiqueta" %>
+      <%= f.select :bodega_id, opciones_bodegas(@bodegas, @bodega&.id), { include_blank: "Todas" }, class: "campo" %>
+    </div>
+    <div>
+      <%= f.label :desde, "Desde", class: "etiqueta" %>
+      <%= f.date_field :desde, value: @desde, class: "campo" %>
+    </div>
+    <div>
+      <%= f.label :hasta, "Hasta", class: "etiqueta" %>
+      <%= f.date_field :hasta, value: @hasta, class: "campo" %>
+    </div>
+    <%= f.submit "Ver", name: nil, class: "boton-secundario" %>
+  <% end %>
+
+  <div class="tarjeta overflow-x-auto" id="kardex">
+    <table class="w-full text-sm">
+      <thead class="border-b border-borde bg-fondo/60 text-xs uppercase tracking-wide text-tenue">
+        <tr>
+          <th scope="col" class="px-4 py-3 text-left font-semibold">Fecha</th>
+          <th scope="col" class="px-4 py-3 text-left font-semibold">Movimiento</th>
+          <th scope="col" class="px-4 py-3 text-left font-semibold">Bodega</th>
+          <th scope="col" class="px-4 py-3 text-left font-semibold">Referencia</th>
+          <th scope="col" class="px-4 py-3 text-right font-semibold">Entrada</th>
+          <th scope="col" class="px-4 py-3 text-right font-semibold">Salida</th>
+          <th scope="col" class="px-4 py-3 text-right font-semibold">Saldo</th>
+          <th scope="col" class="px-4 py-3 text-right font-semibold">Costo unit.</th>
+          <th scope="col" class="px-4 py-3 text-left font-semibold">Detalle</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-borde">
+        <tr class="bg-fondo/40 text-tenue">
+          <td class="px-4 py-3" colspan="6">Saldo inicial (antes del <%= @desde.strftime("%d/%m/%Y") %>)</td>
+          <td class="px-4 py-3 text-right cifra font-semibold text-texto" id="saldo-inicial"><%= cantidad(saldo, unidad: unidad) %></td>
+          <td colspan="2"></td>
+        </tr>
+        <% if @movimientos.empty? %>
+          <tr><td colspan="9" class="px-4 py-8 text-center text-tenue">Sin movimientos en estas fechas.</td></tr>
+        <% end %>
+        <% @movimientos.each do |movimiento| %>
+          <% saldo += movimiento.cantidad_milesimas %>
+          <tr class="hover:bg-fondo/50" id="<%= dom_id(movimiento) %>">
+            <td class="px-4 py-3 whitespace-nowrap cifra"><%= movimiento.created_at.strftime("%d/%m/%Y %H:%M") %></td>
+            <td class="px-4 py-3 whitespace-nowrap">
+              <%= render BadgeComponent.new(tono: (movimiento.entrada? ? :exito : :error)).with_content(movimiento.etiqueta_tipo) %>
+            </td>
+            <td class="px-4 py-3 whitespace-nowrap"><%= movimiento.bodega.nombre %></td>
+            <td class="px-4 py-3 whitespace-nowrap cifra text-tenue"><%= movimiento.referencia.presence || "—" %></td>
+            <td class="px-4 py-3 text-right cifra text-exito"><%= cantidad(movimiento.cantidad_milesimas) if movimiento.entrada? %></td>
+            <td class="px-4 py-3 text-right cifra text-error"><%= cantidad(-movimiento.cantidad_milesimas) unless movimiento.entrada? %></td>
+            <td class="px-4 py-3 text-right cifra font-semibold"><%= cantidad(saldo) %></td>
+            <td class="px-4 py-3 text-right cifra"><%= policy(Producto).ver_costos? ? lempiras(movimiento.costo_unit_centavos) : "—" %></td>
+            <td class="px-4 py-3 text-tenue">
+              <%= [ movimiento.proveedor, movimiento.nota, movimiento.usuario&.nombre ].compact_blank.join(" · ").presence || "—" %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+  <p class="text-sm text-tenue">Saldo final del periodo: <strong class="cifra text-texto" id="saldo-final"><%= cantidad(saldo, unidad: unidad) %></strong>.
+    Fechas y horas de Honduras.</p>
+</section>

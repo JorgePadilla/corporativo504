@@ -1,0 +1,69 @@
+# Catálogo de productos (inventario_root). Todos los roles lo ven (precios); costo y existencias solo con
+# ver_inventario; crear y editar con gestionar_productos. No se borran: se desactivan.
+module Inventario
+  class ProductosController < BaseController
+    ESTADOS = %w[activos inactivos todos].freeze
+
+    before_action :cargar_producto, only: %i[ edit update ]
+
+    def index
+      authorize Producto
+      @filtros = params.permit(:q, :categoria, :isv, :estado).to_h.symbolize_keys
+      @filtros[:estado] = "activos" unless ESTADOS.include?(@filtros[:estado])
+
+      @productos = paginar(filtrados.ordenados)
+      @categorias = Producto.categorias
+      @hay_productos = Producto.exists?
+      if policy(Producto).ver_existencias?
+        @existencias = Producto.existencias_en(bodegas_permitidas, @productos.map(&:id))
+        @valor_inventario = Producto.valor_en(bodegas_permitidas)
+      end
+    end
+
+    def new
+      @producto = authorize Producto.new(unidad: "UND", tipo_isv: "g15")
+    end
+
+    def create
+      @producto = authorize Producto.new(producto_params)
+      if @producto.save(context: :inventario)
+        redirect_to inventario_productos_path(q: @producto.codigo), notice: "Producto #{@producto.nombre} creado."
+      else
+        render :new, status: :unprocessable_entity
+      end
+    end
+
+    def edit
+    end
+
+    def update
+      @producto.assign_attributes(producto_params)
+      if @producto.save(context: :inventario)
+        redirect_to inventario_productos_path(q: @producto.codigo), notice: "Producto #{@producto.nombre} actualizado."
+      else
+        render :edit, status: :unprocessable_entity
+      end
+    end
+
+    private
+      def cargar_producto
+        @producto = authorize Producto.find(params[:id])
+      end
+
+      # costo_centavos no se recibe: lo mantiene el kardex con las compras (costo promedio).
+      def producto_params
+        params.expect(producto: %i[ codigo nombre categoria unidad precio_lempiras tipo_isv stock_minimo activo ])
+      end
+
+      def filtrados
+        productos = Producto.buscar(@filtros[:q])
+        productos = productos.where(categoria: @filtros[:categoria]) if @filtros[:categoria].present?
+        productos = productos.where(tipo_isv: @filtros[:isv]) if Producto.tipo_isvs.key?(@filtros[:isv])
+        case @filtros[:estado]
+        when "activos" then productos.activos
+        when "inactivos" then productos.where(activo: false)
+        else productos
+        end
+      end
+  end
+end
