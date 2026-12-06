@@ -45,8 +45,14 @@ module Reportes
             Formato.campo(documento.cliente_nombre),
             Formato.campo(documento.cliente_identidad),
             *MONTOS.map { |columna| Formato.decimal(documento.public_send(columna)) },
-            documento.factura_referencia&.numero.to_s
+            referencia(documento)
           ]
+        end
+
+        # Número del documento que modifica la nota. Si está fuera del sistema (factura_referencia_id NULL,
+        # docs/CONTRATOS.md) se toma de la referencia guardada en el documento de invoicehn.
+        def referencia(documento)
+          documento.factura_referencia&.numero || documento.documento&.dig("reference", "correlative").to_s
         end
     end
   end
