@@ -28,7 +28,10 @@ module Pos::VentaHelper
     por_libra?(producto) ? "#{lempiras(producto.precio_centavos)}/#{producto.unidad.downcase}" : lempiras(producto.precio_centavos)
   end
 
+  # Un servicio no lleva stock: "Servicio" en lugar de "Sin stock".
   def existencia_de_tarjeta(producto, existencias)
+    return tag.span("Servicio", class: "text-xs font-medium text-cyan-800") if producto.servicio?
+
     stock = existencias.fetch(producto.id, 0)
     texto = stock.positive? ? "Stock #{cantidad(stock)}" : "Sin stock"
     tag.span(texto, class: stock.positive? ? "text-xs text-tenue" : "text-xs font-medium text-aviso")

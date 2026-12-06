@@ -5,6 +5,14 @@
 #   3. Inventario::Kardex.registrar!(tipo: :venta) por línea, desde la bodega de la caja (stock negativo se
 #      permite: el resultado lo avisa).
 #
+# Servicios (frente servicios, docs/CONTRATOS.md "Clínica dental"): una línea de un producto `servicio` no registra
+# `venta` (no lleva stock). Por cada fila de su receta registra `consumo` del insumo desde la misma bodega:
+#   -round(cantidad vendida × receta.cantidad_milesimas / 1000)   (medio hacia arriba, enteros; si da 0 no se registra)
+# con la referencia de la factura y la nota "Receta de <servicio>". El costo de la línea (factura_items.costo_unit_centavos)
+# es el de su receta (Producto#costo_receta_centavos: Σ costo promedio del insumo × cantidad / 1000), así el margen de
+# los reportes descuenta lo que se gastó. Un insumo desactivado después de armar la receta se gasta igual. Los insumos
+# pueden quedar en negativo: van en stock_negativo como cualquier producto.
+#
 #   resultado = Ventas::Cobrar.new(sesion_caja:, usuario:).cobrar!(
 #     lineas: [ { producto:, cantidad_milesimas: 1500, descuento_centavos: 0 } ],
 #     cliente_documento: "08019005123499",   # RTN (14), identidad (13) o nil (CONSUMIDOR FINAL)
@@ -89,14 +97,14 @@ class Ventas::Cobrar
 
         cliente, identidad = adquirente(cliente_documento, cliente_nombre)
         factura = Facturacion::Emision.new(sesion_caja: sesion_caja, usuario: usuario).emitir!(
-          tipo: :factura, lineas: lineas, cliente: cliente, cliente_identidad: identidad
+          tipo: :factura, lineas: lineas.map { |linea| con_costo_de_receta(linea) }, cliente: cliente, cliente_identidad: identidad
         )
         raise Ventas::Error, "El total de la venta es #{Dinero.lempiras(0)}: no hay nada que cobrar." unless factura.total_centavos.positive?
 
         pago = Pago.cobrar!(factura: factura, forma: forma, efectivo_recibido_centavos: efectivo_recibido_centavos,
                             referencia: referencia, token_cobro: token_cobro)
-        negativas = lineas.filter_map { |linea| descontar_stock!(factura, linea) }
-        Resultado.new(factura: factura, pago: pago, stock_negativo: negativas.uniq(&:id), repetida: false)
+        negativas = lineas.flat_map { |linea| descontar_stock!(factura, linea) }
+        Resultado.new(factura: factura, pago: pago, stock_negativo: negativas.reverse.uniq(&:id).reverse, repetida: false)
       end
     end
 
@@ -148,6 +156,8 @@ class Ventas::Cobrar
           raise Ventas::Error, "#{producto.nombre} se vende por unidad: la cantidad debe ser entera."
         end
 
+        verificar_receta!(producto, cantidad) if producto.servicio?
+
         valor = Ventas::Cobrar.valor_linea(producto.precio_centavos, cantidad)
         if descuento.negative? || descuento > valor
           raise Ventas::Error,
@@ -170,12 +180,55 @@ class Ventas::Cobrar
       end
     end
 
+    # Existencias que quedaron en negativo ([] si ninguna).
     def descontar_stock!(factura, linea)
+      return consumir_receta!(factura, linea) if linea[:producto].servicio?
+
       resultado = Inventario::Kardex.registrar!(
         bodega: caja.bodega, producto: linea[:producto], tipo: :venta,
         cantidad_milesimas: -linea[:cantidad_milesimas], referencia: factura.numero, usuario: usuario
       )
-      resultado.existencia if resultado.stock_negativo?
+      resultado.stock_negativo? ? [ resultado.existencia ] : []
+    end
+
+    # La receta del servicio, cargada una vez por cobro (con sus insumos).
+    def receta(servicio)
+      (@recetas ||= {})[servicio.id] ||= servicio.receta_items.includes(:insumo).order(:id).to_a
+    end
+
+    # Lo que gasta del insumo `cantidad` del servicio: medio hacia arriba, en enteros.
+    def consumo_milesimas(cantidad, item) = (cantidad * item.cantidad_milesimas + Cantidad::ESCALA / 2) / Cantidad::ESCALA
+
+    # Antes de emitir: que el consumo quepa en el kardex (una receta enorme por una cantidad enorme).
+    def verificar_receta!(servicio, cantidad)
+      receta(servicio).each do |item|
+        next unless Inventario::Limites.cantidad_excedida?(consumo_milesimas(cantidad, item))
+
+        raise Ventas::Error, "#{servicio.nombre} gasta demasiado de #{item.insumo.nombre} " \
+                             "(máximo #{Cantidad.formatear(Inventario::Limites::CANTIDAD_MAXIMA_MILESIMAS)}): revise la cantidad."
+      end
+    end
+
+    # La línea para fiscal: un servicio lleva el costo de su receta (0 sin receta); un bien, el costo promedio (fiscal).
+    def con_costo_de_receta(linea)
+      servicio = linea[:producto]
+      servicio.servicio? ? linea.merge(costo_unit_centavos: servicio.costo_receta_centavos(receta(servicio))) : linea
+    end
+
+    def consumir_receta!(factura, linea)
+      servicio = linea[:producto]
+      receta(servicio).filter_map do |item|
+        cantidad = consumo_milesimas(linea[:cantidad_milesimas], item)
+        next if cantidad.zero?
+
+        resultado = Inventario::Kardex.registrar!(
+          bodega: caja.bodega, producto: item.insumo, tipo: :consumo, cantidad_milesimas: -cantidad,
+          referencia: factura.numero, usuario: usuario, nota: "Receta de #{servicio.nombre}"
+        )
+        resultado.existencia if resultado.stock_negativo?
+      end
+    rescue Inventario::Kardex::SinStock => error # respaldo: Producto::Servicio no deja que un insumo pase a servicio
+      raise Ventas::Error, "La receta de #{servicio.nombre} usa #{error.producto.nombre}, que es un servicio: corrija la receta."
     end
 
     def venta_repetida(serie_vista, pedido)

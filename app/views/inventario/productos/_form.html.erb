@@ -1,5 +1,5 @@
 <%= form_with model: producto, url: (producto.persisted? ? inventario_producto_path(producto) : inventario_productos_path),
-              scope: :producto, class: "tarjeta animate-entra flex max-w-3xl flex-col gap-5 p-6", id: "form-producto" do |f| %>
+              scope: :producto, class: "group tarjeta animate-entra flex max-w-3xl flex-col gap-5 p-6", id: "form-producto" do |f| %>
   <%= inventario_errores(producto) %>
 
   <div class="grid gap-4 sm:grid-cols-2">
@@ -33,7 +33,8 @@
       <%= f.label :tipo_isv, "Impuesto", class: "etiqueta" %>
       <%= f.select :tipo_isv, inventario_opciones_isv, {}, class: inventario_clase_campo(producto, :tipo_isv) %>
     </div>
-    <div>
+    <%# Un servicio no lleva inventario: el stock mínimo se oculta (y el servidor lo ignora y lo guarda en 0). %>
+    <div class="group-has-[#producto\_servicio:checked]:hidden" id="campo-stock-minimo">
       <%= f.label :stock_minimo, "Stock mínimo", class: "etiqueta" %>
       <%= f.text_field :stock_minimo, class: "#{inventario_clase_campo(producto, :stock_minimo_milesimas)} cifra", inputmode: "decimal" %>
       <p class="mt-1 text-xs text-tenue">Por bodega, en la unidad del producto. Avisa cuando la existencia llega a este número.</p>
@@ -45,6 +46,16 @@
         <p class="mt-1 text-xs text-tenue">Lo calculan las compras; no se edita a mano.</p>
       </div>
     <% end %>
+  </div>
+
+  <div>
+    <label class="flex items-center gap-2 text-sm">
+      <%= f.check_box :servicio, class: "size-4 rounded border-borde text-primario" %>
+      Es un servicio (no lleva inventario)
+    </label>
+    <p class="mt-1 text-xs text-tenue">Consulta, limpieza, restauración... Se factura sin existencias; al venderlo se
+      restan los insumos de su receta.<% if producto.persisted? && producto.servicio_was && policy(RecetaItem).update? %>
+      <%= link_to "Editar la receta", edit_inventario_servicio_receta_path(producto), class: "font-medium text-primario" %>.<% end %></p>
   </div>
 
   <% if producto.persisted? %>
