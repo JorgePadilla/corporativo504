@@ -233,6 +233,22 @@
 .retraso-5 { animation-delay: 250ms; }
 .retraso-6 { animation-delay: 300ms; }
 
+/* Menú lateral (ui--menu, desde md). Los submenús de los frentes (#menu-*) se alinean con los íconos en vez de
+   sangrarse, para que nada cambie de lugar al abrir o plegar (un clic al abrir cae donde se apuntó). Plegado: solo
+   íconos; el texto se oculta y el nombre de cada enlace queda en aria-label. Fuera de las capas para que le gane a
+   las utilidades del layout y de los parciales (p. ej. md:inline-flex del botón Fijar menú, ml-5 del submenú). */
+@media (width >= 48rem) {
+  nav[aria-label="Principal"] [id^="menu-"] {
+    margin-left: 0;
+    padding-left: 0;
+    border-left-width: 0;
+  }
+  nav[data-plegado="true"] :is(a, button) > :is(svg, .marca-504) + span,
+  nav[data-plegado="true"] .menu-texto {
+    display: none;
+  }
+}
+
 /* Respeta "reducir movimiento" del sistema. */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
