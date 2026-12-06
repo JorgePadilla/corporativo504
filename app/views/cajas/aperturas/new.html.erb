@@ -1,0 +1,33 @@
+<% content_for :title, t("caja.apertura.titulo", caja: @caja.nombre) %>
+<%= render PageHeaderComponent.new(titulo: t("caja.apertura.titulo", caja: @caja.nombre),
+                                   subtitulo: "#{@caja.tienda.nombre} · #{Current.usuario.nombre}") do |c| %>
+  <% c.with_acciones { link_to t("caja.acciones.volver"), caja_root_path, class: "boton-secundario" } %>
+<% end %>
+
+<section class="tarjeta animate-entra mx-auto flex w-full max-w-lg flex-col gap-5 p-6" aria-labelledby="titulo-apertura">
+  <div class="flex items-center gap-3">
+    <span class="flex size-11 items-center justify-center rounded-2xl bg-primario-suave text-primario animate-anillo" aria-hidden="true">
+      <%= icono_navegacion(:caja) %>
+    </span>
+    <div>
+      <h2 id="titulo-apertura" class="font-display text-lg font-bold text-texto"><%= t("caja.apertura.fondo") %></h2>
+      <p class="text-sm text-tenue"><%= t("caja.apertura.ayuda") %></p>
+    </div>
+  </div>
+
+  <% if @error %>
+    <p class="rounded-xl border border-red-200 bg-error-suave px-4 py-3 text-sm font-medium text-error" role="alert" id="error-apertura"><%= @error %></p>
+  <% end %>
+
+  <%= form_with url: caja_abrir_path(@caja), scope: :apertura, class: "flex flex-col gap-4" do |f| %>
+    <div>
+      <%= f.label :fondo_inicial, t("caja.apertura.fondo_inicial"), class: "etiqueta" %>
+      <div class="relative">
+        <span class="pointer-events-none absolute inset-y-0 left-3.5 flex items-center font-semibold text-tenue">L</span>
+        <%= f.text_field :fondo_inicial, value: @fondo_texto, class: "campo cifra pl-8 text-lg", inputmode: "decimal",
+                         autocomplete: "off", autofocus: true, placeholder: "1,000.00", required: true %>
+      </div>
+    </div>
+    <%= f.submit t("caja.acciones.abrir"), class: "boton-primario w-full py-3 text-base" %>
+  <% end %>
+</section>

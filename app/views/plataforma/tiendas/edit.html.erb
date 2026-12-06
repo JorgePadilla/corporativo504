@@ -1,0 +1,4 @@
+<% content_for :title, "Editar tienda" %>
+<%= render PageHeaderComponent.new(titulo: @tienda.nombre_was.presence || @tienda.nombre, subtitulo: "#{@empresa.nombre_visible} · plan y módulos") %>
+<%= render "admin/tiendas/form", tienda: @tienda, plataforma: true, url: plataforma_empresa_tienda_path(@empresa, @tienda),
+      cancelar: plataforma_empresa_path(@empresa) %>

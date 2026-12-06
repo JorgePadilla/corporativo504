@@ -1,3 +1,99 @@
 # Textos del frente caja. Solo lo edita ese frente.
 es:
-  caja: {}
+  caja:
+    estado:
+      abierta: Abierta
+      cerrada: Cerrada
+    acciones:
+      abrir: Abrir caja
+      aprobar: Aprobar diferencia
+      cerrar: Cerrar caja
+      imprimir: Imprimir
+      imprimir_cierre: Imprimir cierre
+      registrar: Registrar
+      turno: Movimientos
+      vender: Ir a vender
+      volver: Volver a cajas
+    columnas:
+      caja: Caja
+      cajero: Cajero
+      cerrada: Cierre
+      contado: Contado
+      diferencia: Diferencia
+      esperado: Esperado
+      estado: Estado
+      hora: Hora
+      usuario: Usuario
+    index:
+      titulo: Caja
+      subtitulo: Abra el turno con su fondo, registre entradas y salidas, y cierre con el conteo del efectivo.
+      cajas: Cajas
+      sin_cajas: No hay cajas activas
+      sin_cajas_detalle: El administrador crea las cajas de cada tienda.
+      turno_de: "Turno de %{nombre} desde las %{hora}"
+      sin_turno: Sin turno abierto.
+      por_aprobar: Diferencias por aprobar
+      cierres_recientes: Cierres recientes
+      sin_cierres: Todavía no hay cierres.
+    apertura:
+      titulo: "Abrir %{caja}"
+      fondo: Fondo inicial
+      ayuda: El efectivo con el que arranca la gaveta (para dar vuelto).
+      fondo_inicial: Fondo inicial (L)
+    turno:
+      titulo: "Turno de %{caja}"
+      subtitulo: "%{cajero} · %{tienda} · desde %{desde}"
+      resumen: Resumen del turno
+      en_vivo: En vivo, con las ventas del turno
+      guardado_al_cerrar: Guardado al cerrar
+      resultado: "Cierre del %{hora}"
+      pendiente_aprobacion: La diferencia está pendiente de aprobación del supervisor.
+      aprobada_por: "Diferencia aprobada por %{nombre}"
+    movimientos:
+      titulo: Entradas y salidas de efectivo
+      tipo: Tipo
+      entrada: Entrada
+      salida: Salida
+      monto: Monto
+      motivo: Motivo
+      motivo_ejemplo: Ej. compra de hielo, retiro a gerencia, cambio
+      vacio: Sin entradas ni salidas en este turno.
+    cuadre:
+      fondo: Fondo inicial
+      ventas_efectivo: Ventas en efectivo
+      devoluciones_efectivo: Devoluciones en efectivo
+      entradas: Entradas
+      salidas: Salidas (gastos, retiros)
+      esperado: Efectivo esperado
+      contado: Efectivo contado
+      tarjeta: Tarjeta
+      transferencia: Transferencia
+      credito: Crédito
+      facturas: Facturas
+      anuladas: Anuladas
+      isv: ISV 15% / 18%
+      notas: Notas del cierre
+    cierre:
+      titulo: Cierre de caja
+      resumen: Resumen del turno
+      ventas_turno: Ventas del turno
+      facturas: Facturas
+      ticket_promedio: Ticket promedio
+      conteo: Conteo de efectivo
+      turno_desde: "Turno desde %{desde}"
+      billetes: Billetes
+      monedas: Monedas
+      cuadre: Cuadre
+      a_ciegas: Cuente el efectivo de la gaveta. La diferencia contra lo esperado se muestra al cerrar.
+      notas_ejemplo: Ej. retiro de L 2,000 entregado a gerencia
+      confirmar: "¿Cerrar la caja con este conteo? El turno no se puede volver a abrir."
+    impresion:
+      titulo: "Cierre de %{caja}"
+      cierre: CIERRE DE CAJA
+      corte_parcial: CORTE PARCIAL (TURNO ABIERTO)
+      apertura: Apertura
+      cierre_hora: Cierre
+      impreso: Impreso
+      desde: Desde
+      hasta: Hasta
+      supervisor: Supervisor

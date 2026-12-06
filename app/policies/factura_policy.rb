@@ -2,7 +2,7 @@
 #   emitir (vender)          admin, supervisor, cajero
 #   ver todas (ver_facturas) admin, supervisor
 #   ver / reimprimir propias cajero: solo las de sus sesiones de caja (reimprimir_facturas_propias)
-#   anular                   admin, supervisor (solo una emitida)
+#   anular                   admin, supervisor (solo una emitida y sin notas de crédito emitidas)
 #   nota de crédito          admin, supervisor (solo sobre una factura 01 emitida)
 # Siempre dentro de las tiendas de la membresía.
 class FacturaPolicy < ApplicationPolicy
@@ -13,7 +13,9 @@ class FacturaPolicy < ApplicationPolicy
 
   def create? = permite?(:vender)
 
-  def anular? = en_su_tienda? && permite?(:anular_facturas) && record.emitida?
+  # Una factura con notas de crédito emitidas no se anula (DECISIONES: la anulación es para facturas con
+  # errores): devolvería otra vez el stock y el dinero que la nota ya devolvió. Primero se anula la nota.
+  def anular? = en_su_tienda? && permite?(:anular_facturas) && record.emitida? && !record.con_notas_emitidas?
 
   def nota_credito? = en_su_tienda? && permite?(:emitir_notas_credito) && record.factura? && record.emitida?
 

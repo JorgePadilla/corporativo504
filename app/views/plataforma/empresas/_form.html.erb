@@ -1,0 +1,9 @@
+<%= form_with model: empresa, scope: :empresa, url: url, method: (empresa.persisted? ? :patch : :post),
+      class: "tarjeta animate-entra flex max-w-3xl flex-col gap-4 p-6", id: "form-empresa" do |f| %>
+  <%= render "admin/errores", modelo: empresa %>
+  <%= render "admin/emisor/campos", f: f %>
+  <div class="flex gap-2">
+    <%= f.submit "Guardar empresa", class: "boton-primario cursor-pointer" %>
+    <%= link_to "Cancelar", cancelar, class: "boton-secundario" %>
+  </div>
+<% end %>

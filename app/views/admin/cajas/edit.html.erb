@@ -1,0 +1,4 @@
+<% content_for :title, "Editar caja" %>
+<%= render PageHeaderComponent.new(titulo: @caja.nombre_was.presence || @caja.nombre, subtitulo: "Punto de emisión #{@caja.punto_emision_was}") %>
+<%= render "admin/pestanas" %>
+<%= render "admin/cajas/form", caja: @caja, url: admin_caja_path(@caja) %>

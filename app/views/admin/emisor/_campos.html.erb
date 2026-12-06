@@ -1,0 +1,27 @@
+<%# Campos del emisor (Art. 10 num. 1). f: form builder de Empresa. Los usan admin y la consola plataforma. %>
+<div class="grid gap-4 sm:grid-cols-2">
+  <div>
+    <%= f.label :razon_social, "Razón social", class: "etiqueta" %>
+    <%= f.text_field :razon_social, class: "campo", required: true %>
+  </div>
+  <div>
+    <%= f.label :nombre_comercial, "Nombre comercial", class: "etiqueta" %>
+    <%= f.text_field :nombre_comercial, class: "campo" %>
+  </div>
+  <div>
+    <%= f.label :rtn, "RTN", class: "etiqueta" %>
+    <%= f.text_field :rtn, class: "campo cifra", inputmode: "numeric", placeholder: "14 dígitos" %>
+  </div>
+  <div>
+    <%= f.label :telefono, "Teléfono", class: "etiqueta" %>
+    <%= f.telephone_field :telefono, class: "campo" %>
+  </div>
+  <div class="sm:col-span-2">
+    <%= f.label :direccion, "Dirección de la casa matriz", class: "etiqueta" %>
+    <%= f.text_field :direccion, class: "campo" %>
+  </div>
+  <div class="sm:col-span-2">
+    <%= f.label :email, "Correo", class: "etiqueta" %>
+    <%= f.email_field :email, class: "campo" %>
+  </div>
+</div>

@@ -1,0 +1,4 @@
+<% content_for :title, "Corregir rango CAI" %>
+<%= render PageHeaderComponent.new(titulo: "Corregir rango CAI", subtitulo: "Solo mientras no se ha emitido ningún documento con este rango") %>
+<%= render "admin/pestanas" %>
+<%= render "admin/cai_rangos/form", rango: @rango, url: admin_cai_rango_path(@rango) %>
