@@ -1,0 +1,24 @@
+<header class="animate-entra flex flex-wrap items-center justify-between gap-3">
+  <div>
+    <h1 class="font-display text-2xl font-bold text-texto"><%= @caja.nombre %></h1>
+    <p class="mt-1 text-tenue">
+      <%= @sesion.usuario.nombre %> · <%= @caja.tienda.nombre %> · turno abierto <%= l(@sesion.abierta_at, format: "%H:%M") %>
+      · Factura siguiente <strong class="cifra text-texto" id="factura-siguiente"><%= @cai.siguiente %></strong>
+    </p>
+  </div>
+  <div class="flex flex-wrap items-center gap-2" id="estado-caja">
+    <% if @cai.bloqueado? %>
+      <%= render BadgeComponent.new(tono: :error, punto: true).with_content("CAI vencido o agotado") %>
+    <% elsif @cai.por_vencer? %>
+      <%= render BadgeComponent.new(tono: :aviso).with_content(@cai.mensaje) %>
+    <% end %>
+    <%= render BadgeComponent.new(tono: :exito, punto: true).with_content("Caja abierta") %>
+    <%= link_to "Cambiar caja", pos_root_path, class: "text-sm" %>
+  </div>
+</header>
+
+<% if @cai.bloqueado? %>
+  <div class="animate-entra rounded-xl border border-red-200 bg-error-suave px-4 py-3 text-sm font-medium text-error" role="alert" id="aviso-cai">
+    <%= @cai.mensaje %>
+  </div>
+<% end %>

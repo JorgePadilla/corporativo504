@@ -1,0 +1,51 @@
+<%# Panel "Venta lista" después de cobrar: los montos salen de la factura emitida (invoicehn), no del carrito. %>
+<% pago = venta.pagos.first %>
+<% negativos = Existencia.where(bodega_id: @caja.bodega_id, producto_id: venta.items.map(&:producto_id).compact)
+                         .where(cantidad_milesimas: ...0).includes(:producto).to_a %>
+<div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/35 p-6 backdrop-blur-[3px]"
+     data-pos--venta-target="ventaLista" data-action="keydown.esc@window->pos--venta#nuevaVenta">
+  <div class="animate-anillo flex w-[400px] max-w-full flex-col items-center gap-2.5 rounded-3xl bg-superficie p-8 text-center shadow-[0_40px_80px_-30px_rgb(79_70_229/0.6)]"
+       role="dialog" aria-modal="true" aria-labelledby="venta-lista-titulo" id="venta-lista">
+    <svg width="76" height="76" viewBox="0 0 76 76" aria-hidden="true">
+      <circle cx="38" cy="38" r="34" class="fill-exito-suave stroke-exito" stroke-width="3"/>
+      <path class="pos-check stroke-exito" d="M24 39l9 9 19-20" fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <h2 class="mt-1.5 font-display text-2xl font-bold" id="venta-lista-titulo">Venta lista</h2>
+    <p class="text-tenue">Factura <span class="cifra font-medium text-texto" id="venta-lista-numero"><%= venta.numero %></span></p>
+    <p class="text-sm text-tenue"><%= venta.cliente_nombre %><%= " · RTN #{venta.cliente_rtn}" if venta.cliente_rtn %></p>
+    <strong class="cifra font-display text-4xl text-primario" id="venta-lista-total"><%= lempiras(venta.total_centavos) %></strong>
+
+    <% if pago&.forma_efectivo? && pago.vuelto_centavos.to_i.positive? %>
+      <p class="text-base">Recibido <%= lempiras(pago.efectivo_recibido_centavos) %> · Vuelto: <strong class="cifra" id="venta-lista-vuelto"><%= lempiras(pago.vuelto_centavos) %></strong></p>
+    <% elsif pago %>
+      <p class="text-sm text-tenue">Pago: <%= Pago::Cobro::FORMAS_COBRO[pago.forma] %><%= " · #{pago.referencia}" if pago.referencia %></p>
+    <% end %>
+
+    <dl class="cifra mt-1 grid w-full grid-cols-[1fr_auto] gap-x-3 gap-y-1 rounded-xl bg-fondo/70 px-4 py-3 text-left text-[13px] text-tenue">
+      <dt>Importe exento</dt><dd class="text-right"><%= lempiras(venta.subtotal_exento_centavos) %></dd>
+      <dt>Gravado 15 %</dt><dd class="text-right"><%= lempiras(venta.subtotal_g15_centavos) %></dd>
+      <dt>ISV 15 %</dt><dd class="text-right"><%= lempiras(venta.isv15_centavos) %></dd>
+      <dt>Gravado 18 %</dt><dd class="text-right"><%= lempiras(venta.subtotal_g18_centavos) %></dd>
+      <dt>ISV 18 %</dt><dd class="text-right"><%= lempiras(venta.isv18_centavos) %></dd>
+      <dt>Descuentos</dt><dd class="text-right"><%= lempiras(venta.descuento_centavos) %></dd>
+    </dl>
+
+    <% if negativos.any? %>
+      <div class="w-full rounded-xl border border-amber-300 bg-aviso-suave px-3 py-2 text-left text-xs text-aviso" role="status" id="aviso-stock">
+        <strong>Stock negativo en <%= @caja.bodega.nombre %>:</strong>
+        <%= safe_join(negativos.map { |e| "#{e.producto.nombre} (#{cantidad(e.cantidad_milesimas, unidad: e.producto.unidad)})" }, ", ") %>.
+        Avise a bodega para registrar la compra o el ajuste.
+      </div>
+    <% end %>
+
+    <div class="mt-2.5 flex w-full gap-2">
+      <% if (ruta = ruta_imprimir_factura(venta)) %>
+        <%= link_to "Imprimir factura", ruta, target: "_blank", rel: "noopener", data: { turbo: false },
+                    class: "boton-secundario min-h-11 flex-1" %>
+      <% else %>
+        <button type="button" disabled class="boton-secundario min-h-11 flex-1 opacity-60" title="La impresión de 80 mm aún no está disponible">Imprimir factura</button>
+      <% end %>
+      <button type="button" autofocus class="boton-primario min-h-11 flex-1" data-action="pos--venta#nuevaVenta">Nueva venta</button>
+    </div>
+  </div>
+</div>

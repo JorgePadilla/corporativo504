@@ -1,0 +1,14 @@
+<%# Botones de movimientos del inventario, cada uno con su permiso. Locales opcionales: producto, bodega. %>
+<% producto ||= nil %>
+<% bodega ||= nil %>
+<% ids = { producto_id: producto&.id, bodega_id: bodega&.id }.compact %>
+<% movimientos = policy(MovimientoInventario) %>
+<% if movimientos.ajuste? %>
+  <%= link_to "Ajuste", new_inventario_ajuste_path(ids), class: "boton-secundario" %>
+<% end %>
+<% if movimientos.traslado? %>
+  <%= link_to "Traslado entre bodegas", new_inventario_traslado_path(ids), class: "boton-secundario" %>
+<% end %>
+<% if movimientos.compra? %>
+  <%= link_to "Compra", new_inventario_compra_path(ids), class: "boton-secundario" %>
+<% end %>

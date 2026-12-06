@@ -1,0 +1,17 @@
+<%# Pie de una lista paginada. Locales: mostrando (filas en esta página), filtros (para los enlaces). %>
+<% if @paginas > 1 || @total.positive? %>
+  <nav aria-label="Paginación" class="flex flex-wrap items-center justify-between gap-3 text-sm text-tenue">
+    <span>Mostrando <span class="cifra"><%= mostrando %></span> de <span class="cifra"><%= @total %></span></span>
+    <% if @paginas > 1 %>
+      <span class="flex items-center gap-2">
+        <% if @pagina > 1 %>
+          <%= link_to "Anterior", url_for(filtros.merge(pagina: @pagina - 1)), class: "boton-secundario px-3 py-1.5", rel: "prev" %>
+        <% end %>
+        <span class="cifra">Página <%= @pagina %> de <%= @paginas %></span>
+        <% if @pagina < @paginas %>
+          <%= link_to "Siguiente", url_for(filtros.merge(pagina: @pagina + 1)), class: "boton-secundario px-3 py-1.5", rel: "next" %>
+        <% end %>
+      </span>
+    <% end %>
+  </nav>
+<% end %>

@@ -1,0 +1,100 @@
+<% caja = @sesion.caja %>
+<% ver_cuadre = policy(@sesion).ver_cuadre? %>
+<% content_for :title, t("caja.turno.titulo", caja: caja.nombre) %>
+<%= render PageHeaderComponent.new(titulo: t("caja.turno.titulo", caja: caja.nombre),
+                                   subtitulo: t("caja.turno.subtitulo", cajero: @sesion.usuario.nombre, tienda: caja.tienda.nombre,
+                                                desde: hora_honduras(@sesion.abierta_at))) do |c| %>
+  <% c.with_acciones do %>
+    <%= render "cajas/estado_cierre", sesion: @sesion %>
+    <% if @sesion.abierta? %>
+      <%= link_to t("caja.acciones.vender"), ruta_venta(@sesion), class: "boton-primario" if ruta_venta(@sesion) != caja_sesion_path(@sesion) %>
+      <%= link_to t("caja.acciones.cerrar"), caja_cierre_path(@sesion), class: "boton-primario" %>
+    <% else %>
+      <%= link_to t("caja.acciones.imprimir_cierre"), caja_imprimir_cierre_path(@sesion), class: "boton-secundario", target: "_blank", rel: "noopener" %>
+    <% end %>
+    <%= link_to t("caja.acciones.volver"), caja_root_path, class: "boton-secundario" %>
+  <% end %>
+<% end %>
+
+<section aria-label="<%= t("caja.turno.resumen") %>" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" id="resumen-turno">
+  <%= render KpiCardComponent.new(titulo: t("caja.cuadre.fondo"), valor: lempiras(@sesion.fondo_inicial_centavos), tono: :primario) %>
+  <%= render KpiCardComponent.new(titulo: t("caja.cuadre.entradas"), valor: lempiras(@sesion.entradas_centavos), tono: :exito) %>
+  <%= render KpiCardComponent.new(titulo: t("caja.cuadre.salidas"), valor: lempiras(-@sesion.salidas_centavos), tono: :aviso) %>
+  <% if ver_cuadre %>
+    <%= render KpiCardComponent.new(titulo: t("caja.cuadre.esperado"), valor: lempiras(@sesion.efectivo_esperado_vigente_centavos),
+                                    detalle: (@sesion.abierta? ? t("caja.turno.en_vivo") : t("caja.turno.guardado_al_cerrar")), tono: :acento) %>
+  <% end %>
+</section>
+
+<% if @sesion.cerrada? %>
+  <% tono = @sesion.cuadrada? ? "border-emerald-200 bg-exito-suave text-exito" : (@sesion.faltante? ? "border-red-200 bg-error-suave text-error" : "border-indigo-200 bg-primario-suave text-primario") %>
+  <section aria-labelledby="titulo-resultado" class="tarjeta animate-entra flex flex-col gap-4 p-5" id="resultado-cierre">
+    <h2 id="titulo-resultado" class="font-display text-lg font-bold text-texto"><%= t("caja.turno.resultado", hora: hora_honduras(@sesion.cerrada_at)) %></h2>
+    <dl class="grid grid-cols-[1fr_auto] gap-y-2 text-sm">
+      <% if ver_cuadre %>
+        <dt class="text-tenue"><%= t("caja.cuadre.esperado") %></dt>
+        <dd class="cifra text-right"><%= lempiras(@sesion.efectivo_esperado_centavos) %></dd>
+      <% end %>
+      <dt class="text-tenue"><%= t("caja.cuadre.contado") %></dt>
+      <dd class="cifra text-right"><%= lempiras(@sesion.efectivo_contado_centavos) %></dd>
+    </dl>
+    <div class="animate-anillo flex items-center justify-between rounded-xl border px-4 py-3 <%= tono %>" id="diferencia">
+      <span class="font-semibold"><%= @sesion.resultado_cierre %></span>
+      <span class="cifra font-display text-xl font-bold"><%= lempiras(@sesion.diferencia_centavos) %></span>
+    </div>
+    <% if @sesion.notas.present? %>
+      <p class="text-sm text-tenue"><span class="font-medium text-texto"><%= t("caja.cuadre.notas") %>:</span> <%= @sesion.notas %></p>
+    <% end %>
+    <% if @sesion.aprobacion_pendiente? %>
+      <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-aviso-suave px-4 py-3 text-sm text-aviso">
+        <span><%= t("caja.turno.pendiente_aprobacion") %></span>
+        <% if policy(@sesion).aprobar? %>
+          <%= button_to t("caja.acciones.aprobar"), caja_aprobar_cierre_path(@sesion), method: :patch, class: "boton-primario py-2" %>
+        <% end %>
+      </div>
+    <% elsif @sesion.aprobada? %>
+      <p class="text-sm text-tenue"><%= t("caja.turno.aprobada_por", nombre: @sesion.supervisor.nombre) %></p>
+    <% end %>
+  </section>
+<% end %>
+
+<section aria-labelledby="titulo-movimientos" class="flex flex-col gap-3">
+  <h2 id="titulo-movimientos" class="font-display text-lg font-bold text-texto"><%= t("caja.movimientos.titulo") %></h2>
+
+  <% if @sesion.abierta? && policy(@movimiento).create? %>
+    <%= form_with url: caja_movimientos_path(@sesion), scope: :movimiento, id: "nuevo-movimiento",
+                  class: "tarjeta animate-entra grid gap-4 p-5 md:grid-cols-[auto_10rem_1fr_auto] md:items-end" do |f| %>
+      <fieldset>
+        <legend class="etiqueta"><%= t("caja.movimientos.tipo") %></legend>
+        <div class="inline-flex overflow-hidden rounded-xl border border-borde" role="radiogroup">
+          <% { "entrada" => t("caja.movimientos.entrada"), "salida" => t("caja.movimientos.salida") }.each do |valor, texto| %>
+            <label class="cursor-pointer px-4 py-2.5 text-sm font-medium text-tenue has-checked:bg-primario has-checked:text-white">
+              <%= f.radio_button :tipo, valor, checked: @movimiento.tipo == valor, class: "sr-only" %>
+              <%= texto %>
+            </label>
+          <% end %>
+        </div>
+      </fieldset>
+      <div>
+        <%= f.label :monto, t("caja.movimientos.monto"), class: "etiqueta" %>
+        <%= f.text_field :monto, class: "campo cifra", inputmode: "decimal", autocomplete: "off", placeholder: "0.00", required: true %>
+      </div>
+      <div>
+        <%= f.label :motivo, t("caja.movimientos.motivo"), class: "etiqueta" %>
+        <%= f.text_field :motivo, class: "campo", maxlength: MovimientoCaja::Registro::MOTIVO_MAXIMO,
+                         placeholder: t("caja.movimientos.motivo_ejemplo"), required: true %>
+      </div>
+      <%= f.submit t("caja.acciones.registrar"), class: "boton-primario" %>
+    <% end %>
+  <% end %>
+
+  <%= render TablaComponent.new(filas: @movimientos, vacio: t("caja.movimientos.vacio"), id: "movimientos") do |tabla| %>
+    <% tabla.columna(t("caja.columnas.hora")) { |m| hora_honduras(m.created_at, :hora) } %>
+    <% tabla.columna(t("caja.movimientos.tipo")) do |m| %>
+      <%= render BadgeComponent.new(tono: (m.tipo_entrada? ? :exito : :aviso)).with_content(t("caja.movimientos.#{m.tipo}")) %>
+    <% end %>
+    <% tabla.columna(t("caja.movimientos.motivo")) { |m| m.motivo } %>
+    <% tabla.columna(t("caja.columnas.usuario")) { |m| m.usuario.nombre } %>
+    <% tabla.columna(t("caja.movimientos.monto"), alinear: :derecha) { |m| render MoneyComponent.new(centavos: m.monto_con_signo_centavos, signo: true) } %>
+  <% end %>
+</section>

@@ -1,0 +1,10 @@
+<% content_for :title, @caja.nombre %>
+<%= render PageHeaderComponent.new(titulo: @caja.nombre, subtitulo: @caja.tienda.nombre) do |c| %>
+  <% c.with_acciones { link_to "Cambiar caja", pos_root_path, class: "boton-secundario" } %>
+<% end %>
+<%= render EstadoVacioComponent.new(titulo: "#{@caja.nombre} está cerrada",
+                                    descripcion: "Abra la caja con su fondo inicial para empezar a vender.") do |c| %>
+  <% if (ruta = ruta_abrir_caja(@caja)) %>
+    <% c.with_accion { link_to "Abrir caja", ruta, class: "boton-primario" } %>
+  <% end %>
+<% end %>

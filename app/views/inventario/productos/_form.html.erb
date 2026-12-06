@@ -1,0 +1,61 @@
+<%= form_with model: producto, url: (producto.persisted? ? inventario_producto_path(producto) : inventario_productos_path),
+              scope: :producto, class: "tarjeta animate-entra flex max-w-3xl flex-col gap-5 p-6", id: "form-producto" do |f| %>
+  <%= inventario_errores(producto) %>
+
+  <div class="grid gap-4 sm:grid-cols-2">
+    <div>
+      <%= f.label :codigo, "Código", class: "etiqueta" %>
+      <%= f.text_field :codigo, class: inventario_clase_campo(producto, :codigo), required: true, autocomplete: "off",
+                       placeholder: "Código de barras o interno", autofocus: producto.new_record? %>
+    </div>
+    <div>
+      <%= f.label :nombre, "Nombre", class: "etiqueta" %>
+      <%= f.text_field :nombre, class: inventario_clase_campo(producto, :nombre), required: true, placeholder: "Arroz Progreso 1 lb" %>
+    </div>
+    <div>
+      <%= f.label :categoria, "Categoría", class: "etiqueta" %>
+      <%= f.text_field :categoria, class: "campo", list: "categorias", placeholder: "Granos, Bebidas..." %>
+      <datalist id="categorias">
+        <% Producto.categorias.each do |categoria| %><option value="<%= categoria %>"></option><% end %>
+      </datalist>
+    </div>
+    <div>
+      <%= f.label :unidad, "Unidad", class: "etiqueta" %>
+      <%= f.select :unidad, [ [ "Unidad (UND)", "UND" ], [ "Libra (LB)", "LB" ] ], {}, class: inventario_clase_campo(producto, :unidad) %>
+    </div>
+    <div>
+      <%= f.label :precio_lempiras, "Precio con ISV (L)", class: "etiqueta" %>
+      <%= f.text_field :precio_lempiras, class: "#{inventario_clase_campo(producto, :precio_centavos)} cifra", inputmode: "decimal",
+                       required: true, placeholder: "0.00" %>
+      <p class="mt-1 text-xs text-tenue">El precio de góndola, con el impuesto incluido.</p>
+    </div>
+    <div>
+      <%= f.label :tipo_isv, "Impuesto", class: "etiqueta" %>
+      <%= f.select :tipo_isv, inventario_opciones_isv, {}, class: inventario_clase_campo(producto, :tipo_isv) %>
+    </div>
+    <div>
+      <%= f.label :stock_minimo, "Stock mínimo", class: "etiqueta" %>
+      <%= f.text_field :stock_minimo, class: "#{inventario_clase_campo(producto, :stock_minimo_milesimas)} cifra", inputmode: "decimal" %>
+      <p class="mt-1 text-xs text-tenue">Por bodega, en la unidad del producto. Avisa cuando la existencia llega a este número.</p>
+    </div>
+    <% if producto.persisted? %>
+      <div>
+        <span class="etiqueta">Costo promedio</span>
+        <p class="campo cifra bg-fondo" id="costo-promedio"><%= lempiras(producto.costo_centavos) %></p>
+        <p class="mt-1 text-xs text-tenue">Lo calculan las compras; no se edita a mano.</p>
+      </div>
+    <% end %>
+  </div>
+
+  <% if producto.persisted? %>
+    <label class="flex items-center gap-2 text-sm">
+      <%= f.check_box :activo, class: "size-4 rounded border-borde text-primario" %>
+      Activo (se puede vender y mover)
+    </label>
+  <% end %>
+
+  <div class="flex flex-wrap gap-2">
+    <%= f.submit "Guardar producto", class: "boton-primario" %>
+    <%= link_to "Cancelar", inventario_productos_path, class: "boton-secundario" %>
+  </div>
+<% end %>
