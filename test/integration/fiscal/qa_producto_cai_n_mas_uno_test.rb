@@ -32,4 +32,24 @@ class QaProductoCaiNMasUnoTest < ActionDispatch::IntegrationTest
     assert_operator con_muchas, :<=, con_pocas + 5,
                     "/fiscal/cai: #{con_pocas} consultas con 5 cajas y #{con_muchas} con 15 cajas"
   end
+
+  test "la salud con precarga dice lo mismo que la salud caja por caja" do
+    empresa = empresas(:principal)
+    con_tenant(empresa) do
+      SerieDocumento.find_by!(caja: cajas(:caja1), tipo_documento: "01").update!(ultimo_numero: 4_800)
+      SerieDocumento.create!(caja: cajas(:caja_norte), tipo_documento: :factura, ultimo_numero: 800)
+      CaiRango.create!(caja: cajas(:caja_norte), cai: "9C072C-8BAF47-5C3D9E-6A1B8C-7D4E0F-3A", tipo_documento: "01",
+                       rango_inicial: 1_001, rango_final: 2_000, fecha_limite: Date.current + 300) # renovación
+    end
+    cajas = con_tenant(empresa) { Caja.order(:id).to_a }
+    campos = ->(salud) { [ salud.caja.id, salud.tipo, salud.estado, salud.siguiente_numero, salud.ultimo_numero,
+                           salud.disponibles, salud.dias_restantes, salud.cai_rango&.id, salud.mensaje ] }
+
+    juntas = Facturacion::SaludCai.de_cajas(cajas).map(&campos)
+    sueltas = cajas.flat_map { |caja| %i[factura nota_credito].map { |tipo| campos.(Facturacion::SaludCai.new(caja: caja, tipo: tipo)) } }
+
+    assert_equal sueltas, juntas
+    assert_includes juntas.map { |fila| fila[2] }, :por_vencer # caja1 con 200 números y caja2 por vencer
+    assert_equal [ :vigente, 1_001 ], juntas.find { |fila| fila[0] == cajas(:caja_norte).id && fila[1] == :factura }[2, 2]
+  end
 end
