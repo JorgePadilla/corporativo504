@@ -40,6 +40,8 @@ class Facturacion::Anulacion
     raise Facturacion::Error, "No se pudo anular #{documento} #{factura.numero}: #{error.message}"
   rescue ActiveRecord::RecordInvalid => error
     raise Facturacion::Error, "No se pudo anular #{documento} #{factura.numero}: #{error.record.errors.full_messages.to_sentence}"
+  rescue Inventario::Kardex::BodegaInactiva => error # el stock vuelve a la bodega de la caja
+    raise Facturacion::Error, "No se pudo anular #{documento} #{factura.numero}: #{error.message}"
   end
 
   private

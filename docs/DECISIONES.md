@@ -64,7 +64,14 @@
 - **Paleta: "Vidrio Claro"** (opción 4 de `docs/paletas.html`), elegida por ser la más legible con luz fuerte de tienda:
   fondo `#EEF2F9`, superficie `#FFFFFF`, borde `#D5DCEB`, texto `#0F172A`, texto tenue `#5B6782`,
   primario índigo `#4F46E5` (reemplaza al `#1A56DB` de los bosquejos), acento cian `#0891B2`,
-  éxito `#059669`, aviso `#B45309`, error `#DC2626`. Todas pasan contraste WCAG AA.
+  éxito `#059669`, aviso `#B45309`, error `#DC2626`.
+  **Contraste WCAG AA (texto pequeño ≥ 4.5:1) sobre blanco:** texto `#0F172A`, tenue `#5B6782` (5.7:1), primario (6.3:1),
+  aviso (5.0:1) y error (4.8:1) cumplen. El **acento `#0891B2` (3.7:1) y el éxito `#059669` (3.8:1) solo cumplen para
+  texto grande (≥ 18.66 px en negrita o ≥ 24 px) o íconos** (3:1). Sobre el fondo `#EEF2F9` bajan (aviso 4.47, error 4.3,
+  acento 3.3, éxito 3.4): el texto pequeño va sobre superficie blanca o usa un tono más oscuro.
+  El tema no tiene variantes oscuras de acento ni éxito: el texto pequeño usa los tonos de Tailwind
+  `text-cyan-800` (acento), `text-emerald-700` (`#047857`, 5.5:1; éxito) y `text-red-700` (error sobre fondos suaves),
+  como ya hacen `BadgeComponent` y `MoneyComponent` (cifras con signo en tablas).
 
 ## Fase 1: decisiones del 5 de diciembre de 2026
 - **Versiones:** Ruby 4.0.10 (última 4.x estable) y Rails 8.1.4.x. Si alguna gem del stack no funciona con Ruby 4, se usa Ruby 3.4.x.

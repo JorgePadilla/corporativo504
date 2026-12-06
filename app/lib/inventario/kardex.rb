@@ -23,11 +23,25 @@
 #
 # Lanza ActiveRecord::RecordInvalid si el movimiento no es válido, y ArgumentError si la bodega y
 # el producto no son de la misma empresa (o de otra que el tenant actual).
+# Una bodega inactiva no recibe movimientos: Inventario::Kardex::BodegaInactiva (subclase de ArgumentError) con un
+# mensaje en español para mostrar al usuario. Quien llama lo convierte en su error de pantalla (Ventas::Error,
+# Facturacion::Error) o lo deja en errors (Inventario::Formulario rescata ArgumentError).
 # Si se llama dentro de otra transacción (la venta), corre en un savepoint propio (requires_new): si falla,
 # se deshacen juntos el movimiento y la existencia aunque el llamador rescate el error y siga, y si la
 # transacción de afuera se deshace, se deshace también lo del kardex.
 module Inventario
   module Kardex
+    # La bodega está desactivada: no se le registran movimientos (ni ventas, ni compras, ni anulaciones).
+    class BodegaInactiva < ArgumentError
+      attr_reader :bodega
+
+      def initialize(bodega)
+        @bodega = bodega
+        super("La bodega #{bodega.nombre} está inactiva: no se le pueden registrar movimientos de inventario. " \
+              "Actívela o use otra bodega.")
+      end
+    end
+
     Resultado = Data.define(:movimiento, :existencia) do
       def stock_negativo? = existencia.cantidad_milesimas.negative?
     end
@@ -37,6 +51,7 @@ module Inventario
     def registrar!(bodega:, producto:, tipo:, cantidad_milesimas:, referencia:, usuario:, costo_unit_centavos: nil,
                    proveedor: nil, nota: nil)
       verificar_empresa!(bodega, producto)
+      raise BodegaInactiva, bodega unless bodega.activa?
 
       ActiveRecord::Base.transaction(requires_new: true) do
         # El costo promedio se relee dentro de la transacción (otra compra pudo cambiarlo).
