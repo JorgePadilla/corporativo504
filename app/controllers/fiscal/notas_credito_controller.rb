@@ -2,6 +2,8 @@
 # la caja abierta donde se emite y cómo se paga lo devuelto. Solo admin y supervisor (emitir_notas_credito).
 # A consumidor final sin RTN se bloquea con aviso (docs/DECISIONES.md).
 class Fiscal::NotasCreditoController < ApplicationController
+  helper Fiscal::VistasHelper
+
   LIMITE = 50
 
   before_action :cargar_factura, only: %i[new create]

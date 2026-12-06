@@ -1,5 +1,6 @@
-# Ayudantes de las vistas del frente fiscal.
-module Fiscal::FacturasHelper
+# Ayudantes de las vistas del frente fiscal. Vive en app/controllers/fiscal/ (carpeta del frente, docs/CONTRATOS.md)
+# y cada controlador de Fiscal:: lo incluye con `helper Fiscal::VistasHelper`.
+module Fiscal::VistasHelper
   TONOS_SALUD_CAI = { vigente: :exito, por_vencer: :aviso, vencido: :error, agotado: :error, sin_cai: :error }.freeze
   TEXTOS_SALUD_CAI = { vigente: "Vigente", por_vencer: "Por vencer", vencido: "Vencido", agotado: "Agotado",
                        sin_cai: "Sin CAI" }.freeze

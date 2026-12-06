@@ -2,6 +2,8 @@
 # membresía, con el aviso de "por vencer" y el bloqueo de vencido o agotado (Facturacion::SaludCai).
 # Registrar el CAI nuevo es del administrador (frente admin).
 class Fiscal::CaisController < ApplicationController
+  helper Fiscal::VistasHelper
+
   def index
     authorize %i[fiscal cai], :index?
     cajas = Caja.activas.where(tienda_id: Current.tiendas_permitidas.select(:id)).includes(:tienda).order(:tienda_id, :punto_emision)

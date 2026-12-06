@@ -1,6 +1,8 @@
 # Anulación de una factura o nota de crédito (Art. 41): motivo obligatorio; solo admin y supervisor.
 # Facturacion::Anulacion pasa el documento a la forma ANULADA de invoicehn y devuelve el stock (kardex anulacion).
 class Fiscal::AnulacionesController < ApplicationController
+  helper Fiscal::VistasHelper
+
   before_action :cargar_factura
 
   def new

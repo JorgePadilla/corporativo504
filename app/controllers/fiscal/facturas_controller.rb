@@ -2,6 +2,8 @@
 # admin y supervisor ven todas las de sus tiendas (ver_facturas); el cajero solo las de sus propias sesiones de
 # caja (reimprimir_facturas_propias). FacturaPolicy decide; el Scope filtra el índice.
 class Fiscal::FacturasController < ApplicationController
+  helper Fiscal::VistasHelper
+
   LIMITE = 200
 
   before_action :cargar_factura, only: %i[show imprimir]
