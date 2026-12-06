@@ -26,12 +26,12 @@
 - criterio: "Caja: Apertura, ventas, gastos y cierre → Efectivo esperado = fondo + ventas en efectivo + entradas − salidas"
   prueba: test/integration/caja/cuadre_de_caja_test.rb
   dueño: caja
-  estado: pendiente
+  estado: cumplido
 
 - criterio: "Caja: Conteo con faltante y con sobrante → La diferencia se guarda y aparece en el reporte por cajero"
   prueba: test/integration/caja/faltante_sobrante_test.rb
   dueño: caja
-  estado: pendiente
+  estado: cumplido
 
 - criterio: "Inventario: Venta, compra, traslado, ajuste, anulación y devolución → Existencias = suma del kardex por bodega"
   prueba: test/integration/inventario/kardex_por_bodega_test.rb
