@@ -88,7 +88,7 @@
 - criterio: "Rendimiento: Cobro en caja con 5,000 productos cargados → Responde en menos de 300 ms"
   prueba: test/integration/pos/rendimiento_cobro_test.rb
   dueño: pos
-  estado: pendiente
+  estado: cumplido
   etiqueta: rendimiento
 
 - criterio: "Respaldo: Restaurar la base desde el respaldo → La base restaurada abre y los totales coinciden"
