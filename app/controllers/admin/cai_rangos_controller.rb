@@ -66,7 +66,7 @@ class Admin::CaiRangosController < ApplicationController
       if datos.key?(:caja_id)
         datos[:caja_id] = @cajas.find { |c| c.id == datos[:caja_id].to_i }&.id || raise(ActiveRecord::RecordNotFound)
       end
-      datos[:tipo_documento] = nil unless CaiRango::TIPOS_ADMINISTRADOS.include?(datos[:tipo_documento])
+      datos[:tipo_documento] = nil if datos.key?(:tipo_documento) && CaiRango::TIPOS_ADMINISTRADOS.exclude?(datos[:tipo_documento])
       datos
     end
 end

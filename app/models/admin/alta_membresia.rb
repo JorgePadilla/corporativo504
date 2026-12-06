@@ -40,14 +40,16 @@ class Admin::AltaMembresia
     super(valor.to_s.strip.downcase.presence)
   end
 
-  def usuario_existente = @usuario_existente ||= (Usuario.find_by(email: email) if email.present?)
-  def usuario_nuevo? = usuario_existente.nil?
+  # true si guardar creó la cuenta (el correo no existía).
+  def usuario_nuevo? = @usuario_nuevo == true
 
   def guardar
     return false unless valid?
 
     Membresia.transaction do
-      @usuario = usuario_existente || crear_usuario
+      existente = Usuario.find_by(email: email)
+      @usuario_nuevo = existente.nil?
+      @usuario = existente || crear_usuario
       raise ActiveRecord::Rollback if @usuario.nil?
 
       if Membresia.exists?(usuario_id: @usuario.id, empresa_id: empresa.id)

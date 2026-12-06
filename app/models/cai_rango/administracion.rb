@@ -69,7 +69,7 @@ module CaiRango::Administracion
     end
 
     def autorizacion_valida
-      return if caja.nil? || cai.blank? || fecha_limite.nil? || tipo_documento.nil?
+      return if caja.nil? || caja.empresa_id != empresa_id || caja.tienda.nil? || cai.blank? || fecha_limite.nil? || tipo_documento.nil?
       return unless rango_inicial.is_a?(Integer) && rango_final.is_a?(Integer) && rango_inicial.positive?
 
       autorizacion_invoicehn
