@@ -35,12 +35,18 @@ class Facturacion::Emision
     raise ArgumentError, "tipo de documento no soportado: #{tipo.inspect} (#{TIPOS.join(", ")})" unless TIPOS.include?(tipo)
     raise ArgumentError, "solo una nota de crédito lleva referencia" if tipo == :factura && referencia
 
-    ActsAsTenant.with_tenant(sesion_caja.empresa) do
-      @tipo = tipo
+    @tipo = tipo
+    ActsAsTenant.with_tenant(sesion_caja.empresa) { emitir(lineas:, cliente:, cliente_identidad:, referencia:, motivo:) }
+  end
+
+  private
+    # Con el tenant de la sesión. Los rescates van fuera de la serie: cuando llegan aquí, el savepoint
+    # de la emisión ya se deshizo (ni factura ni número consumido).
+    def emitir(lineas:, cliente:, cliente_identidad:, referencia:, motivo:)
       verificar_sesion!
       lineas = normalizar(lineas)
       verificar_cliente!(cliente)
-      verificar_nota!(cliente, referencia, motivo) if tipo == :nota_credito
+      verificar_nota!(cliente, referencia, motivo) if nota?
 
       store = Facturacion::InvoicehnStore.new(
         empresa: empresa,
@@ -50,18 +56,16 @@ class Facturacion::Emision
                                          ledger: Facturacion::InvoicehnLedger.new)
       issuance.issue(
         customer: adquirente(cliente, cliente_identidad), line_items: lineas.map { |l| linea_invoicehn(l) },
-        identifier: caja.identificador(tipo), issue_date: Date.current, prices_include_isv: true,
-        reference: referencia&.numero, motivo: (motivo.to_s.strip if tipo == :nota_credito)
+        identifier: caja.identificador(@tipo), issue_date: Date.current, prices_include_isv: true,
+        reference: referencia&.numero, motivo: (motivo.to_s.strip if nota?)
       )
       store.ultima_factura
+    rescue Invoicehn::Error => error
+      raise Facturacion::Error, mensaje_de(error)
+    rescue ActiveRecord::RecordInvalid => error
+      raise Facturacion::Error, "No se pudo guardar el documento: #{error.record.errors.full_messages.to_sentence}"
     end
-  rescue Invoicehn::Error => error
-    raise Facturacion::Error, mensaje_de(error)
-  rescue ActiveRecord::RecordInvalid => error
-    raise Facturacion::Error, "No se pudo guardar el documento: #{error.record.errors.full_messages.to_sentence}"
-  end
 
-  private
     def empresa = sesion_caja.empresa
     def caja = sesion_caja.caja
     def nota? = @tipo == :nota_credito
