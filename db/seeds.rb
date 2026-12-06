@@ -82,9 +82,13 @@ ActsAsTenant.without_tenant do
     end
 
     # 40 productos: exentos, ISV 15 % y 18 %; algunos por libra. Precio con ISV incluido.
+    # La tarifa de cada uno sigue la Ley del ISV vigente (docs/SAR.md, "Exenciones y tarifas del ISV"): exentos los de la
+    # canasta básica del Anexo I (Acuerdo Ejecutivo 005-2014, numeral al lado), 18 % la cerveza, el aguardiente y los
+    # cigarrillos (Art. 6), y 15 % lo que no está en la lista: aceite, salsas, enlatados, consomé, gaseosas, agua en
+    # botella de 1 L, jabón, papel higiénico, artículos de cuidado personal y boquitas.
     catalogo = [
       # codigo, nombre, categoria, unidad, precio, costo, isv
-      [ "7421000100011", "Arroz Progreso 1 lb", "Granos", "UND", 2150, 1700, "g15" ],
+      [ "7421000100011", "Arroz Progreso 1 lb", "Granos", "UND", 2150, 1700, "exento" ],          # Anexo I 146-152
       [ "FRIJOL-LB", "Frijol rojo", "Granos", "LB", 2800, 2000, "exento" ],
       [ "MAIZ-LB", "Maíz blanco", "Granos", "LB", 900, 600, "exento" ],
       [ "AZUCAR-LB", "Azúcar morena", "Granos", "LB", 1300, 950, "exento" ],
@@ -93,13 +97,13 @@ ActsAsTenant.without_tenant do
       [ "7421000100028", "Leche Sula 1 L", "Lácteos", "UND", 3200, 2600, "exento" ],
       [ "7421000100035", "Huevos (cartón de 30)", "Lácteos", "UND", 13500, 11000, "exento" ],
       [ "7421000100042", "Tortillas (paquete de 10)", "Panadería", "UND", 2000, 1400, "exento" ],
-      [ "7421000100059", "Pan blanco Bimbo", "Panadería", "UND", 4500, 3600, "g15" ],
-      [ "7421000100066", "Manteca Clover 1 lb", "Abarrotes", "UND", 4200, 3400, "g15" ],
+      [ "7421000100059", "Pan blanco Bimbo", "Panadería", "UND", 4500, 3600, "exento" ],            # Anexo I 179
+      [ "7421000100066", "Manteca Clover 1 lb", "Abarrotes", "UND", 4200, 3400, "exento" ],         # Anexo I 159-160
       [ "7421000100073", "Aceite Mazola 900 ml", "Abarrotes", "UND", 9800, 8000, "g15" ],
-      [ "7421000100080", "Café Maya 200 g", "Abarrotes", "UND", 7500, 6000, "g15" ],
+      [ "7421000100080", "Café molido Maya 200 g", "Abarrotes", "UND", 7500, 6000, "exento" ],      # Anexo I 136
       [ "7421000100097", "Sal Diamante 1 lb", "Abarrotes", "UND", 800, 550, "exento" ],
-      [ "7421000100103", "Harina Maseca 2 lb", "Abarrotes", "UND", 3800, 3000, "g15" ],
-      [ "7421000100110", "Espagueti Roma 200 g", "Abarrotes", "UND", 1500, 1100, "g15" ],
+      [ "7421000100103", "Harina de maíz Maseca 2 lb", "Abarrotes", "UND", 3800, 3000, "exento" ], # Anexo I 156
+      [ "7421000100110", "Espagueti Roma 200 g", "Abarrotes", "UND", 1500, 1100, "exento" ],        # Anexo I 172
       [ "7421000100127", "Salsa de tomate Naturas", "Abarrotes", "UND", 1800, 1350, "g15" ],
       [ "7421000100134", "Sardinas Calvo", "Abarrotes", "UND", 3500, 2800, "g15" ],
       [ "7421000100141", "Frijoles Ducal molidos", "Abarrotes", "UND", 2500, 1900, "g15" ],
@@ -107,20 +111,20 @@ ActsAsTenant.without_tenant do
       [ "7421000100165", "Coca-Cola 600 ml", "Bebidas", "UND", 2500, 1900, "g15" ],
       [ "7421000100172", "Coca-Cola 2 L", "Bebidas", "UND", 5000, 4000, "g15" ],
       [ "7421000100189", "Agua Azul 1 L", "Bebidas", "UND", 1500, 1000, "g15" ],
-      [ "7421000100196", "Jugo Sula naranja", "Bebidas", "UND", 2200, 1700, "g15" ],
+      [ "7421000100196", "Jugo de naranja Sula 1 L", "Bebidas", "UND", 2200, 1700, "exento" ],     # Anexo I 215
       [ "7421000100202", "Cerveza Salva Vida 355 ml", "Bebidas alcohólicas", "UND", 3000, 2200, "g18" ],
       [ "7421000100219", "Cerveza Imperial 355 ml", "Bebidas alcohólicas", "UND", 3000, 2200, "g18" ],
       [ "7421000100226", "Cerveza Barena 355 ml", "Bebidas alcohólicas", "UND", 3200, 2400, "g18" ],
       [ "7421000100233", "Aguardiente Yuscarán 375 ml", "Bebidas alcohólicas", "UND", 9000, 7000, "g18" ],
       [ "7421000100240", "Cigarros Belmont (cajetilla)", "Tabaco", "UND", 7000, 5800, "g18" ],
       [ "7421000100257", "Jabón Xtra 1 kg", "Limpieza", "UND", 6500, 5200, "g15" ],
-      [ "7421000100264", "Cloro Magia Blanca 1 L", "Limpieza", "UND", 2800, 2100, "g15" ],
+      [ "7421000100264", "Cloro Magia Blanca 1 L", "Limpieza", "UND", 2800, 2100, "exento" ],      # Anexo I 243
       [ "7421000100271", "Papel higiénico Scott (4)", "Limpieza", "UND", 4800, 3800, "g15" ],
       [ "7421000100288", "Pasta dental Colgate", "Cuidado personal", "UND", 3900, 3000, "g15" ],
       [ "7421000100295", "Jabón de baño Protex", "Cuidado personal", "UND", 2300, 1700, "g15" ],
       [ "7421000100301", "Champú Sedal", "Cuidado personal", "UND", 6800, 5400, "g15" ],
       [ "7421000100318", "Churritos Diana", "Golosinas", "UND", 1000, 700, "g15" ],
-      [ "7421000100325", "Galletas Chiky", "Golosinas", "UND", 1200, 850, "g15" ],
+      [ "7421000100325", "Galletas Chiky", "Golosinas", "UND", 1200, 850, "exento" ],               # Anexo I 178
       [ "TOMATE-LB", "Tomate", "Verduras", "LB", 1500, 1000, "exento" ],
       [ "CEBOLLA-LB", "Cebolla", "Verduras", "LB", 1800, 1200, "exento" ],
       [ "PLATANO-UND", "Plátano macho", "Verduras", "UND", 600, 400, "exento" ]

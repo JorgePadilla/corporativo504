@@ -32,6 +32,7 @@
     <div>
       <%= f.label :tipo_isv, "Impuesto", class: "etiqueta" %>
       <%= f.select :tipo_isv, inventario_opciones_isv, {}, class: inventario_clase_campo(producto, :tipo_isv) %>
+      <%= render "inventario/productos/guia_isv" %>
     </div>
     <%# Un servicio no lleva inventario: el stock mínimo se oculta (y el servidor lo ignora y lo guarda en 0). %>
     <div class="group-has-[#producto\_servicio:checked]:hidden" id="campo-stock-minimo">

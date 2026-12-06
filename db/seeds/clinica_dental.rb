@@ -7,8 +7,12 @@
 # Qué muestra:
 #   - Catálogo con dos categorías: "Higiene (venta)" (cepillos, interdentales, enjuagues, pastas, hilo) e
 #     "Insumos clínicos" (guantes, resinas, brochas de profilaxis, pasta profiláctica, mascarillas, eyectores).
-#   - Servicios sin stock (consulta, limpieza, restauración) con receta: al facturarlos restan sus insumos.
-#     ISV de los servicios: exento en el demo, pendiente de confirmar con el contador.
+#   - Servicios sin stock (consulta, limpieza, restauración, blanqueamiento) con receta: al facturarlos restan sus insumos.
+#     ISV (docs/SAR.md, "Exenciones y tarifas del ISV"): los servicios odontológicos van exentos como "demás servicios
+#     médicos, de diagnóstico y quirúrgicos" (Ley del ISV Art. 15 d; Acuerdo 424-2018 Art. 1 num. 8). Es la lectura
+#     razonable, pero ninguna norma nombra la odontología: confirmarlo con el contador o con una consulta al SAR. El
+#     blanqueamiento es estético y va al 15 % (la exención excluye "los servicios de tratamiento de belleza estética").
+#   - Productos de higiene bucal al 15 %: pasta, cepillos, hilo y enjuague no están en el Anexo I.
 #   - Compra al proveedor con varias líneas y la foto de su factura (db/seeds/archivos/, imagen de demostración).
 #   - Orden de consumo interno: los insumos que pide la asistente, restados de un solo.
 #   - Ventas facturadas en caja (factura 01 con CAI): higiene y servicios, en la misma venta.
@@ -90,7 +94,7 @@ ActsAsTenant.without_tenant do
       [ codigo, producto ]
     end
 
-    # Servicios (sin stock) y su receta: lo que gasta una unidad del servicio, en milésimas de la unidad del insumo
+    # Servicios (sin stock) y su receta. Tarifa: ver el encabezado (exentos los clínicos, 15 % el estético).: lo que gasta una unidad del servicio, en milésimas de la unidad del insumo
     # (una caja de 100 guantes: 2 pares = 4 guantes = 0.04 caja = 40).
     servicios = {
       "SRV-CONSULTA" => [ "Consulta y diagnóstico", 50_000, { "INS-GUANTES-M" => 20, "INS-MASCARILLA" => 20 } ],
@@ -98,11 +102,13 @@ ActsAsTenant.without_tenant do
                           { "INS-GUANTES-M" => 40, "INS-BROCHA-PROF" => 10, "INS-PASTA-PROF" => 20,
                             "INS-MASCARILLA" => 20, "INS-EYECTOR" => 10 } ],
       "SRV-RESINA" => [ "Restauración con resina", 150_000,
-                        { "INS-GUANTES-M" => 40, "INS-RESINA-A2" => 250, "INS-MASCARILLA" => 20, "INS-EYECTOR" => 10 } ]
-    }.to_h do |codigo, (nombre, precio, receta)|
+                        { "INS-GUANTES-M" => 40, "INS-RESINA-A2" => 250, "INS-MASCARILLA" => 20, "INS-EYECTOR" => 10 } ],
+      "SRV-BLANQUEAMIENTO" => [ "Blanqueamiento dental (estético)", 350_000,
+                                { "INS-GUANTES-M" => 40, "INS-MASCARILLA" => 20, "INS-EYECTOR" => 20 }, "g15" ]
+    }.to_h do |codigo, (nombre, precio, receta, isv)|
       servicio = Producto.find_or_initialize_by(codigo: codigo)
       servicio.update!(nombre: nombre, categoria: "Servicios", unidad: "UND", precio_centavos: precio,
-                       tipo_isv: "exento", servicio: true, stock_minimo_milesimas: 0)
+                       tipo_isv: isv || "exento", servicio: true, stock_minimo_milesimas: 0)
       RecetaItem.reemplazar!(servicio, receta.map { |insumo, milesimas| { insumo: productos.fetch(insumo), cantidad_milesimas: milesimas } })
       [ codigo, servicio ]
     end
@@ -141,6 +147,7 @@ ActsAsTenant.without_tenant do
         [ [ "SRV-CONSULTA", 1 ], [ "HIG-INTERDENT", 1 ], [ "HIG-HILO", 2 ] ],
         [ [ "SRV-RESINA", 2 ], [ "HIG-PASTA-SENS", 1 ] ],
         [ [ "SRV-LIMPIEZA", 1 ], [ "HIG-CEP-ORTO", 2 ], [ "HIG-ENJ-500", 1 ] ],
+        [ [ "SRV-BLANQUEAMIENTO", 1 ], [ "SRV-CONSULTA", 1 ] ], # una factura con exento y 15 % separados
         [ [ "HIG-ENJ-500", 10 ] ] ].each_with_index do |venta_lineas, i|
         lineas = venta_lineas.map do |codigo, unidades|
           { producto: todos.fetch(codigo), cantidad_milesimas: unidades * 1_000, descuento_centavos: 0 }
