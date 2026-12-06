@@ -32,7 +32,7 @@ class Factura < ApplicationRecord
   validates :total_centavos, numericality: { only_integer: true }
   validates :documento, presence: true
   validates :anulada_at, :motivo_anulacion, presence: true, if: :anulada?
-  validate :tienda_de_la_caja
+  validate :tienda_de_la_caja, on: :create # tienda y sesión no cambian después (no estorba a la anulación)
   validate :documento_inmutable, on: :update
 
   def isv_centavos = isv15_centavos + isv18_centavos

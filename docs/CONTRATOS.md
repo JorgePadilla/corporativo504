@@ -45,7 +45,7 @@ y, si las necesita, sus ayudantes de prueba en `test/support/<frente>/*.rb` (se 
 `db/`, `app/models/*.rb`, `app/lib/`, `app/policies/{application_policy,permisos,navegacion_policy}.rb`,
 `app/controllers/application_controller.rb`, `app/controllers/concerns/`, los controladores de autenticación,
 `EnConstruccionController`, `app/helpers/{dinero,navegacion}_helper.rb`, `test/test_helper.rb`, `test/support/*.rb`,
-`test/fixtures/`, `test/criterios.yml` (estructura), `lib/tasks/qa.rake`, `bin/qa`, `.github/`.
+`test/fixtures/`, `test/criterios.yml` (estructura), `lib/tasks/qa.rake`, `lib/qa/`, `bin/qa`, `.github/`.
 
 Regla por defecto para lo que no está en la tabla: el código de un frente vive bajo su carpeta o su espacio de nombres:
 `app/controllers/<modulo>/`, `app/views/<modulo>/`, `app/javascript/controllers/<frente>/` (Stimulus
