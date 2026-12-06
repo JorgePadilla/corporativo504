@@ -25,11 +25,11 @@
 - Precios con ISV incluido: `invoicehn` 0.3.0 (publicada) calcula base e ISV por tarifa a partir de esos precios (`prices_include_isv: true`).
   Las notas de crédito y débito heredan el modo de la factura original (se rechazan si se indica otro).
   Se acepta que en ~13 % de los casos el ISV impreso difiera en un centavo de "tasa × base impresa": el total siempre cuadra con la góndola.
-- **Devolución completa en varias notas de crédito parciales** (QA final, 5 de diciembre de 2026):
-  - La nota que devuelve lo último de una línea vale su saldo. Si redondear cantidad × precio da de más, su descuento absorbe la diferencia.
-  - Si da de menos (p. ej. 1.25 lb a L 33.33 en cinco notas de 0.25 lb), falta **un centavo** por línea, porque no hay descuento negativo.
-  - Base e ISV por tarifa de cada nota los calcula `invoicehn` desde su total. Por eso, al devolver todo en partes, el neto del periodo por tarifa puede quedar en ±1 centavo (el total sí queda en cero).
-  - Las dos cosas se aceptan por ahora. **Pendiente en `invoicehn`**: un ajuste por redondeo en la línea final de una nota, y un `remaining:` en `issue_credit_note` para que la nota que agota una tarifa tome lo que queda de la factura.
+- **Devolución completa en varias notas de crédito parciales** (resuelto con `invoicehn` 0.4.0, 6 de diciembre de 2026):
+  - El store implementa `credit_notes_for`. Con eso la gem rechaza una nota que devuelva más de lo que queda (cantidad por línea, dinero por tarifa o en total) y redondea cada nota para que todas sumen lo cobrado.
+  - Cada línea de la nota lleva un **ajuste por redondeo** de a lo más ±2 centavos. Se imprime junto a la línea y va en `documento`; `factura_items.total_centavos` ya lo incluye. Ejemplo: 1.25 lb a L 33.33 = L 41.66, y cinco notas de 0.25 lb suman L 41.66.
+  - La nota que devuelve lo último de una tarifa toma la base y el ISV que quedan. El neto del periodo por tarifa queda en cero para una venta devuelta entera.
+  - El descuento de la factura se devuelve en proporción acumulada (`Linea#descuento_para`). Ya no se usa el descuento para absorber diferencias de redondeo.
 - **Renovación del CAI:** si el siguiente número cae en un CAI vencido o dado de baja y la caja ya tiene un CAI vigente que empieza después de ese rango, la emisión salta al inicio del CAI vigente.
   - El salto va dentro del mismo savepoint de la emisión.
   - Los números que quedan sin usar se informan con el aviso del Art. 42.

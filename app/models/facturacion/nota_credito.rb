@@ -12,11 +12,11 @@
 #   línea viene cada devolución, así que lo devuelto antes se cuenta por grupo. Nunca se devuelve más de lo
 #   facturado menos lo que ya devolvieron las notas emitidas. El descuento de la línea se devuelve en proporción
 #   acumulada (al devolver lo último, completo).
-# - La nota que devuelve lo último de una línea vale su saldo: lo que la factura cobró por ella menos lo que ya
-#   acreditaron las notas. Cada nota redondea cantidad × precio por separado y la factura lo redondeó una sola vez
-#   (1.5 lb a L 33.33 = L 50.00, tres notas de 0.5 lb a L 16.67): si la última pasa del saldo, su descuento absorbe la
-#   diferencia. Si queda por debajo (falta un centavo), no hay descuento negativo: ese centavo queda sin devolver
-#   (pendiente en invoicehn, docs/DECISIONES.md).
+# - Que las notas sumen exacto lo cobrado lo resuelve invoicehn 0.4 (Invoicehn::CreditBalance, con el
+#   `credit_notes_for` del store): cada nota redondea cantidad × precio por separado y la factura lo redondeó una sola
+#   vez (1.25 lb a L 33.33 = L 41.66, cinco notas de 0.25 lb a L 8.33 = L 41.65). La gem le pone a cada línea un
+#   ajuste por redondeo de a lo más ±2 centavos para que las notas sumen la factura, y la nota que devuelve lo último
+#   de una tarifa toma la base y el ISV que quedan. También rechaza una nota que pase de lo que queda.
 # - La nota acredita lo que la factura cobró: descripción, tarifa de ISV y costo de cada item original, aunque el
 #   producto haya cambiado después en el catálogo.
 # - Un reenvío del mismo formulario (doble clic, reintento de red) no emite otra nota: si el mismo usuario emitió en la
@@ -55,16 +55,6 @@ class Facturacion::NotaCredito
     def descuento_para(cantidad)
       acumulado = Rational(descuento_centavos * (devuelto_milesimas + cantidad), facturado_milesimas).round
       (acumulado - descuento_devuelto_centavos).clamp(0, descuento_centavos - descuento_devuelto_centavos)
-    end
-
-    # El descuento de la línea de la nota: el proporcional, salvo al devolver lo último de la línea, donde es el que
-    # deja la línea de la nota en el saldo (round(cantidad × precio) − saldo), nunca negativo.
-    def descuento_nota(cantidad)
-      return descuento_para(cantidad) unless cantidad == disponible_milesimas
-
-      bruto = Rational(cantidad * precio_unit_centavos, 1_000).round
-      saldo = total_centavos - total_devuelto_centavos
-      (bruto - saldo).clamp(0, bruto)
     end
   end
 
@@ -118,7 +108,7 @@ class Facturacion::NotaCredito
           tipo: :nota_credito, cliente: cliente!, referencia: factura, motivo: motivo,
           lineas: devueltas.map do |linea, cantidad|
             { producto: linea.producto, cantidad_milesimas: cantidad, precio_unit_centavos: linea.precio_unit_centavos,
-              descuento_centavos: linea.descuento_nota(cantidad), descripcion: linea.descripcion,
+              descuento_centavos: linea.descuento_para(cantidad), descripcion: linea.descripcion,
               tipo_isv: linea.tipo_isv, costo_unit_centavos: linea.costo_unit_centavos }
           end
         )

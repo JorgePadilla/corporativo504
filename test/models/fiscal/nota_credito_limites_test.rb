@@ -81,8 +81,8 @@ class FiscalNotaCreditoLimitesTest < ActiveSupport::TestCase
   test "con un precio mayor al facturado el total pasa de la factura y se rechaza" do
     factura = factura!([ arroz(1_000) ])
     error = rechazada!(factura, [ arroz(1_000, precio_unit_centavos: 10_000) ])
-    assert_equal "La nota de crédito (L 100.00) pasa de lo que queda por devolver de la factura #{factura.numero} (L 21.50).",
-                 error.message
+    assert_equal "No se pudo emitir la nota de crédito: la nota acredita L 100.00 de Gravado 15% y de la factura " \
+                 "#{factura.numero} queda L 21.50 por acreditar", error.message
   end
 
   test "el descuento de la factura se reparte entre las devoluciones" do
