@@ -14,12 +14,17 @@ usuarios con roles, y reportes de cierre diario, semanal y mensual.
 - Nombre comercial: **sin decidir** (candidatos: "Corporativo 504", "Imperio POS").
   El código usa el nombre técnico `corporativo504` y el nombre visible sale de `APP_NAME`.
 - Ruby 4.0.10 y Rails 8.1 (`.ruby-version`). QA completo: `bin/qa` (y `bin/qa --final`).
-- Trabajo en equipo de agentes: lee `docs/CONTRATOS.md` antes de tocar nada; dice qué archivos son de cada frente.
+- Trabajo en equipo de agentes: lee `docs/CONTRATOS.md` antes de tocar nada; dice qué archivos son de cada frente,
+  las interfaces congeladas de la fundación (Kardex, Cantidad, lempiras, Periodo, Current, Permisos, EmpresaActiva,
+  componentes, ayudantes de prueba) y cómo se piden cambios de esquema (PR `schema/*` del orquestador).
 
 ## Documentos (léelos en este orden)
 
 1. `docs/PLAN.md` — la especificación: stack, fases, reglas de negocio, criterios de aprobación, deploy, respaldos y runbook.
-2. `db/schema_referencia_sqlite.sql` — esquema validado. Impleméntalo como migraciones de Rails, no lo cargues tal cual.
+2. `db/structure.sql` — **fuente de verdad del esquema** (generado por las migraciones; conserva vistas, índices
+   parciales, CHECKs y COLLATE NOCASE). `db/schema_referencia_sqlite.sql` queda como referencia histórica:
+   la fundación ya lo implementó como migraciones, con los cambios anotados en `docs/CONTRATOS.md`.
+   `docs/CONTRATOS.md` — contratos de la fundación y qué es de cada frente.
 3. `docs/bosquejos/*.dc.html` — bosquejos estilo Flowbite (Panel, Caja, Cierre, Inventario).
    Son plantillas de un lienzo de diseño (no abren solas en el navegador); úsalas como referencia
    de layout, textos y datos de ejemplo. **Los colores ya no son los de los bosquejos**: se usa la paleta

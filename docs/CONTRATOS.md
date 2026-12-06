@@ -1,0 +1,224 @@
+# Contratos de la fundación (congelados)
+
+Lo que la fundación deja listo para que los frentes trabajen en paralelo sin pisarse.
+Una interfaz de aquí **no cambia** sin un PR de la fundación. Si un frente necesita algo distinto,
+lo pide al orquestador y no lo resuelve en su rama.
+
+Frentes: **fiscal**, **pos**, **caja**, **inventario**, **admin** (incluye la consola plataforma),
+**reportes** (incluye el panel) y **ui**.
+
+## Reglas para todos los frentes
+
+1. **Un frente no edita** `app/models/*.rb`, `db/migrate/`, `db/structure.sql`, `test/fixtures/`,
+   `test/support/*.rb` de la fundación, `test/test_helper.rb`, `Gemfile`/`Gemfile.lock`, `config/` (salvo su
+   archivo de rutas y su locale), los layouts ni los archivos de otro frente.
+2. **Cambios de esquema** (columna, índice, CHECK, vista): un PR pequeño `schema/<tema>` que hace el orquestador
+   (migración + `db/structure.sql` + modelo + `config/locales/modelos.es.yml`). Migraciones solo hacia adelante.
+3. El comportamiento que un frente agrega a un modelo va en **su concern** (tabla de abajo), no en el modelo.
+4. Toda feature lleva su **prueba de aislamiento** entre empresas (`assert_aislado` / `assert_respuesta_aislada`).
+5. Un criterio de `test/criterios.yml` pasa a `cumplido` solo cuando su prueba existe y pasa. Cada frente
+   edita solo sus filas (`estado` y `prueba`).
+6. `bin/qa` en verde antes de pedir merge. `db/structure.sql` es la fuente de verdad del esquema.
+7. Dinero en centavos `INTEGER`, cantidades en milésimas `INTEGER`. Nunca float.
+8. Todo cálculo fiscal pasa por `invoicehn`.
+
+## Qué es de cada frente
+
+| Frente | Rutas | Controladores | Vistas | Concerns de modelo | Otros archivos |
+|---|---|---|---|---|---|
+| fiscal | `config/routes/fiscal.rb` (`/fiscal`) | `app/controllers/fiscal/` (`Fiscal::`) | `app/views/fiscal/` | `Factura::Emision`, `FacturaItem::Linea`, `SerieDocumento::Numeracion` | `app/models/facturacion/` (adaptadores de invoicehn: `Facturacion::InvoicehnStore/Sequence/Ledger`), `FacturaPolicy`, factura de 80 mm (layout `print`), exportación SAR |
+| pos | `config/routes/pos.rb` (`/pos`) | `app/controllers/pos/` (`Pos::`) | `app/views/pos/` | `Pago::Cobro`, `Cliente::Facturable` | `PagoPolicy`, `ClientePolicy`, `app/javascript/controllers/pos/` |
+| caja | `config/routes/caja.rb` (`/caja`) | `app/controllers/cajas/` (**`Cajas::`**, no `Caja::`: `Caja` es un modelo) | `app/views/cajas/` | `SesionCaja::Cuadre`, `MovimientoCaja::Registro` | `SesionCajaPolicy`, `MovimientoCajaPolicy` |
+| inventario | `config/routes/inventario.rb` (`/inventario`) | `app/controllers/inventario/` (`Inventario::`) | `app/views/inventario/` | `Producto::Inventariable`, `Existencia::Stock`, `MovimientoInventario::Consulta`, `Bodega::Almacen` | `ProductoPolicy`, `BodegaPolicy`, `ExistenciaPolicy` |
+| admin | `config/routes/admin.rb` (`/admin`) y `config/routes/plataforma.rb` (`/plataforma`) | `app/controllers/admin/` (`Admin::`), `app/controllers/plataforma/` (`Plataforma::`) | `app/views/admin/`, `app/views/plataforma/` | `Empresa::`, `Tienda::`, `Usuario::`, `Membresia::`, `Caja::`, `CaiRango::Administracion` | Políticas de esos modelos |
+| reportes | `config/routes/reportes.rb` (`/reportes`) | `app/controllers/reportes/` (`Reportes::`), `PanelController` | `app/views/reportes/`, `app/views/panel/` | `CierreSesion::Reporte`, `VentaDiaria::Reporte`, `NotaCreditoDiaria::Reporte` | Excel (`caxlsx_rails`) y PDF (`prawn`) |
+| ui | — | — | `app/views/layouts/` (solo lo visual), `app/views/errores/`, vistas de `sessions/`, `passwords/`, `seleccion_empresa/`, `sin_acceso/` | — | `app/components/`, `app/assets/tailwind/application.css`, `test/components/`, ilustraciones |
+
+Cada frente además es dueño de: `app/views/navegacion/_<frente>.html.erb` (su parte del menú),
+`config/locales/<frente>.es.yml`, sus pruebas en `test/{models,integration,system,controllers}/<frente>/`
+y, si las necesita, sus ayudantes de prueba en `test/support/<frente>/*.rb` (se cargan solos).
+
+**De la fundación** (orquestador): `Gemfile`, `config/` (menos lo de arriba), `config/routes.rb`, `config/routes/auth.rb`,
+`db/`, `app/models/*.rb`, `app/lib/`, `app/policies/{application_policy,permisos,navegacion_policy}.rb`,
+`app/controllers/application_controller.rb`, `app/controllers/concerns/`, los controladores de autenticación,
+`EnConstruccionController`, `app/helpers/{dinero,navegacion}_helper.rb`, `test/test_helper.rb`, `test/support/*.rb`,
+`test/fixtures/`, `test/criterios.yml` (estructura), `lib/tasks/qa.rake`, `bin/qa`, `.github/`.
+
+Si una ruta, vista o controlador nuevo no cae en la tabla, se pregunta antes de crearlo.
+
+## Rutas
+
+`config/routes.rb` solo hace `draw(:auth)`, `draw(:plataforma)`, `draw(:fiscal)`, `draw(:pos)`, `draw(:caja)`,
+`draw(:inventario)`, `draw(:admin)`, `draw(:reportes)` y `root "panel#show"`.
+Cada `config/routes/<frente>.rb` trae una ruta de relleno a "En construcción":
+
+```ruby
+scope "pos", module: "pos", as: "pos" do
+  get "/", to: "/en_construccion#show", defaults: { frente: "pos" }, as: :root
+end
+```
+
+El frente la reemplaza por las suyas **dentro del mismo `scope`** y conserva el nombre `<frente>_root`
+(lo usan el menú y EmpresaActiva: `plataforma_root_path`).
+
+## Modelos y esquema
+
+- Todos los modelos de negocio tienen `acts_as_tenant :empresa` y su propio `empresa_id`.
+  **No son tenant:** `Empresa`, `Usuario`, `Membresia`, `SesionUsuario`.
+- `ActsAsTenant.configure { require_tenant = true }`: consultar un modelo de negocio sin empresa fijada lanza
+  `ActsAsTenant::Errors::NoTenantSet`. Sin tenant a propósito (plataforma, jobs, seeds):
+  `ActsAsTenant.without_tenant { ... }`; una empresa: `ActsAsTenant.with_tenant(empresa) { ... }`.
+  Cuidado: `membresia.tienda` es un modelo tenant; sin empresa fijada no se puede cargar.
+- Enums de texto con los valores de los CHECK (API congelada):
+  - `Membresia#rol`: `admin supervisor cajero bodeguero` (`membresia.cajero?`, `Membresia.roles`)
+  - `CaiRango`, `SerieDocumento`, `Factura#tipo_documento`: `factura: "01"`, `nota_credito: "06"`, `nota_debito: "07"`
+    (`factura.nota_credito?`, `CaiRango.factura`, `CaiRango::TIPOS_DOCUMENTO`)
+  - `Factura#estado`: `emitida anulada`
+  - `Tienda#plan` (prefijo `plan_`): `basico pro total`
+  - `Producto#tipo_isv` y `FacturaItem#tipo_isv` (prefijo `isv_`): `g15 g18 exento` (+ `exonerado` en items).
+    `producto.tratamiento_isv` → `:gravado_15 | :gravado_18 | :exento` de invoicehn
+  - `MovimientoInventario#tipo` (prefijo `tipo_`): `compra venta ajuste traslado_salida traslado_entrada devolucion anulacion`
+  - `MovimientoCaja#tipo` (prefijo `tipo_`): `entrada salida`
+  - `Pago#forma` (prefijo `forma_`): `efectivo tarjeta transferencia credito`
+  - `Cliente#tipo` (prefijo `tipo_`): `contribuyente exonerado`
+- Scopes y métodos: `SesionCaja.abierta`, `caja.sesion_abierta`, `CaiRango.vigentes(en: Date.current)`,
+  `cai_rango.disponibles(ultimo_numero)`, `cai_rango.por_vencer?(ultimo_numero)` (< 30 días o < 500),
+  `caja.identificador(:nota_credito)` → `"000-001-06"`, `empresa.emisor(tienda:)` → `Invoicehn::Issuer`,
+  `usuario.membresias_vigentes`, `Current.tiendas_permitidas`.
+- Vistas de solo lectura: `CierreSesion` (`v_cierre_sesion`, `#efectivo_esperado_centavos` = fondo + efectivo −
+  devoluciones_efectivo + neto_movimientos), `VentaDiaria` (`v_ventas_diarias`), `NotaCreditoDiaria`
+  (`v_notas_credito_diarias`). Las sumas por forma de pago cuentan solo facturas 01 emitidas.
+
+Convenciones del esquema que los frentes deben respetar:
+
+- `pagos.monto_centavos` = lo aplicado al documento, **siempre > 0**. En una nota de crédito (06) es lo devuelto
+  al cliente (una fila de `pagos` sobre la NC). `efectivo_recibido_centavos` y `vuelto_centavos` solo en efectivo,
+  los dos o ninguno, y recibido = monto + vuelto.
+- `facturas.documento` = `Invoicehn::Invoice#to_h` tal cual (JSON). Es lo que el store de invoicehn devuelve en
+  `find` (`find(c).to_h == lo guardado`). El store lo reconstruye con `Invoicehn::Invoice.from_h`, **con
+  `prices_include_isv: true`** cuando aplica (ver la gem).
+- `factura_items.producto_id` es opcional solo para líneas sin producto del catálogo (las del contrato de invoicehn).
+  La venta siempre lo llena.
+- `facturas.factura_referencia_id` es NULL si la nota referencia un documento fuera del sistema (queda en `documento`).
+- `facturas.sesion_caja_id`, `usuario_id` y `tienda_id` son obligatorios: el store de invoicehn se construye con
+  ese contexto (en la prueba de contrato, con `sesiones_caja(:abierta)`).
+- `cajas.bodega_id`: la bodega de la que la venta descuenta stock.
+- Anular una factura devuelve stock con un movimiento `anulacion` (+); anular una nota de crédito, `anulacion` (−).
+
+## Núcleos compartidos (`app/lib/`)
+
+### `Inventario::Kardex.registrar!`
+
+```ruby
+resultado = Inventario::Kardex.registrar!(
+  bodega:, producto:, tipo: :venta, cantidad_milesimas: -1500,
+  costo_unit_centavos: nil,      # nil = costo promedio actual
+  referencia: "000-001-01-00000042", usuario: Current.usuario,
+  proveedor: nil, nota: nil)
+resultado.movimiento       # MovimientoInventario
+resultado.existencia       # Existencia ya actualizada
+resultado.stock_negativo?  # true => la UI avisa (vender sin stock se permite)
+```
+
+- Único punto de escritura de `movimientos_inventario` y `existencias` (existencias = suma del kardex por bodega).
+- Signo lo da quien llama: `compra traslado_entrada devolucion` > 0; `venta traslado_salida` < 0;
+  `ajuste anulacion` ≠ 0. Si no, `ActiveRecord::RecordInvalid` (y el CHECK de la base lo respalda).
+- `compra` recalcula `productos.costo_centavos` (promedio ponderado por producto en toda la empresa; si el stock
+  previo es ≤ 0 toma el costo de la compra; redondeo medio hacia arriba).
+- Bodega y producto de otra empresa (o de otra que el tenant) → `ArgumentError`. Necesita tenant fijado.
+- Dentro de la transacción de la venta, se vuelve parte de ella. El kardex no se edita (`readonly?`).
+- Un traslado son dos llamadas (`traslado_salida` en origen, `traslado_entrada` en destino) en una transacción.
+
+### `Cantidad` (milésimas)
+
+`Cantidad.parse("1.5") → 1500`, `parse("1,234.25") → 1234250`, `parse("-2") → -2000`, `parse("") → nil`;
+más de 3 decimales o texto inválido → `ArgumentError`; `Float` → `TypeError`.
+`Cantidad.formatear(1500) → "1.5"`, `formatear(1500, unidad: "LB") → "1.5 LB"`.
+`Cantidad.a_rational(1500) → (3/2)` para `Invoicehn::LineItem quantity:`.
+
+### Dinero
+
+`Dinero.lempiras(8550) → "L 85.50"`, `lempiras(-1200) → "-L 12.00"`, `lempiras(nil) → "—"`; solo `Integer`.
+En vistas: helper `lempiras(centavos)` y `cantidad(milesimas, unidad:)` (`DineroHelper`), o `MoneyComponent`.
+
+### `Reportes::Periodo`
+
+`Reportes::Periodo.dia(fecha)`, `.semana(fecha)` (lunes a domingo), `.mes(fecha)` → `Range` de `Time` UTC con fin
+**exclusivo**, en hora de Honduras: `Factura.where(created_at: Reportes::Periodo.semana(fecha))`.
+`Reportes::Periodo.fechas(rango)` → `Date..Date` para consultar las vistas por `fecha`. Sin fecha: hoy en Honduras.
+
+### `Current`
+
+`Current.usuario`, `.sesion_usuario`, `.membresia`, `.empresa` (= tenant), `.tienda` (nil = todas las tiendas
+de la empresa), `.rol`, `.tiendas_permitidas`. Lo llena `EmpresaActiva`; no se asigna en los frentes.
+
+### Pundit y `Permisos`
+
+- `pundit_user` = `Current.membresia` (nil fuera de una empresa). `ApplicationPolicy` niega todo por defecto y da
+  `permite?(:accion)`, `rol`, `usuario`, `plataforma?` y `tienda_permitida?(tienda_id)`.
+- `Permisos.permite?(rol, :accion)` es la matriz de `docs/DECISIONES.md` como datos (`app/policies/permisos.rb`).
+  Una acción desconocida lanza `KeyError`. Acciones: `ver_panel ver_productos vender operar_caja_propia
+  operar_cajas_tienda registrar_movimientos_caja aprobar_diferencias_cierre ver_facturas anular_facturas
+  emitir_notas_credito exportar_sar ver_inventario gestionar_productos registrar_compras ajustar_inventario
+  trasladar_inventario ver_kardex ver_reportes gestionar_usuarios gestionar_cai gestionar_tiendas gestionar_cajas
+  gestionar_bodegas configurar_empresa`. Una acción nueva se pide a la fundación.
+- `after_action :verify_authorized` en todo controlador. Toda acción llama `authorize` (o `policy_scope` +
+  `skip_after_action :verify_authorized` si aplica). Acceso denegado → 403 con `errores/acceso_denegado`.
+- `NavegacionPolicy`: `panel? pos? caja? inventario? fiscal? reportes? admin? plataforma?` decide qué parciales del
+  menú se ven y protege las páginas de relleno.
+
+### `EmpresaActiva` (concern de `ApplicationController`)
+
+En cada request: usuario activo (si no, al login), membresía activa en la empresa de la sesión y empresa activa
+(si no, borra la empresa de la sesión y manda a escoger empresa, a la consola plataforma o a "sin acceso");
+llena `Current` y llama `set_current_tenant(Current.empresa)`.
+Controladores sin empresa: `permitir_sin_empresa` (mismas opciones que `skip_before_action`). La consola
+plataforma lo usa y autoriza con `plataforma?`; consulta con `ActsAsTenant.without_tenant`.
+
+## UI
+
+- Tokens de Tailwind (`app/assets/tailwind/application.css`): `fondo superficie borde texto tenue primario
+  primario-oscuro primario-suave acento acento-suave exito exito-suave aviso aviso-suave error error-suave`,
+  `font-display` (Space Grotesk), `animate-entra animate-linea animate-pulso animate-anillo`; clases `tarjeta`,
+  `tarjeta-viva`, `boton-primario`, `boton-secundario`, `campo`, `etiqueta`, `cifra`, `fondo-puntos`.
+  Escriba las clases completas (Tailwind no ve clases armadas con interpolación).
+- Layouts: `application` (menú lateral + barra con la empresa activa), `sesion` (login y escoger empresa),
+  `print` (80 mm, negro sobre blanco, `@page { size: 80mm auto }`). Movimiento solo con CSS, corto, y respeta
+  `prefers-reduced-motion`.
+- Menú: el layout pinta `app/views/navegacion/_<frente>.html.erb` si `NavegacionPolicy#<frente>?` lo permite.
+  Dentro, `enlace_navegacion "Texto", ruta, icono: :caja` (íconos en `NavegacionHelper::ICONOS`).
+- Componentes (`app/components/`, interfaz congelada; ver el comentario de cada uno):
+  `BadgeComponent.new(tono:, punto:)`, `KpiCardComponent.new(titulo:, valor:, detalle:, tono:)`,
+  `MoneyComponent.new(centavos:, signo:)`, `TablaComponent.new(filas:, vacio:, id:)` con `t.columna("Título",
+  alinear: :derecha) { |fila| ... }`, `ModalComponent.new(id:, titulo:)` con `with_pie` y
+  `ModalComponent.disparador(id)`, `EstadoVacioComponent.new(titulo:, descripcion:)` con `with_accion`,
+  `FlashComponent.new(flash:)`, `PageHeaderComponent.new(titulo:, subtitulo:)` con `with_acciones`.
+  Tonos: `neutro primario acento exito aviso error`.
+- Flowbite: solo markup + JS (`import "flowbite"`, bundle de Turbo). ApexCharts: `import ApexCharts from "apexcharts"`.
+
+## Pruebas
+
+- `test/test_helper.rb` carga `test/support/**/*.rb`. Fixtures compartidas (no se editan): empresas `principal` y
+  `secundaria`; usuarios `plataforma admin supervisor cajero bodeguero dueno cajero_segunda membresia_inactiva
+  desactivado sin_membresia` (contraseña `SesionHelper::CLAVE`); `dueno` es admin en `principal` y cajero en
+  `secundaria`; tiendas `centro` ("000") `norte` ("001") `segunda`; cajas `caja1` ("001") `caja2` `caja_norte`
+  `caja_segunda`; bodegas `centro norte segunda`; productos `arroz` (g15) `cerveza` (g18) `frijol` (exento, LB)
+  `clavos` (secundaria); CAI `caja1_factura` y `caja1_nota_credito` (vigentes; identificador `000-001-01/06`),
+  `caja2_factura` (por vencer), `caja_norte_vencido`, `caja_segunda_factura`; serie `caja1_factura`;
+  sesiones de caja abiertas `abierta` (caja1, cajero) y `segunda_abierta`. Las demás tablas arrancan vacías:
+  cada prueba crea lo que necesita.
+- Ayudantes:
+  - `con_tenant(empresa) { ... }` / `sin_tenant { ... }` — nunca hay tenant fijo para todo el proceso.
+    Los accesos a fixtures (`productos(:arroz)`) funcionan sin tenant.
+  - `assert_aislado(Modelo, propia:, ajena:)` — consultas y `find` no ven registros de la otra empresa.
+  - `assert_respuesta_aislada(*textos_de_la_otra_empresa)` — en integración y sistema.
+  - `iniciar_sesion(usuario, empresa: nil)` y `cerrar_sesion` — en integración y sistema.
+  - `solo_qa_final! :concurrencia | :rendimiento | :respaldo` — la prueba corre solo con `bin/qa --final`.
+- System tests: `ApplicationSystemTestCase` (Chrome headless, 1400×1000, con el arreglo de Chrome 158).
+- `bin/qa` = `bin/ci`: rubocop, bundler-audit, importmap audit, brakeman, zeitwerk, pruebas, system tests, seeds,
+  `qa:criterios`. CI de GitHub corre `bin/qa`.
+
+## Datos de demostración
+
+`bin/rails db:seed` (idempotente) imprime los usuarios demo; `bin/rails runner db/seeds/rendimiento.rb` carga 5,000
+productos con `insert_all`. Los seeds son de la fundación.
