@@ -310,6 +310,13 @@ module DemoClinica
           resaltar(@s.find("#avisos-cai"), "Te avisa a tiempo cuando tu CAI está por vencer o se te acaban los números autorizados.")
           resaltar(@s.find("#empresa-activa"), "Con un solo usuario manejas varias empresas o clínicas, cada una con sus datos separados.")
           quitar_resaltado
+          enlace = @s.find("nav[aria-label=Principal]").find_link("Panel", exact: true)
+          mover(enlace)
+          enlace.hover
+          resaltar(@s.find("nav[aria-label=Principal]"), "El menú se esconde solo y le deja todo el espacio a tu trabajo. Se abre al pasar el mouse.", 4.0)
+          quitar_resaltado
+          apartar_puntero
+          quitar_resaltado
         end
       end
 
@@ -333,7 +340,7 @@ module DemoClinica
           quitar_resaltado
         end
         paso("receta de la limpieza") do
-          clic(@s.find("#menu-inventario").find_link("Productos", exact: true))
+          clic_en_menu(@s.find("#menu-inventario").find_link("Productos", exact: true))
           clic(@s.find_link("Receta de Limpieza dental (profilaxis)"))
           @s.assert_selector("h1", text: "Receta de Limpieza dental")
           resaltar(@s.find("#filas-receta"), "La receta de una limpieza: guantes, brocha, pasta profiláctica, mascarilla y eyector.")
@@ -352,7 +359,7 @@ module DemoClinica
         end
         paso("listado de compras") do
           menu("Inventario")
-          clic(@s.find("#menu-inventario").find_link("Compras", exact: true))
+          clic_en_menu(@s.find("#menu-inventario").find_link("Compras", exact: true))
           @s.assert_selector("h1", text: "Compras")
           resaltar(@s.find("#compras tbody tr", match: :first), "La asistente registra las facturas de los proveedores. Aquí están todas, por mes.")
           clic(@s.find("#compras").find_link("Depósito Dental del Norte (demo)"))
@@ -365,7 +372,7 @@ module DemoClinica
           clic(@s.find_link("+ Registrar otra"))
           @s.assert_selector("h1", text: "Registrar compra")
           decir("Registrar una compra nueva toma un minuto.", 3.0)
-          escribir(@s.find_field("Proveedor"), "Distribuidora Dental Central (demo)")
+          escribir(@s.find_field("Proveedor"), "Dental Central (demo)")
           escribir(@s.find_field("Número de factura del proveedor"), "000-002-01-00018345")
           escoger(@s.find_field("Bodega"), "Bodega de la clínica")
           decir("Le tomas foto a la factura con el celular y la adjuntas.", 3.2)
@@ -383,7 +390,7 @@ module DemoClinica
           quitar_resaltado
         end
         paso("existencias actualizadas") do
-          clic(@s.find("#menu-inventario").find_link("Existencias", exact: true))
+          clic_en_menu(@s.find("#menu-inventario").find_link("Existencias", exact: true))
           @s.assert_selector("#existencias")
           resaltar(fila("#existencias", "Guantes de nitrilo"), "Las existencias se actualizan al instante: los guantes ya suman las 5 cajas nuevas.")
           quitar_resaltado
@@ -393,7 +400,7 @@ module DemoClinica
       def capitulo_consumo
         capitulo(4, "Consumo interno")
         paso("orden de consumo") do
-          clic(@s.find("#menu-inventario").find_link("Consumo interno", exact: true))
+          clic_en_menu(@s.find("#menu-inventario").find_link("Consumo interno", exact: true))
           @s.assert_selector("h1", text: "Consumo interno")
           decir("Lo que se gasta en el consultorio se registra en una orden de consumo.", 3.2)
           clic(@s.find_link("+ Nueva orden", match: :first))
@@ -418,7 +425,7 @@ module DemoClinica
       def capitulo_kardex
         capitulo(5, "Existencias y kardex")
         paso("bajo mínimo") do
-          clic(@s.find("#menu-inventario").find_link("Existencias", exact: true))
+          clic_en_menu(@s.find("#menu-inventario").find_link("Existencias", exact: true))
           @s.assert_selector("#existencias")
           clic(@s.find_field("Solo bajo mínimo", visible: :all))
           @s.assert_selector("#existencias", text: "Pasta profiláctica")
@@ -426,7 +433,7 @@ module DemoClinica
           quitar_resaltado
         end
         paso("kardex de guantes") do
-          clic(@s.find("#menu-inventario").find_link("Productos", exact: true))
+          clic_en_menu(@s.find("#menu-inventario").find_link("Productos", exact: true))
           clic(@s.find_link("Kardex de Guantes de nitrilo talla M (caja de 100)"))
           @s.assert_selector("h1", text: "Kardex")
           decir("El kardex de cada insumo: cada entrada y cada salida, con su saldo.", 3.4)
@@ -434,9 +441,6 @@ module DemoClinica
           resaltar(@s.find("#kardex").find_link("OC-000002"), "El consumo interno, con enlace a su orden.", 3.2)
           receta = @s.all("#kardex tbody tr", text: "Receta de Limpieza").first
           resaltar(receta, "Y lo que gastó la receta de cada servicio facturado, con el número de la factura.", 4.2) if receta
-          clic(@s.find("#kardex").find_link("OC-000002"))
-          @s.assert_selector("h1", text: "Orden de consumo")
-          decir("Un clic en la referencia y abres el documento.", 3.0)
         end
       end
 
@@ -717,7 +721,7 @@ module DemoClinica
 
       def decir(texto, segundos = nil)
         @estado[:texto] = texto
-        esperar((segundos || texto.split.size * 0.28).clamp(3.0, 4.2)) # 3 a 4 s de lectura por subtítulo
+        esperar((segundos || texto.split.size * 0.28).clamp(3.0, 4.0)) # 3 a 4 s de lectura por subtítulo
       end
 
       def resaltar(elemento, texto = nil, segundos = nil)
@@ -798,7 +802,27 @@ module DemoClinica
       end
 
       def menu(texto)
-        clic(@s.find("nav[aria-label=Principal]").find_link(texto, exact: true, match: :first))
+        clic_en_menu(@s.find("nav[aria-label=Principal]").find_link(texto, exact: true, match: :first))
+      end
+
+      # El menú lateral se pliega solo (íconos) y se abre al pasar el mouse: el puntero real pasa primero por el enlace
+      # para que se vea abierto con sus nombres, y luego el clic. Al navegar se vuelve a plegar.
+      def clic_en_menu(enlace)
+        quitar_resaltado
+        mostrar(enlace)
+        mover(enlace)
+        enlace.hover
+        esperar(0.5)
+        js("window.__demo.clic(arguments[0], arguments[1])", @estado[:x], @estado[:y])
+        esperar(0.2)
+        enlace.click
+        esperar(0.5)
+      end
+
+      # Saca el puntero real del menú (hacia el contenido) para que se pliegue.
+      def apartar_puntero
+        @s.find("main").hover
+        esperar(0.4)
       end
 
       def fila(tabla, texto)
@@ -815,7 +839,7 @@ module DemoClinica
       end
 
       def salir
-        clic(@s.find("nav[aria-label=Principal]").find_button("Salir"))
+        clic_en_menu(@s.find("nav[aria-label=Principal]").find_button("Salir"))
         @s.assert_selector(:field, "Correo")
         esperar(0.6)
       end
