@@ -54,12 +54,6 @@ FOREIGN KEY ("bodega_id")
 CREATE INDEX "index_cajas_on_empresa_id" ON "cajas" ("empresa_id");
 CREATE INDEX "index_cajas_on_bodega_id" ON "cajas" ("bodega_id");
 CREATE UNIQUE INDEX "index_cajas_on_tienda_id_and_punto_emision" ON "cajas" ("tienda_id", "punto_emision");
-CREATE TABLE "productos" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "empresa_id" integer NOT NULL, "codigo" varchar NOT NULL, "nombre" varchar NOT NULL, "categoria" varchar, "unidad" varchar DEFAULT 'UND' NOT NULL, "precio_centavos" integer NOT NULL, "costo_centavos" integer DEFAULT 0 NOT NULL, "tipo_isv" varchar DEFAULT 'g15' NOT NULL, "stock_minimo_milesimas" integer DEFAULT 0 NOT NULL, "activo" boolean DEFAULT TRUE NOT NULL, "created_at" datetime(6) NOT NULL, "updated_at" datetime(6) NOT NULL, CONSTRAINT "fk_rails_13912b8930"
-FOREIGN KEY ("empresa_id")
-  REFERENCES "empresas" ("id")
-, CONSTRAINT productos_precio_no_negativo CHECK (precio_centavos >= 0), CONSTRAINT productos_costo_no_negativo CHECK (costo_centavos >= 0), CONSTRAINT productos_tipo_isv CHECK (tipo_isv IN ('g15','g18','exento')), CONSTRAINT productos_activo_bool CHECK (activo IN (0,1)));
-CREATE UNIQUE INDEX "index_productos_on_empresa_id_and_codigo" ON "productos" ("empresa_id", "codigo");
-CREATE INDEX "idx_productos_nombre" ON "productos" ("empresa_id", "nombre");
 CREATE TABLE "existencias" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "empresa_id" integer NOT NULL, "bodega_id" integer NOT NULL, "producto_id" integer NOT NULL, "cantidad_milesimas" integer DEFAULT 0 NOT NULL, "created_at" datetime(6) NOT NULL, "updated_at" datetime(6) NOT NULL, CONSTRAINT "fk_rails_a65db11c23"
 FOREIGN KEY ("empresa_id")
   REFERENCES "empresas" ("id")
@@ -73,23 +67,6 @@ FOREIGN KEY ("producto_id")
 CREATE INDEX "index_existencias_on_empresa_id" ON "existencias" ("empresa_id");
 CREATE INDEX "index_existencias_on_producto_id" ON "existencias" ("producto_id");
 CREATE UNIQUE INDEX "index_existencias_on_bodega_id_and_producto_id" ON "existencias" ("bodega_id", "producto_id");
-CREATE TABLE "movimientos_inventario" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "empresa_id" integer NOT NULL, "bodega_id" integer NOT NULL, "producto_id" integer NOT NULL, "tipo" varchar NOT NULL, "cantidad_milesimas" integer NOT NULL, "costo_unit_centavos" integer DEFAULT 0 NOT NULL, "referencia" varchar, "proveedor" varchar, "nota" text, "usuario_id" integer, "created_at" datetime(6) NOT NULL, "updated_at" datetime(6) NOT NULL, CONSTRAINT "fk_rails_d8c5309f31"
-FOREIGN KEY ("empresa_id")
-  REFERENCES "empresas" ("id")
-, CONSTRAINT "fk_rails_8f4b48b026"
-FOREIGN KEY ("bodega_id")
-  REFERENCES "bodegas" ("id")
-, CONSTRAINT "fk_rails_bc9f47aaf0"
-FOREIGN KEY ("producto_id")
-  REFERENCES "productos" ("id")
-, CONSTRAINT "fk_rails_f8f1cb66e2"
-FOREIGN KEY ("usuario_id")
-  REFERENCES "usuarios" ("id")
-, CONSTRAINT movimientos_inventario_tipo CHECK (tipo IN ('compra','venta','ajuste','traslado_salida','traslado_entrada','devolucion','anulacion')), CONSTRAINT movimientos_inventario_signo CHECK ((tipo IN ('compra','traslado_entrada','devolucion') AND cantidad_milesimas > 0) OR (tipo IN ('venta','traslado_salida') AND cantidad_milesimas < 0) OR (tipo IN ('ajuste','anulacion') AND cantidad_milesimas <> 0)), CONSTRAINT movimientos_inventario_costo_no_negativo CHECK (costo_unit_centavos >= 0));
-CREATE INDEX "index_movimientos_inventario_on_empresa_id" ON "movimientos_inventario" ("empresa_id");
-CREATE INDEX "index_movimientos_inventario_on_bodega_id" ON "movimientos_inventario" ("bodega_id");
-CREATE INDEX "index_movimientos_inventario_on_usuario_id" ON "movimientos_inventario" ("usuario_id");
-CREATE INDEX "idx_kardex" ON "movimientos_inventario" ("producto_id", "created_at");
 CREATE TABLE "clientes" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "empresa_id" integer NOT NULL, "tipo" varchar DEFAULT 'contribuyente' NOT NULL, "nombre" varchar NOT NULL, "rtn" varchar, "constancia_exonerado" varchar, "registro_sag" varchar, "telefono" varchar, "email" varchar, "created_at" datetime(6) NOT NULL, "updated_at" datetime(6) NOT NULL, CONSTRAINT "fk_rails_6b2ec353e1"
 FOREIGN KEY ("empresa_id")
   REFERENCES "empresas" ("id")
@@ -271,7 +248,94 @@ FROM (
 ) b
 /* v_cierre_sesion(sesion_id,empresa_id,caja_id,tienda_id,usuario_id,fecha,abierta_at,cerrada_at,fondo_inicial_centavos,efectivo,tarjeta,transferencia,credito,devoluciones_efectivo,neto_movimientos,efectivo_esperado_calculado_centavos,efectivo_contado_centavos,efectivo_esperado_guardado_centavos,diferencia_centavos,primera_factura,ultima_factura,anuladas) */;
 CREATE UNIQUE INDEX "idx_pagos_token_cobro" ON "pagos" ("empresa_id", "token_cobro") WHERE token_cobro IS NOT NULL;
+CREATE TABLE "active_storage_blobs" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "key" varchar NOT NULL, "filename" varchar NOT NULL, "content_type" varchar, "metadata" text, "service_name" varchar NOT NULL, "byte_size" bigint NOT NULL, "checksum" varchar, "created_at" datetime(6) NOT NULL);
+CREATE UNIQUE INDEX "index_active_storage_blobs_on_key" ON "active_storage_blobs" ("key");
+CREATE TABLE "active_storage_attachments" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "name" varchar NOT NULL, "record_type" varchar NOT NULL, "record_id" bigint NOT NULL, "blob_id" bigint NOT NULL, "created_at" datetime(6) NOT NULL, CONSTRAINT "fk_rails_c3b3935057"
+FOREIGN KEY ("blob_id")
+  REFERENCES "active_storage_blobs" ("id")
+);
+CREATE INDEX "index_active_storage_attachments_on_blob_id" ON "active_storage_attachments" ("blob_id");
+CREATE UNIQUE INDEX "index_active_storage_attachments_uniqueness" ON "active_storage_attachments" ("record_type", "record_id", "name", "blob_id");
+CREATE TABLE "active_storage_variant_records" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "blob_id" bigint NOT NULL, "variation_digest" varchar NOT NULL, CONSTRAINT "fk_rails_993965df05"
+FOREIGN KEY ("blob_id")
+  REFERENCES "active_storage_blobs" ("id")
+);
+CREATE UNIQUE INDEX "index_active_storage_variant_records_uniqueness" ON "active_storage_variant_records" ("blob_id", "variation_digest");
+CREATE TABLE "productos" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "empresa_id" integer NOT NULL, "codigo" varchar NOT NULL, "nombre" varchar NOT NULL, "categoria" varchar, "unidad" varchar DEFAULT 'UND' NOT NULL, "precio_centavos" integer NOT NULL, "costo_centavos" integer DEFAULT 0 NOT NULL, "tipo_isv" varchar DEFAULT 'g15' NOT NULL, "stock_minimo_milesimas" integer DEFAULT 0 NOT NULL, "activo" boolean DEFAULT TRUE NOT NULL, "created_at" datetime(6) NOT NULL, "updated_at" datetime(6) NOT NULL, "servicio" boolean DEFAULT FALSE NOT NULL, CONSTRAINT "fk_rails_13912b8930"
+FOREIGN KEY ("empresa_id")
+  REFERENCES "empresas" ("id")
+, CONSTRAINT productos_precio_no_negativo CHECK (precio_centavos >= 0), CONSTRAINT productos_costo_no_negativo CHECK (costo_centavos >= 0), CONSTRAINT productos_tipo_isv CHECK (tipo_isv IN ('g15','g18','exento')), CONSTRAINT productos_activo_bool CHECK (activo IN (0,1)));
+CREATE UNIQUE INDEX "index_productos_on_empresa_id_and_codigo" ON "productos" ("empresa_id", "codigo");
+CREATE INDEX "idx_productos_nombre" ON "productos" ("empresa_id", "nombre");
+CREATE TABLE "compras" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "empresa_id" integer NOT NULL, "bodega_id" integer NOT NULL, "usuario_id" integer, "proveedor" varchar NOT NULL, "referencia" varchar, "nota" text, "total_centavos" integer DEFAULT 0 NOT NULL, "created_at" datetime(6) NOT NULL, "updated_at" datetime(6) NOT NULL, CONSTRAINT "fk_rails_f085fd32d1"
+FOREIGN KEY ("empresa_id")
+  REFERENCES "empresas" ("id")
+, CONSTRAINT "fk_rails_f2c5ada2a6"
+FOREIGN KEY ("bodega_id")
+  REFERENCES "bodegas" ("id")
+, CONSTRAINT "fk_rails_66ab448246"
+FOREIGN KEY ("usuario_id")
+  REFERENCES "usuarios" ("id")
+, CONSTRAINT compras_total_no_negativo CHECK (total_centavos >= 0));
+CREATE INDEX "index_compras_on_empresa_id" ON "compras" ("empresa_id");
+CREATE INDEX "index_compras_on_bodega_id" ON "compras" ("bodega_id");
+CREATE INDEX "index_compras_on_usuario_id" ON "compras" ("usuario_id");
+CREATE TABLE "ordenes_consumo" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "empresa_id" integer NOT NULL, "bodega_id" integer NOT NULL, "usuario_id" integer, "numero" integer NOT NULL, "nota" text, "created_at" datetime(6) NOT NULL, "updated_at" datetime(6) NOT NULL, CONSTRAINT "fk_rails_e3f4d5a014"
+FOREIGN KEY ("empresa_id")
+  REFERENCES "empresas" ("id")
+, CONSTRAINT "fk_rails_f9e530a6b4"
+FOREIGN KEY ("bodega_id")
+  REFERENCES "bodegas" ("id")
+, CONSTRAINT "fk_rails_13eb1e2cb5"
+FOREIGN KEY ("usuario_id")
+  REFERENCES "usuarios" ("id")
+);
+CREATE INDEX "index_ordenes_consumo_on_empresa_id" ON "ordenes_consumo" ("empresa_id");
+CREATE INDEX "index_ordenes_consumo_on_bodega_id" ON "ordenes_consumo" ("bodega_id");
+CREATE INDEX "index_ordenes_consumo_on_usuario_id" ON "ordenes_consumo" ("usuario_id");
+CREATE UNIQUE INDEX "index_ordenes_consumo_on_empresa_id_and_numero" ON "ordenes_consumo" ("empresa_id", "numero");
+CREATE TABLE "receta_items" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "empresa_id" integer NOT NULL, "producto_id" integer NOT NULL, "insumo_id" integer NOT NULL, "cantidad_milesimas" integer NOT NULL, "created_at" datetime(6) NOT NULL, "updated_at" datetime(6) NOT NULL, CONSTRAINT "fk_rails_7d3b1a5b29"
+FOREIGN KEY ("empresa_id")
+  REFERENCES "empresas" ("id")
+, CONSTRAINT "fk_rails_731e53476b"
+FOREIGN KEY ("producto_id")
+  REFERENCES "productos" ("id")
+, CONSTRAINT "fk_rails_7cc4be670f"
+FOREIGN KEY ("insumo_id")
+  REFERENCES "productos" ("id")
+, CONSTRAINT receta_items_cantidad_positiva CHECK (cantidad_milesimas > 0), CONSTRAINT receta_items_no_se_contiene CHECK (producto_id <> insumo_id));
+CREATE INDEX "index_receta_items_on_empresa_id" ON "receta_items" ("empresa_id");
+CREATE INDEX "index_receta_items_on_producto_id" ON "receta_items" ("producto_id");
+CREATE INDEX "index_receta_items_on_insumo_id" ON "receta_items" ("insumo_id");
+CREATE UNIQUE INDEX "index_receta_items_on_producto_id_and_insumo_id" ON "receta_items" ("producto_id", "insumo_id");
+CREATE TABLE "movimientos_inventario" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "empresa_id" integer NOT NULL, "bodega_id" integer NOT NULL, "producto_id" integer NOT NULL, "tipo" varchar NOT NULL, "cantidad_milesimas" integer NOT NULL, "costo_unit_centavos" integer DEFAULT 0 NOT NULL, "referencia" varchar, "proveedor" varchar, "nota" text, "usuario_id" integer, "created_at" datetime(6) NOT NULL, "updated_at" datetime(6) NOT NULL, "compra_id" integer, "orden_consumo_id" integer, CONSTRAINT "fk_rails_0bb6f7807d"
+FOREIGN KEY ("compra_id")
+  REFERENCES "compras" ("id")
+, CONSTRAINT "fk_rails_d8c5309f31"
+FOREIGN KEY ("empresa_id")
+  REFERENCES "empresas" ("id")
+, CONSTRAINT "fk_rails_8f4b48b026"
+FOREIGN KEY ("bodega_id")
+  REFERENCES "bodegas" ("id")
+, CONSTRAINT "fk_rails_bc9f47aaf0"
+FOREIGN KEY ("producto_id")
+  REFERENCES "productos" ("id")
+, CONSTRAINT "fk_rails_f8f1cb66e2"
+FOREIGN KEY ("usuario_id")
+  REFERENCES "usuarios" ("id")
+, CONSTRAINT "fk_rails_b6532c287e"
+FOREIGN KEY ("orden_consumo_id")
+  REFERENCES "ordenes_consumo" ("id")
+, CONSTRAINT movimientos_inventario_costo_no_negativo CHECK (costo_unit_centavos >= 0), CONSTRAINT movimientos_inventario_tipo CHECK (tipo IN ('compra','venta','ajuste','traslado_salida','traslado_entrada','devolucion','anulacion','consumo')), CONSTRAINT movimientos_inventario_signo CHECK ((tipo IN ('compra','traslado_entrada','devolucion') AND cantidad_milesimas > 0) OR (tipo IN ('venta','traslado_salida','consumo') AND cantidad_milesimas < 0) OR (tipo IN ('ajuste','anulacion') AND cantidad_milesimas <> 0)));
+CREATE INDEX "index_movimientos_inventario_on_empresa_id" ON "movimientos_inventario" ("empresa_id");
+CREATE INDEX "index_movimientos_inventario_on_bodega_id" ON "movimientos_inventario" ("bodega_id");
+CREATE INDEX "index_movimientos_inventario_on_usuario_id" ON "movimientos_inventario" ("usuario_id");
+CREATE INDEX "idx_kardex" ON "movimientos_inventario" ("producto_id", "created_at");
+CREATE INDEX "index_movimientos_inventario_on_compra_id" ON "movimientos_inventario" ("compra_id");
+CREATE INDEX "index_movimientos_inventario_on_orden_consumo_id" ON "movimientos_inventario" ("orden_consumo_id");
 INSERT INTO "schema_migrations" (version) VALUES
+('20261206000017'),
+('20261206000016'),
 ('20261206000015'),
 ('20261206000014'),
 ('20261206000013'),

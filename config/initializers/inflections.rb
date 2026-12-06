@@ -15,6 +15,7 @@ ActiveSupport::Inflector.inflections(:en) do |inflect|
   # La regla inglesa datum/data deja igual las palabras en -ta/-ia (nota, venta, membresia...).
   %w[nota venta tarjeta cuenta boleta existencia membresia categoria].each { |w| inflect.irregular w, "#{w}s" }
   inflect.irregular "nota_credito", "notas_credito"
+  inflect.irregular "orden_consumo", "ordenes_consumo"
   inflect.irregular "movimiento_caja", "movimientos_caja"
   inflect.irregular "movimiento_inventario", "movimientos_inventario"
   inflect.irregular "sesion_caja", "sesiones_caja"

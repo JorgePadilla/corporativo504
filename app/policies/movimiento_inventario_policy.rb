@@ -7,6 +7,7 @@ class MovimientoInventarioPolicy < ApplicationPolicy
   def compra? = permite?(:registrar_compras) && modulo?(:inventario)
   def traslado? = permite?(:trasladar_inventario) && modulo?(:inventario)
   def ajuste? = permite?(:ajustar_inventario) && modulo?(:inventario)
+  def consumo? = permite?(:registrar_consumo) && modulo?(:inventario)
 
   class Scope < ApplicationPolicy::Scope
     def resolve = scope.where(bodega_id: BodegaPolicy::Scope.new(membresia, Bodega).resolve.select(:id))
