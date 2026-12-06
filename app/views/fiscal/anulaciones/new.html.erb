@@ -1,0 +1,29 @@
+<% content_for :title, "Anular #{@factura.numero}" %>
+<%= render PageHeaderComponent.new(titulo: "Anular #{tipo_documento_fiscal(@factura).downcase} #{@factura.numero}",
+      subtitulo: "#{@factura.cliente_nombre} · #{lempiras(@factura.total_centavos)} · #{fecha_hora_fiscal(@factura.created_at)}") %>
+
+<div class="tarjeta animate-entra flex max-w-2xl flex-col gap-4 p-6">
+  <div class="rounded-xl border border-amber-300 bg-aviso-suave px-4 py-3 text-sm text-aviso" role="note">
+    <p class="font-semibold">La anulación es para documentos con errores (Art. 41).</p>
+    <p class="mt-1">El documento queda con la leyenda ANULADA y conserva su número; nada se borra.
+      <% if @factura.nota_credito? %>
+        Lo que la nota devolvió vuelve a salir de la bodega.
+      <% else %>
+        La mercadería vuelve a la bodega de <%= @factura.sesion_caja.caja.nombre %>.
+        Para una devolución del cliente use una nota de crédito.
+      <% end %>
+    </p>
+  </div>
+
+  <%= form_with url: fiscal_anulaciones_path(@factura), method: :post, class: "flex flex-col gap-4", id: "form-anulacion" do |f| %>
+    <div>
+      <%= f.label :motivo, "Motivo de la anulación", class: "etiqueta" %>
+      <%= f.text_field :motivo, value: params[:motivo], required: true, maxlength: 200, autofocus: true,
+            placeholder: "Ej.: error en la cantidad facturada", class: "campo" %>
+    </div>
+    <div class="flex flex-wrap gap-2">
+      <%= f.submit "Anular #{tipo_documento_fiscal(@factura).downcase}", class: "inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-error px-4 py-2.5 font-semibold text-white hover:bg-red-700" %>
+      <%= link_to "Cancelar", fiscal_factura_path(@factura), class: "boton-secundario" %>
+    </div>
+  <% end %>
+</div>

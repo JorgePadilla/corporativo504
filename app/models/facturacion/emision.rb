@@ -12,6 +12,9 @@
 #
 # - Precios con ISV incluido (`prices_include_isv: true`): el total es la suma de los precios de góndola.
 #   `precio_unit_centavos` por omisión es el del producto; `descuento_centavos` por omisión 0.
+# - Claves opcionales de cada línea (las usa la nota de crédito para acreditar lo que se facturó, no lo que hoy dice
+#   el catálogo): `descripcion:` (por omisión el nombre del producto), `tipo_isv:` ("g15", "g18", "exento",
+#   "exonerado"; por omisión la tarifa del producto) y `costo_unit_centavos:` (por omisión el costo del producto).
 # - `cliente_identidad`: el número de identidad (String) o un Hash `{ nombre:, numero:, tipo: "DNI" }`.
 #   El SAR pide nombre **y** número sobre L 10,000 a consumidor final: el nombre sale del Hash o del
 #   `cliente` sin RTN; un String sin cliente no basta. Un DNI tiene 13 dígitos (se guarda sin guiones).
@@ -127,9 +130,19 @@ class Facturacion::Emision
         { producto: producto,
           cantidad_milesimas: entero!(linea.fetch(:cantidad_milesimas), :cantidad_milesimas),
           precio_unit_centavos: linea[:precio_unit_centavos],
-          descuento_centavos: linea[:descuento_centavos] }
+          descuento_centavos: linea[:descuento_centavos],
+          costo_unit_centavos: entero!(linea[:costo_unit_centavos] || producto.costo_centavos, :costo_unit_centavos),
+          descripcion: linea[:descripcion].presence || producto.nombre,
+          tratamiento: tratamiento!(linea[:tipo_isv], producto) }
       end
       nota? ? precios_de_la_factura(lineas, referencia) : precios_del_catalogo(lineas)
+    end
+
+    # La tarifa de ISV de la línea: la indicada ("g15", "g18", "exento", "exonerado") o la del producto.
+    def tratamiento!(tipo_isv, producto)
+      return producto.tratamiento_isv if tipo_isv.blank?
+
+      Facturacion::InvoicehnStore::TIPO_ISV.key(tipo_isv.to_s) or raise ArgumentError, "tipo_isv no soportado: #{tipo_isv.inspect}"
     end
 
     def precios_del_catalogo(lineas)
@@ -261,13 +274,12 @@ class Facturacion::Emision
     end
 
     def linea_invoicehn(linea)
-      producto = linea[:producto]
       Invoicehn::LineItem.new(
-        description: producto.nombre,
+        description: linea[:descripcion],
         quantity: Cantidad.a_rational(linea[:cantidad_milesimas]),
         unit_price: Invoicehn::Money.new(Rational(linea[:precio_unit_centavos], 100)),
         discount: Invoicehn::Money.new(Rational(linea[:descuento_centavos], 100)),
-        treatment: producto.tratamiento_isv
+        treatment: linea[:tratamiento]
       )
     end
 

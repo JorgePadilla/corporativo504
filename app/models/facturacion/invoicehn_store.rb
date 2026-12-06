@@ -178,11 +178,12 @@ class Facturacion::InvoicehnStore
 
     def crear_items!(factura, document)
       document.line_items.each_with_index do |item, indice|
-        producto = contexto.lineas[indice]&.fetch(:producto, nil)
+        linea = contexto.lineas[indice] || {}
+        producto = linea[:producto]
         factura.items.create!(
           producto: producto, descripcion: item.description, cantidad_milesimas: milesimas(item.quantity),
           precio_unit_centavos: centavos(item.unit_price), descuento_centavos: centavos(item.discount),
-          costo_unit_centavos: producto&.costo_centavos.to_i,
+          costo_unit_centavos: linea[:costo_unit_centavos] || producto&.costo_centavos.to_i,
           tipo_isv: TIPO_ISV.fetch(item.treatment.key) {
             raise Invoicehn::ValidationError, "tratamiento de ISV no soportado por la app: #{item.treatment}"
           },

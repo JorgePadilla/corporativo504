@@ -42,7 +42,7 @@
 - criterio: "Nota de crédito: Devolución parcial de una factura con RTN → Usa la serie 06, referencia la factura, devuelve el stock y resta en el cierre y los reportes"
   prueba: test/integration/fiscal/nota_de_credito_test.rb
   dueño: fiscal
-  estado: pendiente
+  estado: cumplido
 
 - criterio: "Roles: Un cajero intenta ver reportes o ajustar inventario → Acceso denegado"
   prueba: test/integration/admin/roles_test.rb
@@ -79,7 +79,7 @@
 - criterio: "Factura de 80 mm: Impresión en impresora térmica de 80 mm → Legible; pasa `invoicehn` `validate!` y muestra los datos del Art. 10 (emisor, CAI, rango, fecha límite, destino de ejemplares)"
   prueba: test/system/fiscal/factura_80mm_test.rb
   dueño: fiscal
-  estado: pendiente
+  estado: cumplido
 
 - criterio: "ISV: Carrito con precios redondos (L 10.00, L 11.00, L 21.50) → El total de la factura es igual a la suma de los precios de góndola"
   prueba: test/integration/fiscal/precios_redondos_test.rb
