@@ -123,4 +123,31 @@ class Inventario::KardexTest < ActiveSupport::TestCase
       assert_raises(ActiveRecord::ReadOnlyRecord) { movimiento.update!(nota: "cambio") }
     end
   end
+
+  # QA (riesgo): un llamador que rescata dentro de su transacción no puede dejar un movimiento sin su existencia.
+  test "dentro de una transacción mayor que rescata el error, no queda un movimiento huérfano" do
+    con_tenant(@empresa) do
+      ActiveRecord::Base.transaction do
+        con_existencia_rota do
+          registrar!(tipo: :venta, cantidad_milesimas: -1_000)
+        rescue ActiveRecord::RecordInvalid
+          # el llamador muestra el error de la línea y sigue con las demás
+        end
+        registrar!(tipo: :compra, cantidad_milesimas: 2_000, costo_unit_centavos: 100) # la siguiente línea sí entra
+      end
+
+      kardex = MovimientoInventario.where(bodega: @bodega, producto: @arroz).sum(:cantidad_milesimas)
+      existencia = Existencia.find_by(bodega: @bodega, producto: @arroz)&.cantidad_milesimas.to_i
+      assert_equal 2_000, kardex
+      assert_equal kardex, existencia, "existencias != suma del kardex (quedó un movimiento huérfano)"
+    end
+  end
+
+  private
+    def con_existencia_rota
+      Existencia.define_singleton_method(:find_or_create_by!) { |*| raise ActiveRecord::RecordInvalid }
+      yield
+    ensure
+      Existencia.singleton_class.send(:remove_method, :find_or_create_by!)
+    end
 end

@@ -23,7 +23,9 @@
 #
 # Lanza ActiveRecord::RecordInvalid si el movimiento no es válido, y ArgumentError si la bodega y
 # el producto no son de la misma empresa (o de otra que el tenant actual).
-# Si se llama dentro de otra transacción (la venta), se vuelve parte de ella.
+# Si se llama dentro de otra transacción (la venta), corre en un savepoint propio (requires_new): si falla,
+# se deshacen juntos el movimiento y la existencia aunque el llamador rescate el error y siga, y si la
+# transacción de afuera se deshace, se deshace también lo del kardex.
 module Inventario
   module Kardex
     Resultado = Data.define(:movimiento, :existencia) do
@@ -36,7 +38,7 @@ module Inventario
                    proveedor: nil, nota: nil)
       verificar_empresa!(bodega, producto)
 
-      ActiveRecord::Base.transaction do
+      ActiveRecord::Base.transaction(requires_new: true) do
         # El costo promedio se relee dentro de la transacción (otra compra pudo cambiarlo).
         costo_promedio = Producto.unscoped.where(id: producto.id).pick(:costo_centavos)
         costo = costo_unit_centavos.nil? ? costo_promedio : costo_unit_centavos
