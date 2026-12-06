@@ -69,38 +69,61 @@ class Admin::RolesTest < ActionDispatch::IntegrationTest
     end
   end
 
+  # Todas las rutas reales del frente reportes, con sus exportaciones (Excel, PDF y los archivos del SAR).
+  def rutas_de_reportes
+    fecha = Date.current.iso8601
+    [ reportes_root_path, reportes_cierre_path(periodo: "mes", fecha: fecha), reportes_cierre_path(format: :xlsx),
+      reportes_cierre_path(format: :pdf), reportes_diferencias_path(periodo: "semana"), reportes_diferencias_path(format: :xlsx),
+      reportes_diferencias_path(format: :pdf), reportes_sar_root_path, reportes_sar_documentos_path(fecha: fecha),
+      reportes_sar_documentos_path(fecha: fecha, format: :txt), reportes_sar_no_usados_path, reportes_sar_no_usados_path(format: :txt),
+      reportes_sar_resumen_path(fecha: fecha), reportes_sar_resumen_path(fecha: fecha, format: :pdf),
+      reportes_sar_resumen_path(fecha: fecha, format: :xlsx) ]
+  end
+
   test "criterio (parte 1): el cajero no ve reportes ni la administración (acceso denegado)" do
     iniciar_sesion(usuarios(:cajero))
 
     get reportes_root_path
     assert_response :forbidden
     assert_select "h2", "Acceso denegado"
+    rutas_de_reportes.each do |ruta|
+      get ruta
+      assert_response :forbidden, "el cajero entró a #{ruta}"
+    end
+    get root_path
+    assert_select "a[href=?]", reportes_root_path, count: 0
 
     # Tampoco entra a la administración (usuarios, CAI, etc.).
     get admin_cai_rangos_path
     assert_response :forbidden
   end
 
-  # Parte 2 del criterio: la pantalla de ajustes es del frente inventario (resources :ajustes en
-  # config/routes/inventario.rb). Mientras esa ruta no exista en la rama, la prueba se salta y el criterio sigue
-  # pendiente en test/criterios.yml; al integrar inventario corre sola con peticiones reales.
+  # Parte 2 del criterio, contra las rutas reales del frente inventario (resources :ajustes).
   test "criterio (parte 2): el cajero no ajusta inventario (acceso denegado)" do
     refute Permisos.permite?(membresias(:cajero).rol, :ajustar_inventario)
     assert Permisos.permite?(membresias(:bodeguero).rol, :ajustar_inventario)
 
-    rutas = Rails.application.routes.named_routes
-    skip "pendiente: falta la pantalla de ajustes del frente inventario" unless rutas.key?(:new_inventario_ajuste) && rutas.key?(:inventario_ajustes)
-
     iniciar_sesion(usuarios(:cajero))
     antes = sin_tenant { [ MovimientoInventario.where(tipo: "ajuste").count, Existencia.order(:id).pluck(:id, :cantidad_milesimas) ] }
 
-    get public_send(:new_inventario_ajuste_path)
+    get new_inventario_ajuste_path
     assert_response :forbidden, "GET de la pantalla de ajustes debe negarse al cajero"
+    assert_select "h2", "Acceso denegado"
+    get new_inventario_ajuste_path(producto_id: productos(:arroz).id, bodega_id: bodegas(:centro).id)
+    assert_response :forbidden
 
-    post public_send(:inventario_ajustes_path), params: { inventario_ajuste: { bodega_id: bodegas(:centro).id, producto_id: productos(:arroz).id,
-                                                                                sentido: "sumar", cantidad: "5", nota: "ajuste del cajero" } }
+    post inventario_ajustes_path, params: { inventario_ajuste: { bodega_id: bodegas(:centro).id, producto_id: productos(:arroz).id,
+                                                                 sentido: "sumar", cantidad: "5", nota: "ajuste del cajero" } }
     assert_response :forbidden, "POST de un ajuste debe negarse al cajero"
     assert_equal antes, sin_tenant { [ MovimientoInventario.where(tipo: "ajuste").count, Existencia.order(:id).pluck(:id, :cantidad_milesimas) ] }
+
+    # El mismo ajuste lo hace el bodeguero (la ruta existe y funciona; al cajero se le niega por su rol).
+    cerrar_sesion
+    iniciar_sesion(usuarios(:bodeguero))
+    post inventario_ajustes_path, params: { inventario_ajuste: { bodega_id: bodegas(:centro).id, producto_id: productos(:arroz).id,
+                                                                 sentido: "sumar", cantidad: "5", nota: "conteo físico" } }
+    assert_redirected_to inventario_producto_kardex_path(productos(:arroz), bodega_id: bodegas(:centro).id)
+    assert_equal 5_000, sin_tenant { Existencia.find_by!(bodega: bodegas(:centro), producto: productos(:arroz)).cantidad_milesimas }
   end
 
   test "matriz: solo el admin entra a la administración; supervisor, cajero y bodeguero reciben 403 en cada ruta" do

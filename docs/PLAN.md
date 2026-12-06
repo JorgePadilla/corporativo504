@@ -156,7 +156,8 @@ La Fase 1 se aprueba cuando se cumplen dos condiciones: todas las pruebas automa
 | CAI | 50 ventas simultáneas en 3 cajas | Los correlativos son únicos y consecutivos, sin huecos |
 | CAI | Rango vencido o agotado | El sistema bloquea la venta y muestra el aviso |
 | Caja | Apertura, ventas, gastos y cierre | Efectivo esperado = fondo + ventas en efectivo + entradas − salidas |
-| Caja | Conteo con faltante y con sobrante | La diferencia se guarda y aparece en el reporte por cajero |
+| Caja | Conteo con faltante y con sobrante | La diferencia se guarda |
+| Caja | Conteo con faltante y con sobrante | La diferencia aparece en el reporte por cajero |
 | Inventario | Venta, compra, traslado, ajuste, anulación y devolución | Existencias = suma del kardex por bodega |
 | Nota de crédito | Devolución parcial de una factura con RTN | Usa la serie 06, referencia la factura, devuelve el stock y resta en el cierre y los reportes |
 | Roles | Un cajero intenta ver reportes o ajustar inventario | Acceso denegado |
