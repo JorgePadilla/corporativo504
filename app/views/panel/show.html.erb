@@ -7,4 +7,5 @@
   <% end %>
 </section>
 
-<%= render EstadoVacioComponent.new(titulo: "En construcción", descripcion: "El panel con las ventas del día llegará con los reportes.") %>
+<%# Toda cifra de ventas del panel se muestra solo con Permisos.permite?(Current.rol, :ver_ventas) (frente reportes). %>
+<%= render EstadoVacioComponent.new(titulo: "En construcción", descripcion: "El panel de su empresa llegará con los reportes.") %>

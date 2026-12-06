@@ -94,6 +94,17 @@ class EmpresaActivaTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
+  test "el panel del cajero y del bodeguero no promete cifras de ventas" do
+    %i[cajero bodeguero].each do |usuario|
+      iniciar_sesion(usuarios(usuario))
+      get root_path
+
+      assert_response :success
+      assert_select "main", text: /ventas/i, count: 0
+      cerrar_sesion
+    end
+  end
+
   test "una membresía limitada a una tienda solo ve esa tienda" do
     iniciar_sesion(usuarios(:cajero))
     get root_path

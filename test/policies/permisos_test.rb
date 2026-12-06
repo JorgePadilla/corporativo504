@@ -5,9 +5,10 @@ class PermisosTest < ActiveSupport::TestCase
   ESPERADO = {
     "admin" => Permisos.acciones,
     "supervisor" => %i[ver_panel ver_productos vender operar_caja_propia operar_cajas_tienda registrar_movimientos_caja
-                       aprobar_diferencias_cierre ver_facturas anular_facturas emitir_notas_credito ver_inventario
-                       ver_kardex ver_reportes],
-    "cajero" => %i[ver_panel ver_productos vender operar_caja_propia registrar_movimientos_caja],
+                       aprobar_diferencias_cierre ver_facturas reimprimir_facturas_propias anular_facturas
+                       emitir_notas_credito ver_inventario ver_kardex ver_reportes ver_ventas],
+    "cajero" => %i[ver_panel ver_productos vender operar_caja_propia registrar_movimientos_caja
+                   reimprimir_facturas_propias],
     "bodeguero" => %i[ver_panel ver_productos ver_inventario gestionar_productos registrar_compras ajustar_inventario
                       trasladar_inventario ver_kardex]
   }.freeze
@@ -31,6 +32,21 @@ class PermisosTest < ActiveSupport::TestCase
   test "el bodeguero no vende ni ve reportes de ventas" do
     refute Permisos.permite?("bodeguero", :vender)
     refute Permisos.permite?("bodeguero", :ver_reportes)
+    refute Permisos.permite?("bodeguero", :reimprimir_facturas_propias)
+  end
+
+  # QA (riesgo): todos ven el panel, pero las cifras de ventas solo admin y supervisor.
+  test "ver_ventas: solo admin y supervisor; el panel lo ven todos" do
+    assert Permisos.permite?("admin", :ver_ventas)
+    assert Permisos.permite?("supervisor", :ver_ventas)
+    refute Permisos.permite?("cajero", :ver_ventas)
+    refute Permisos.permite?("bodeguero", :ver_ventas)
+    %i[admin supervisor cajero bodeguero].each { |rol| assert NavegacionPolicy.new(membresias(rol), :navegacion).panel? }
+  end
+
+  test "el cajero reimprime sus facturas pero no ve todas" do
+    assert Permisos.permite?("cajero", :reimprimir_facturas_propias)
+    refute Permisos.permite?("cajero", :ver_facturas)
   end
 
   test "sin rol no hay permisos; una acción desconocida falla" do

@@ -75,9 +75,11 @@
   | Rol | Puede |
   |---|---|
   | admin | todo: usuarios, CAI, tiendas, cajas, configuración, más lo de abajo |
-  | supervisor | vender, abrir y cerrar cualquier caja de su tienda, anular facturas, notas de crédito, reportes, ver inventario, aprobar diferencias de cierre |
-  | cajero | vender, abrir y cerrar **su** caja, ver productos y precios (no anula, no ve reportes, no ajusta inventario) |
-  | bodeguero | productos, compras, ajustes, traslados, kardex (no vende, no ve reportes de ventas) |
+  | supervisor | vender, abrir y cerrar cualquier caja de su tienda, anular facturas, notas de crédito, reportes y cifras de ventas, ver inventario, aprobar diferencias de cierre |
+  | cajero | vender, abrir y cerrar **su** caja, ver productos y precios, reimprimir **sus** facturas (no anula, no ve reportes ni cifras de ventas, no ajusta inventario) |
+  | bodeguero | productos, compras, ajustes, traslados, kardex (no vende, no ve reportes ni cifras de ventas) |
+
+  Todos ven el panel; las cifras de ventas (panel incluido) solo con `ver_ventas` (admin y supervisor).
 - **Semana de los reportes:** lunes a domingo.
 - **Administración del SaaS:** usuario `plataforma` con una consola mínima para crear empresas y tiendas y asignar plan y módulos. El cobro queda fuera del MVP.
 - **Crédito:** solo como forma de pago, sin cuentas por cobrar.

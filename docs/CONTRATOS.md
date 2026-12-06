@@ -213,10 +213,15 @@ de la empresa), `.rol`, `.tiendas_permitidas`. Lo llena `EmpresaActiva`; no se a
   `permite?(:accion)`, `rol`, `usuario`, `plataforma?` y `tienda_permitida?(tienda_id)`.
 - `Permisos.permite?(rol, :accion)` es la matriz de `docs/DECISIONES.md` como datos (`app/policies/permisos.rb`).
   Una acción desconocida lanza `KeyError`. Acciones: `ver_panel ver_productos vender operar_caja_propia
-  operar_cajas_tienda registrar_movimientos_caja aprobar_diferencias_cierre ver_facturas anular_facturas
-  emitir_notas_credito exportar_sar ver_inventario gestionar_productos registrar_compras ajustar_inventario
-  trasladar_inventario ver_kardex ver_reportes gestionar_usuarios gestionar_cai gestionar_tiendas gestionar_cajas
-  gestionar_bodegas configurar_empresa`. Una acción nueva se pide a la fundación.
+  operar_cajas_tienda registrar_movimientos_caja aprobar_diferencias_cierre ver_facturas reimprimir_facturas_propias
+  anular_facturas emitir_notas_credito exportar_sar ver_inventario gestionar_productos registrar_compras
+  ajustar_inventario trasladar_inventario ver_kardex ver_reportes ver_ventas gestionar_usuarios gestionar_cai
+  gestionar_tiendas gestionar_cajas gestionar_bodegas configurar_empresa`. Una acción nueva se pide a la fundación.
+- `ver_panel` lo tienen todos los roles, pero **toda cifra de ventas** (panel incluido: ventas del día, totales,
+  gráficas) la pinta el frente reportes solo con `permite?(:ver_ventas)` (admin y supervisor). Cajero y bodeguero
+  ven el panel sin ventas.
+- `reimprimir_facturas_propias` (admin, supervisor, cajero): el frente fiscal la limita a las facturas de las
+  sesiones de caja del propio usuario (`factura.sesion_caja.usuario_id == usuario.id`); ver todas es `ver_facturas`.
 - `after_action :verify_authorized` en todo controlador. Toda acción llama `authorize` (o `policy_scope` +
   `skip_after_action :verify_authorized` si aplica). Acceso denegado → 403 con `errores/acceso_denegado`.
 - `NavegacionPolicy`: `panel? pos? caja? inventario? fiscal? reportes? admin? plataforma?` decide qué parciales del

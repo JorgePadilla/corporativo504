@@ -3,10 +3,10 @@
 #
 #   admin       todo: usuarios, CAI, tiendas, cajas, configuración, más lo de abajo
 #   supervisor  vender, abrir y cerrar cualquier caja de su tienda, anular facturas, notas de crédito,
-#               reportes, ver inventario, aprobar diferencias de cierre
-#   cajero      vender, abrir y cerrar SU caja, ver productos y precios
-#               (no anula, no ve reportes, no ajusta inventario)
-#   bodeguero   productos, compras, ajustes, traslados, kardex (no vende, no ve reportes de ventas)
+#               reportes y cifras de ventas, ver inventario, aprobar diferencias de cierre
+#   cajero      vender, abrir y cerrar SU caja, ver productos y precios, reimprimir SUS facturas
+#               (no anula, no ve reportes ni cifras de ventas, no ajusta inventario)
+#   bodeguero   productos, compras, ajustes, traslados, kardex (no vende, no ve reportes ni cifras de ventas)
 #
 # Una acción nueva se agrega aquí (archivo de la fundación) con su prueba en test/policies/permisos_test.rb.
 module Permisos
@@ -24,6 +24,7 @@ module Permisos
     aprobar_diferencias_cierre: %w[admin supervisor],
     # Fiscal
     ver_facturas:               %w[admin supervisor],
+    reimprimir_facturas_propias: %w[admin supervisor cajero],           # fiscal: solo facturas de las sesiones de caja propias
     anular_facturas:            %w[admin supervisor],
     emitir_notas_credito:       %w[admin supervisor],
     exportar_sar:               %w[admin],
@@ -36,6 +37,7 @@ module Permisos
     ver_kardex:                 %w[admin supervisor bodeguero],
     # Reportes
     ver_reportes:               %w[admin supervisor],
+    ver_ventas:                 %w[admin supervisor],                   # toda cifra de ventas (panel incluido)
     # Administración de la empresa
     gestionar_usuarios:         %w[admin],
     gestionar_cai:              %w[admin],
