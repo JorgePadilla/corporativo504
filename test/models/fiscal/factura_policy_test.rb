@@ -63,6 +63,26 @@ class FiscalFacturaPolicyTest < ActiveSupport::TestCase
     refute politica(:admin, @propia).nota_credito?, "ni admite nota de crédito"
   end
 
+  test "no se anula una factura que ya tiene una nota de crédito emitida" do
+    cliente = con_tenant(@empresa) { Cliente.create!(nombre: "Cliente RTN", rtn: "08019000000003") }
+    arroz = ->(cantidad) { [ { producto: productos(:arroz), cantidad_milesimas: cantidad } ] }
+    factura = Facturacion::Emision.new(sesion_caja: sesiones_caja(:abierta), usuario: usuarios(:cajero))
+                                  .emitir!(cliente: cliente, lineas: arroz.(2_000))
+    assert politica(:supervisor, factura).anular?, "sin notas, sí se anula"
+
+    nota = Facturacion::Emision.new(sesion_caja: sesiones_caja(:abierta), usuario: usuarios(:supervisor))
+                               .emitir!(tipo: :nota_credito, cliente: cliente, referencia: factura, motivo: "Devolución",
+                                        lineas: arroz.(1_000))
+    %i[admin supervisor].each do |m|
+      refute politica(m, factura).anular?, "#{m}: anularla devolvería otra vez el stock y el dinero que la nota ya devolvió"
+    end
+    refute con_tenant(@empresa) { politica(:supervisor, factura).anular? }, "igual con el tenant fijado (en el controlador)"
+
+    # Anulada la nota, la factura vuelve a poder anularse.
+    con_tenant(@empresa) { nota.update!(estado: :anulada, anulada_at: Time.current, motivo_anulacion: "Error") }
+    assert politica(:supervisor, factura).anular?
+  end
+
   test "aislamiento: el alcance no trae facturas de otra empresa" do
     Facturacion::Emision.new(sesion_caja: sesiones_caja(:segunda_abierta), usuario: usuarios(:cajero_segunda))
                         .emitir!(tipo: :factura, lineas: [ { producto: productos(:clavos), cantidad_milesimas: 1_000 } ])
