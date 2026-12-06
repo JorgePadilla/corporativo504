@@ -3,8 +3,9 @@
 #   - `producto` es un servicio (solo los servicios tienen receta) e `insumo` no (el insumo lleva stock).
 #   - Los dos son de la misma empresa que la fila (acts_as_tenant ya lo exige al buscar; esto es el respaldo para
 #     quien arma la fila a mano).
-#   - Un insumo no se repite en la misma receta (también lo dice el índice único: aquí da un mensaje claro).
-#   - Que el insumo esté activo lo revisa el editor (Inventario::RecetaFormulario) solo para insumos nuevos: si un
+#   - Un insumo no se repite en la misma receta: lo validan el modelo (validates_uniqueness_to_tenant) y el índice
+#     único; el editor (Inventario::Receta) lo avisa antes con la fila repetida.
+#   - Que el insumo esté activo lo revisa el editor (Inventario::Receta) solo para insumos nuevos: si un
 #     insumo se desactiva después, la receta sigue valiendo y la venta lo sigue gastando (el material se usa igual;
 #     la desactivación solo evita comprarlo o venderlo). El editor lo marca para que lo cambien.
 #

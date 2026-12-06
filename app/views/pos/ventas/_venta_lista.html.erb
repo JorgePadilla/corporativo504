@@ -1,10 +1,12 @@
 <%# Panel "Venta lista" después de cobrar: los montos salen de la factura emitida (invoicehn), no del carrito. %>
 <% pago = venta.pagos.first %>
-<%# Lo vendido y los insumos que gastó la receta de los servicios (kardex `consumo` con el número de la factura). %>
-<% insumos = MovimientoInventario.tipo_consumo.where(bodega_id: @caja.bodega_id, referencia: venta.numero).select(:producto_id) %>
-<% negativos = Existencia.where(bodega_id: @caja.bodega_id, producto_id: venta.items.map(&:producto_id).compact)
-                         .or(Existencia.where(bodega_id: @caja.bodega_id, producto_id: insumos))
-                         .where(cantidad_milesimas: ...0).includes(:producto).order(:id).to_a %>
+<%# Lo vendido y, si hubo servicios, los insumos que gastó su receta (kardex `consumo` con el número de la factura). %>
+<% negativos = Existencia.where(bodega_id: @caja.bodega_id, producto_id: venta.items.map(&:producto_id).compact) %>
+<% if venta.items.any? { |item| item.producto&.servicio? } %>
+  <% insumos = MovimientoInventario.tipo_consumo.where(bodega_id: @caja.bodega_id, referencia: venta.numero).select(:producto_id) %>
+  <% negativos = negativos.or(Existencia.where(bodega_id: @caja.bodega_id, producto_id: insumos)) %>
+<% end %>
+<% negativos = negativos.where(cantidad_milesimas: ...0).includes(:producto).order(:id).to_a %>
 <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/35 p-6 backdrop-blur-[3px]"
      data-pos--venta-target="ventaLista" data-action="keydown.esc@window->pos--venta#nuevaVenta">
   <div class="animate-anillo flex w-[400px] max-w-full flex-col items-center gap-2.5 rounded-3xl bg-superficie p-8 text-center shadow-[0_40px_80px_-30px_rgb(79_70_229/0.6)]"

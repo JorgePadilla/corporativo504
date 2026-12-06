@@ -80,7 +80,8 @@ class Facturacion::Anulacion
     def devolver_stock!(motivo)
       signo = factura.nota_credito? ? -1 : 1
       bodega = factura.sesion_caja.caja.bodega
-      factura.items.includes(:producto).where.not(producto_id: nil).order(:id).each do |item|
+      items = factura.items.includes(:producto).where.not(producto_id: nil).order(:id).to_a
+      items.each do |item|
         next if item.producto.servicio? # sin stock (Producto::Servicio no deja cambiar un servicio ya facturado)
 
         Inventario::Kardex.registrar!(
@@ -89,7 +90,7 @@ class Facturacion::Anulacion
           referencia: factura.numero, usuario: usuario, nota: "Anulación: #{motivo}"
         )
       end
-      devolver_insumos!(motivo) if factura.factura?
+      devolver_insumos!(motivo) if factura.factura? && items.any? { |item| item.producto.servicio? }
     end
 
     # Los insumos que gastaron las recetas de los servicios de la factura vuelven a su bodega (+).
