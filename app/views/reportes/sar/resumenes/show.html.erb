@@ -13,13 +13,13 @@
 
 <section aria-label="Documentos del periodo" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" id="resumen-sar">
   <div id="sar-emitidas">
-    <%= render KpiCardComponent.new(titulo: "Facturas emitidas", valor: lempiras(r.emitidas.total), detalle: "#{r.emitidas.documentos} facturas", tono: :primario) %>
+    <%= render KpiCardComponent.new(titulo: "Facturas emitidas", valor: lempiras(r.emitidas.total), detalle: pluralize(r.emitidas.documentos, "factura", plural: "facturas"), tono: :primario) %>
   </div>
   <div id="sar-anuladas">
     <%= render KpiCardComponent.new(titulo: "Facturas anuladas", valor: r.anuladas.documentos.to_s, detalle: lempiras(r.anuladas.total), tono: :neutro) %>
   </div>
   <div id="sar-notas-credito">
-    <%= render KpiCardComponent.new(titulo: "Notas de crédito", valor: lempiras(r.notas_credito.total), detalle: "#{r.notas_credito.documentos} notas", tono: :aviso) %>
+    <%= render KpiCardComponent.new(titulo: "Notas de crédito", valor: lempiras(r.notas_credito.total), detalle: pluralize(r.notas_credito.documentos, "nota", plural: "notas"), tono: :aviso) %>
   </div>
   <div id="sar-neto">
     <%= render KpiCardComponent.new(titulo: "Ventas netas", valor: lempiras(r.neto.total), detalle: "emitidas menos notas de crédito", tono: :exito) %>

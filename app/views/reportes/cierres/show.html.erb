@@ -13,11 +13,11 @@
 <section aria-label="Resumen del periodo" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" id="resumen-cierre">
   <div id="total-facturas">
     <%= render KpiCardComponent.new(titulo: "Facturas emitidas", valor: lempiras(c.ventas.total),
-                                    detalle: "#{c.ventas.documentos} facturas · ticket promedio #{lempiras(c.ticket_promedio)}", tono: :primario) %>
+                                    detalle: "#{pluralize(c.ventas.documentos, "factura", plural: "facturas")} · ticket promedio #{lempiras(c.ticket_promedio)}", tono: :primario) %>
   </div>
   <div id="total-notas-credito">
     <%= render KpiCardComponent.new(titulo: "Notas de crédito", valor: lempiras(-c.notas_credito.total),
-                                    detalle: "#{c.notas_credito.documentos} notas · se restan", tono: :aviso) %>
+                                    detalle: "#{pluralize(c.notas_credito.documentos, "nota", plural: "notas")} · se restan", tono: :aviso) %>
   </div>
   <div id="neto-periodo">
     <%= render KpiCardComponent.new(titulo: "Neto del periodo", valor: lempiras(c.neto.total),
