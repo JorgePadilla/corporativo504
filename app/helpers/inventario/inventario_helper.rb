@@ -15,11 +15,21 @@ module Inventario::InventarioHelper
 
   def inventario_opciones_isv = Producto.tipo_isvs.keys.map { |tipo| [ t("inventario.isv.#{tipo}"), tipo ] }
 
-  # Productos activos para los formularios de movimientos: "Arroz Progreso 1 lb · 7421000000017 (UND)".
-  def inventario_opciones_productos(seleccionado)
-    opciones = Producto.activos.ordenados.pluck(:nombre, :codigo, :unidad, :id).map do |nombre, codigo, unidad, id|
-      [ "#{nombre} · #{codigo} (#{unidad})", id ]
+  # Tope del selector de producto de compras, ajustes y traslados: con 5,000 productos el formulario pesaba ~400 KB.
+  LIMITE_OPCIONES_PRODUCTOS = 100
+
+  # Productos activos para los formularios de movimientos: "Arroz Progreso 1 lb · 7421000000017 (UND)". Solo los que
+  # coinciden con `buscar` (código o nombre), hasta LIMITE_OPCIONES_PRODUCTOS, más el ya escogido. Si `buscar` es el
+  # código exacto de un producto (el escáner) y no hay otro escogido, queda escogido.
+  def inventario_opciones_productos(seleccionado, buscar: params[:buscar])
+    texto = buscar.is_a?(String) ? buscar.strip : ""
+    activos = Producto.activos
+    productos = activos.buscar(texto).ordenados.limit(LIMITE_OPCIONES_PRODUCTOS).to_a
+    seleccionado = seleccionado.presence || (activos.find_by(codigo: texto)&.id if texto.present?)
+    if seleccionado.present? && productos.none? { |producto| producto.id == seleccionado.to_s.to_i }
+      productos.unshift(*activos.where(id: seleccionado.to_s.to_i))
     end
+    opciones = productos.map { |p| [ "#{p.nombre} · #{p.codigo} (#{p.unidad})", p.id ] }
     options_for_select(opciones, seleccionado)
   end
 

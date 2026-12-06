@@ -2,6 +2,8 @@
 <%= render PageHeaderComponent.new(titulo: "Registrar compra",
                                    subtitulo: "Entrada de mercadería con su costo. El costo promedio del producto se recalcula solo.") %>
 
+<%= render "inventario/buscador_producto", url: new_inventario_compra_path %>
+
 <%= form_with model: @compra, url: inventario_compras_path, class: "tarjeta animate-entra flex max-w-3xl flex-col gap-5 p-6",
               id: "form-compra" do |f| %>
   <%= inventario_errores(@compra) %>
