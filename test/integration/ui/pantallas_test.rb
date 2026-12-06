@@ -16,6 +16,23 @@ class PantallasUiTest < ActionDispatch::IntegrationTest
     assert_select ".tarjeta-vidrio.animate-entra"
   end
 
+  ENFOCABLES = "a[href], input:not([type=hidden]), button, select, textarea".freeze
+
+  test "login con teclado: Tab va del correo a la contraseña y '¿Olvidó su contraseña?' queda después de Entrar" do
+    get new_session_path
+
+    orden = Nokogiri::HTML5(response.body).css(ENFOCABLES).reject { |e| e["tabindex"] == "-1" }
+    nombres = orden.map { |e| e["name"] || e["type"] || e.text.strip }
+    i_correo = nombres.index("email")
+    siguiente = orden[i_correo + 1]
+
+    assert_equal "password", siguiente["name"],
+                 "Tab desde el correo cae en #{siguiente.name} #{siguiente.text.strip.inspect}, no en la contraseña"
+    i_entrar = orden.index { |e| e["type"] == "submit" }
+    i_olvido = orden.index { |e| e["href"] == new_password_path }
+    assert_operator i_olvido, :>, i_entrar, "el enlace de recuperar va después del botón Entrar"
+  end
+
   test "el login rechazado muestra el aviso con sacudida" do
     post session_path, params: { email: usuarios(:admin).email, password: "otra" }
     follow_redirect!

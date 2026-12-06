@@ -26,6 +26,16 @@ class LoginUiTest < ApplicationSystemTestCase
     assert_empty errores_de_consola
   end
 
+  test "con el teclado: correo, Tab, contraseña y Enter entra" do
+    visit new_session_path
+
+    find_field("Correo").send_keys(usuarios(:admin).email, :tab)
+    assert_equal "password", page.evaluate_script("document.activeElement.name"), "Tab desde el correo no llegó a la contraseña"
+
+    page.driver.browser.switch_to.active_element.send_keys(SesionHelper::CLAVE, :enter)
+    assert_selector "#empresa-activa", text: empresas(:principal).nombre_visible
+  end
+
   test "mostrar y ocultar la contraseña" do
     visit new_session_path
     fill_in "Contraseña", with: "secreta-123"

@@ -1,6 +1,6 @@
 <% content_for :title, "Iniciar sesión" %>
 <div class="mb-6">
-  <p class="animate-entra text-xs font-semibold uppercase tracking-[0.2em] text-acento">Acceso seguro</p>
+  <p class="animate-entra text-xs font-semibold uppercase tracking-[0.2em] text-primario">Acceso seguro</p>
   <h1 class="animate-entra retraso-1 mt-1 font-display text-3xl font-bold tracking-tight">Iniciar sesión</h1>
   <p class="animate-entra retraso-2 mt-1.5 text-tenue">Entre con su correo para vender, facturar y cuadrar su caja.</p>
 </div>
@@ -19,10 +19,7 @@
   </div>
 
   <div class="animate-entra retraso-3" data-controller="ui--clave">
-    <div class="flex items-baseline justify-between gap-2">
-      <%= form.label :password, "Contraseña", class: "etiqueta" %>
-      <%= link_to "¿Olvidó su contraseña?", new_password_path, class: "text-sm" %>
-    </div>
+    <%= form.label :password, "Contraseña", class: "etiqueta" %>
     <div class="relative">
       <svg class="pointer-events-none absolute left-3.5 top-1/2 size-5 -translate-y-1/2 text-tenue" viewBox="0 0 24 24" fill="none"
            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -53,4 +50,7 @@
       </svg>
     <% end %>
   </div>
+
+  <%# Después de Entrar: Tab desde el correo va directo a la contraseña. %>
+  <%= link_to "¿Olvidó su contraseña?", new_password_path, class: "animate-entra retraso-5 text-center text-sm" %>
 <% end %>
