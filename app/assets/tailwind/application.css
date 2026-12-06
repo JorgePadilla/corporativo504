@@ -20,13 +20,13 @@
   --color-primario: #4F46E5;
   --color-primario-oscuro: #3730A3;
   --color-primario-suave: #EEF2FF;
-  --color-acento: #0891B2;
+  --color-acento: #0E7490;
   --color-acento-suave: #ECFEFF;
-  --color-exito: #059669;
+  --color-exito: #047857;
   --color-exito-suave: #ECFDF5;
-  --color-aviso: #B45309;
+  --color-aviso: #92400E;
   --color-aviso-suave: #FFFBEB;
-  --color-error: #DC2626;
+  --color-error: #B91C1C;
   --color-error-suave: #FEF2F2;
 
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;

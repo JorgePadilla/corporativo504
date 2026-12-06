@@ -317,6 +317,11 @@ de la empresa), `.rol`, `.tiendas_permitidas`. Lo llena `EmpresaActiva`; no se a
   `skip_after_action :verify_authorized` si aplica). Acceso denegado → 403 con `errores/acceso_denegado`.
 - `NavegacionPolicy`: `panel? pos? caja? inventario? fiscal? reportes? admin? plataforma?` decide qué parciales del
   menú se ven y protege las páginas de relleno.
+- Módulos por tienda: `modulo?(:inventario | :reportes)` en `ApplicationPolicy` (alguna tienda de la membresía lo tiene;
+  `Membresia#tiendas_con_modulo` da los ids). Lo que es de un módulo lo pide en su política además del permiso.
+- Formatos: un controlador responde solo HTML; una extensión que no sirve (`.json`) da 406 antes de la acción.
+  Para exportar: `permitir_formatos :xlsx, :pdf, :text` (Reportes::BaseController).
+- Booleanos NOT NULL: `valida_booleano :activa` en el modelo (un campo en blanco vuelve con 422, no 500).
 
 ### `EmpresaActiva` (concern de `ApplicationController`)
 
@@ -344,7 +349,7 @@ plataforma lo usa y autoriza con `plataforma?`; consulta con `ActsAsTenant.witho
   Dentro, `enlace_navegacion "Texto", ruta, icono: :caja` (íconos en `NavegacionHelper::ICONOS`).
 - Componentes (`app/components/`, interfaz congelada; ver el comentario de cada uno):
   `BadgeComponent.new(tono:, punto:)`, `KpiCardComponent.new(titulo:, valor:, detalle:, tono:)`,
-  `MoneyComponent.new(centavos:, signo:)`, `TablaComponent.new(filas:, vacio:, id:)` con `t.columna("Título",
+  `MoneyComponent.new(centavos:, signo:)`, `TablaComponent.new(filas:, vacio:, id:, ilustracion: :carpetas)` con `t.columna("Título",
   alinear: :derecha) { |fila| ... }`, `ModalComponent.new(id:, titulo:)` con `with_pie` y
   `ModalComponent.disparador(id)`, `EstadoVacioComponent.new(titulo:, descripcion:)` con `with_accion`,
   `FlashComponent.new(flash:)`, `PageHeaderComponent.new(titulo:, subtitulo:)` con `with_acciones`.

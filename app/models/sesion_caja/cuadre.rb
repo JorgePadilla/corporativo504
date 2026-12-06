@@ -105,6 +105,7 @@ module SesionCaja::Cuadre
   # El supervisor acepta la diferencia del cierre (queda su usuario en sesiones_caja.supervisor_id).
   def aprobar_diferencia!(supervisor:)
     raise Error, "Este turno no tiene una diferencia pendiente de aprobar." unless aprobacion_pendiente?
+    raise Error, "La diferencia de su propio turno la aprueba otro supervisor." if supervisor.id == usuario_id
 
     aprobadas = self.class.where(id: id, supervisor_id: nil).update_all(supervisor_id: supervisor.id, updated_at: Time.current)
     raise Error, "La diferencia ya fue aprobada." unless aprobadas == 1

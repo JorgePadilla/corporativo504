@@ -125,7 +125,14 @@ class Reportes::CierresPorPeriodoTest < ActionDispatch::IntegrationTest
     assert_select "#total-facturas", /L 73\.00/
     assert_respuesta_aislada(tiendas(:norte).nombre)
 
-    iniciar_sesion(usuarios(:admin)) # ve las dos tiendas
+    iniciar_sesion(usuarios(:admin))
+    # La Tienda Norte es plan Pro, sin el módulo reportes (tiendas.modulos): su venta no entra al cierre.
+    get reportes_cierre_path(periodo: "dia", fecha: FECHA.iso8601)
+    assert_select "#total-facturas", /L 73\.00/
+    get reportes_cierre_path(periodo: "dia", fecha: FECHA.iso8601, tienda_id: tiendas(:norte).id)
+    assert_select "#total-facturas", /L 73\.00/ # la tienda sin el módulo se ignora en el filtro
+
+    tiendas(:norte).update!(modulos: { "inventario" => true, "reportes" => true }) # con el módulo ve las dos tiendas
     get reportes_cierre_path(periodo: "dia", fecha: FECHA.iso8601)
     assert_select "#total-facturas", /L 373\.00/
     get reportes_cierre_path(periodo: "dia", fecha: FECHA.iso8601, tienda_id: tiendas(:norte).id)

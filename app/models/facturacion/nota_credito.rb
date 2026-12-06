@@ -12,6 +12,11 @@
 #   línea viene cada devolución, así que lo devuelto antes se cuenta por grupo. Nunca se devuelve más de lo
 #   facturado menos lo que ya devolvieron las notas emitidas. El descuento de la línea se devuelve en proporción
 #   acumulada (al devolver lo último, completo).
+# - La nota que devuelve lo último de una línea vale su saldo: lo que la factura cobró por ella menos lo que ya
+#   acreditaron las notas. Cada nota redondea cantidad × precio por separado y la factura lo redondeó una sola vez
+#   (1.5 lb a L 33.33 = L 50.00, tres notas de 0.5 lb a L 16.67): si la última pasa del saldo, su descuento absorbe la
+#   diferencia. Si queda por debajo (falta un centavo), no hay descuento negativo: ese centavo queda sin devolver
+#   (pendiente en invoicehn, docs/DECISIONES.md).
 # - La nota acredita lo que la factura cobró: descripción, tarifa de ISV y costo de cada item original, aunque el
 #   producto haya cambiado después en el catálogo.
 # - Un reenvío del mismo formulario (doble clic, reintento de red) no emite otra nota: si el mismo usuario emitió en la
@@ -40,7 +45,7 @@ class Facturacion::NotaCredito
 
   Linea = Data.define(:clave, :producto, :descripcion, :unidad, :precio_unit_centavos, :tipo_isv,
                       :facturado_milesimas, :devuelto_milesimas, :descuento_centavos, :descuento_devuelto_centavos,
-                      :costo_unit_centavos) do
+                      :costo_unit_centavos, :total_centavos, :total_devuelto_centavos) do
     def disponible_milesimas = facturado_milesimas - devuelto_milesimas
     def agotada? = disponible_milesimas <= 0
 
@@ -50,6 +55,16 @@ class Facturacion::NotaCredito
     def descuento_para(cantidad)
       acumulado = Rational(descuento_centavos * (devuelto_milesimas + cantidad), facturado_milesimas).round
       (acumulado - descuento_devuelto_centavos).clamp(0, descuento_centavos - descuento_devuelto_centavos)
+    end
+
+    # El descuento de la línea de la nota: el proporcional, salvo al devolver lo último de la línea, donde es el que
+    # deja la línea de la nota en el saldo (round(cantidad × precio) − saldo), nunca negativo.
+    def descuento_nota(cantidad)
+      return descuento_para(cantidad) unless cantidad == disponible_milesimas
+
+      bruto = Rational(cantidad * precio_unit_centavos, 1_000).round
+      saldo = total_centavos - total_devuelto_centavos
+      (bruto - saldo).clamp(0, bruto)
     end
   end
 
@@ -103,7 +118,7 @@ class Facturacion::NotaCredito
           tipo: :nota_credito, cliente: cliente!, referencia: factura, motivo: motivo,
           lineas: devueltas.map do |linea, cantidad|
             { producto: linea.producto, cantidad_milesimas: cantidad, precio_unit_centavos: linea.precio_unit_centavos,
-              descuento_centavos: linea.descuento_para(cantidad), descripcion: linea.descripcion,
+              descuento_centavos: linea.descuento_nota(cantidad), descripcion: linea.descripcion,
               tipo_isv: linea.tipo_isv, costo_unit_centavos: linea.costo_unit_centavos }
           end
         )
@@ -133,12 +148,13 @@ class Facturacion::NotaCredito
       factura.items.includes(:producto).where.not(producto_id: nil).order(:id).group_by { |item| clave(item) }
              .map do |clave, items|
         primero = items.first
-        ya = devuelto.fetch(clave, { cantidad: 0, descuento: 0 })
+        ya = devuelto.fetch(clave, { cantidad: 0, descuento: 0, total: 0 })
         Linea.new(clave: clave, producto: primero.producto, descripcion: primero.descripcion,
                   unidad: primero.producto.unidad, precio_unit_centavos: primero.precio_unit_centavos,
                   tipo_isv: primero.tipo_isv, facturado_milesimas: items.sum(&:cantidad_milesimas),
                   devuelto_milesimas: ya[:cantidad], descuento_centavos: items.sum(&:descuento_centavos),
-                  descuento_devuelto_centavos: ya[:descuento], costo_unit_centavos: primero.costo_unit_centavos)
+                  descuento_devuelto_centavos: ya[:descuento], costo_unit_centavos: primero.costo_unit_centavos,
+                  total_centavos: items.sum(&:total_centavos), total_devuelto_centavos: ya[:total])
       end
     end
 
@@ -146,9 +162,10 @@ class Facturacion::NotaCredito
     def devuelto_por_clave
       notas = Factura.nota_credito.emitida.where(factura_referencia_id: factura.id).select(:id)
       FacturaItem.where(factura_id: notas).where.not(producto_id: nil)
-                 .each_with_object(Hash.new { |h, k| h[k] = { cantidad: 0, descuento: 0 } }) do |item, suma|
+                 .each_with_object(Hash.new { |h, k| h[k] = { cantidad: 0, descuento: 0, total: 0 } }) do |item, suma|
         suma[clave(item)][:cantidad] += item.cantidad_milesimas
         suma[clave(item)][:descuento] += item.descuento_centavos
+        suma[clave(item)][:total] += item.total_centavos
       end
     end
 

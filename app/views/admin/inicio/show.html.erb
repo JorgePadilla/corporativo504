@@ -9,7 +9,7 @@
     <%= render KpiCardComponent.new(titulo: "Usuarios", valor: activos, detalle: "#{@membresias.size - activos} inactivos", tono: :primario) %>
   <% end %>
   <%= link_to admin_tiendas_path, class: "block text-texto hover:text-texto" do %>
-    <%= render KpiCardComponent.new(titulo: "Tiendas", valor: @tiendas.count, detalle: "#{@cajas.count} cajas", tono: :acento) %>
+    <%= render KpiCardComponent.new(titulo: "Tiendas", valor: @tiendas.count, detalle: pluralize(@cajas.count, "caja", plural: "cajas"), tono: :acento) %>
   <% end %>
   <%= link_to admin_cai_rangos_path, class: "block text-texto hover:text-texto" do %>
     <%= render KpiCardComponent.new(titulo: "Rangos CAI vigentes", valor: @estados_cai.fetch(:vigente, 0) + @estados_cai.fetch(:por_vencer, 0),

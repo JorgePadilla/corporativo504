@@ -8,17 +8,19 @@
 #   estado.por_vencer?        # < 30 días o < 500 facturas (CaiRango#por_vencer?)
 #   estado.mensaje            # texto del aviso (nil si todo está bien)
 class Pos::EstadoCai
-  attr_reader :caja, :ultimo_numero, :rango
+  attr_reader :caja, :ultimo_numero, :numero_siguiente, :rango
 
   def initialize(caja, en: Date.current)
     @caja = caja
     @en = en
+    rangos = CaiRango.where(caja: caja, tipo_documento: :factura).order(:rango_inicial).to_a
     @ultimo_numero = SerieDocumento.ultimo_numero(caja, :factura)
-    @rango = CaiRango.where(caja: caja, tipo_documento: :factura).vigentes(en: en).order(:rango_inicial)
-                     .detect { |r| r.cubre?(ultimo_numero + 1) }
+    # Con el salto de la renovación del CAI (SerieDocumento::Numeracion): lo que la emisión va a usar.
+    @numero_siguiente = SerieDocumento.siguiente_numero(caja, :factura, rangos: rangos, ultimo: ultimo_numero, en: en)
+    @rango = rangos.detect { |r| r.activo? && !r.vencido?(en: en) && r.cubre?(numero_siguiente) }
   end
 
-  def siguiente = format("%s-%08d", caja.identificador(:factura), ultimo_numero + 1)
+  def siguiente = format("%s-%08d", caja.identificador(:factura), numero_siguiente)
 
   def bloqueado? = rango.nil?
 

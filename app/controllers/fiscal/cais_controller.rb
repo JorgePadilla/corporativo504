@@ -7,7 +7,7 @@ class Fiscal::CaisController < ApplicationController
   def index
     authorize %i[fiscal cai], :index?
     cajas = Caja.activas.where(tienda_id: Current.tiendas_permitidas.select(:id)).includes(:tienda).order(:tienda_id, :punto_emision)
-    @saludes = cajas.flat_map { |caja| Facturacion::SaludCai.de_caja(caja) }
+    @saludes = Facturacion::SaludCai.de_cajas(cajas)
     @gestionar_cai = Permisos.permite?(Current.rol, :gestionar_cai)
   end
 end

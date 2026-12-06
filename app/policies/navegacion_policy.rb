@@ -6,7 +6,8 @@ class NavegacionPolicy < ApplicationPolicy
   def caja? = permite?(:operar_caja_propia)
   def inventario? = permite?(:ver_productos)
   def fiscal? = permite?(:ver_facturas)
-  def reportes? = permite?(:ver_reportes)
+  # Reportes es un módulo (plan Total); las exportaciones al SAR van en todos los planes.
+  def reportes? = permite?(:ver_reportes) && (modulo?(:reportes) || permite?(:exportar_sar))
   def admin? = permite?(:configurar_empresa)
   def plataforma? = super
 end

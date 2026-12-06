@@ -3,6 +3,10 @@
 ## Producto y negocio
 - **Mercado:** negocios pequeños de Honduras. El esquema es mínimo a propósito.
 - **Precios:** en **USD** porque el lempira se devalúa, y **modulares por tienda**. Hay tres planes (Básico, Pro y Total) y los módulos se activan con `tiendas.modulos`.
+  - Venta, caja, facturación, catálogo de productos y exportaciones al SAR van en todos los planes.
+  - Módulo `inventario` (Pro y Total): existencias, costos, bodegas, kardex, compras, ajustes y traslados.
+  - Módulo `reportes` (Total): cierres y diferencias de caja. Un reporte cubre solo las tiendas que tienen el módulo.
+  - Las políticas lo verifican (`ApplicationPolicy#modulo?`): basta que alguna tienda de la membresía tenga el módulo.
 - **Nombre comercial: "Corporativo 504"** (decidido el 5 de diciembre de 2026). Coincide con el dominio. En el código se sigue leyendo de `APP_NAME` (valor por omisión "Corporativo 504").
 - **Dominio:** `corporativo504.com`, comprado en Namecheap el 5 de diciembre de 2026.
   - La app vive en `app.corporativo504.com` y la raíz queda para la página de ventas.
@@ -21,6 +25,15 @@
 - Precios con ISV incluido: `invoicehn` 0.3.0 (publicada) calcula base e ISV por tarifa a partir de esos precios (`prices_include_isv: true`).
   Las notas de crédito y débito heredan el modo de la factura original (se rechazan si se indica otro).
   Se acepta que en ~13 % de los casos el ISV impreso difiera en un centavo de "tasa × base impresa": el total siempre cuadra con la góndola.
+- **Devolución completa en varias notas de crédito parciales** (QA final, 5 de diciembre de 2026):
+  - La nota que devuelve lo último de una línea vale su saldo. Si redondear cantidad × precio da de más, su descuento absorbe la diferencia.
+  - Si da de menos (p. ej. 1.25 lb a L 33.33 en cinco notas de 0.25 lb), falta **un centavo** por línea, porque no hay descuento negativo.
+  - Base e ISV por tarifa de cada nota los calcula `invoicehn` desde su total. Por eso, al devolver todo en partes, el neto del periodo por tarifa puede quedar en ±1 centavo (el total sí queda en cero).
+  - Las dos cosas se aceptan por ahora. **Pendiente en `invoicehn`**: un ajuste por redondeo en la línea final de una nota, y un `remaining:` en `issue_credit_note` para que la nota que agota una tarifa tome lo que queda de la factura.
+- **Renovación del CAI:** si el siguiente número cae en un CAI vencido o dado de baja y la caja ya tiene un CAI vigente que empieza después de ese rango, la emisión salta al inicio del CAI vigente.
+  - El salto va dentro del mismo savepoint de la emisión.
+  - Los números que quedan sin usar se informan con el aviso del Art. 42.
+  - Un CAI vigente que se traslapa con el muerto no es una renovación: la caja sigue bloqueada y el aviso pide ajustar la numeración.
 - **Devoluciones con Nota de Crédito (06) entran al MVP.** La anulación queda solo para facturas con errores.
 - Requisitos legales y fuentes en `docs/SAR.md`.
 
@@ -63,15 +76,11 @@
 - La factura de 80 mm siempre en negro sobre blanco, sin tema.
 - **Paleta: "Vidrio Claro"** (opción 4 de `docs/paletas.html`), elegida por ser la más legible con luz fuerte de tienda:
   fondo `#EEF2F9`, superficie `#FFFFFF`, borde `#D5DCEB`, texto `#0F172A`, texto tenue `#5B6782`,
-  primario índigo `#4F46E5` (reemplaza al `#1A56DB` de los bosquejos), acento cian `#0891B2`,
-  éxito `#059669`, aviso `#B45309`, error `#DC2626`.
-  **Contraste WCAG AA (texto pequeño ≥ 4.5:1) sobre blanco:** texto `#0F172A`, tenue `#5B6782` (5.7:1), primario (6.3:1),
-  aviso (5.0:1) y error (4.8:1) cumplen. El **acento `#0891B2` (3.7:1) y el éxito `#059669` (3.8:1) solo cumplen para
-  texto grande (≥ 18.66 px en negrita o ≥ 24 px) o íconos** (3:1). Sobre el fondo `#EEF2F9` bajan (aviso 4.47, error 4.3,
-  acento 3.3, éxito 3.4): el texto pequeño va sobre superficie blanca o usa un tono más oscuro.
-  El tema no tiene variantes oscuras de acento ni éxito: el texto pequeño usa los tonos de Tailwind
-  `text-cyan-800` (acento), `text-emerald-700` (`#047857`, 5.5:1; éxito) y `text-red-700` (error sobre fondos suaves),
-  como ya hacen `BadgeComponent` y `MoneyComponent` (cifras con signo en tablas).
+  primario índigo `#4F46E5` (reemplaza al `#1A56DB` de los bosquejos), acento cian `#0E7490`,
+  éxito `#047857`, aviso `#92400E`, error `#B91C1C`. Todos los tonos de texto pasan WCAG AA (4.5:1) sobre la superficie y sobre el fondo
+  (`test/integration/ui/contraste_test.rb`). El QA final oscureció el acento (antes `#0891B2`), el éxito (`#059669`), el aviso (`#B45309`)
+  y el error (`#DC2626`): no llegaban a AA en texto pequeño, por ejemplo en el vuelto de la caja.
+  Los tonos de Tailwind que usan algunos componentes para texto pequeño (`text-emerald-700`, `text-cyan-800`) también cumplen.
 
 ## Fase 1: decisiones del 5 de diciembre de 2026
 - **Versiones:** Ruby 4.0.10 (última 4.x estable) y Rails 8.1.4.x. Si alguna gem del stack no funciona con Ruby 4, se usa Ruby 3.4.x.
@@ -83,11 +92,14 @@
   | Rol | Puede |
   |---|---|
   | admin | todo: usuarios, CAI, tiendas, cajas, configuración, más lo de abajo |
-  | supervisor | vender, abrir y cerrar cualquier caja de su tienda, anular facturas, notas de crédito, reportes y cifras de ventas, ver inventario, aprobar diferencias de cierre |
+  | supervisor | vender, abrir y cerrar cualquier caja de su tienda, anular facturas, notas de crédito, reportes y cifras de ventas, ver inventario, aprobar diferencias de cierre (de turnos ajenos) |
   | cajero | vender, abrir y cerrar **su** caja, ver productos y precios, reimprimir **sus** facturas (no anula, no ve reportes ni cifras de ventas, no ajusta inventario) |
   | bodeguero | productos, compras, ajustes, traslados, kardex (no vende, no ve reportes ni cifras de ventas) |
 
   Todos ven el panel; las cifras de ventas (panel incluido) solo con `ver_ventas` (admin y supervisor).
+  **Nadie aprueba la diferencia de cierre de su propio turno, tampoco el admin** (QA final). En un negocio con un solo
+  admin que también cobra, sus faltantes y sobrantes quedan pendientes hasta que otro supervisor o admin los revise.
+  Quedar pendiente no bloquea nada.
 - **Semana de los reportes:** lunes a domingo.
 - **Administración del SaaS:** usuario `plataforma` con una consola mínima para crear empresas y tiendas y asignar plan y módulos. El cobro queda fuera del MVP.
 - **Crédito:** solo como forma de pago, sin cuentas por cobrar.

@@ -1,6 +1,6 @@
 d = @diferencias
 excel = Reportes::Excel.new(xlsx_package)
-titulo = [ Current.empresa.nombre_visible, "Diferencias de caja", "#{@cierre.descripcion} · #{tienda&.nombre || "Todas las tiendas"}" ]
+titulo = [ Current.empresa.nombre_visible, "Diferencias de caja", "#{@cierre.descripcion} · #{nombre_tiendas}" ]
 
 excel.hoja("Por cajero", titulo: titulo) do |hoja|
   excel.encabezado(hoja, [ "Cajero", "Turnos", "Faltante", "Sobrante", "Neto" ])

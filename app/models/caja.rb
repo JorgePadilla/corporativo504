@@ -11,6 +11,7 @@ class Caja < ApplicationRecord
   has_many :series_documento, class_name: "SerieDocumento", dependent: :restrict_with_error
 
   validates :nombre, presence: true
+  valida_booleano :activa
   validates :punto_emision, format: { with: /\A\d{3}\z/ }, uniqueness: { scope: :tienda_id }
   validate :tienda_y_bodega_de_la_empresa
 

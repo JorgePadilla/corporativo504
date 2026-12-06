@@ -19,7 +19,7 @@ class Admin::CaiRangosController < ApplicationController
   end
 
   def new
-    caja = @cajas.find { |c| c.id == params[:caja_id].to_i } || @cajas.first
+    caja = @cajas.find { |c| c.id == params[:caja_id].to_s.to_i } || @cajas.first
     @rango = authorize CaiRango.new(caja: caja, tipo_documento: "factura", rango_inicial: 1)
   end
 

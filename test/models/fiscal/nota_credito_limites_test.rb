@@ -88,10 +88,12 @@ class FiscalNotaCreditoLimitesTest < ActiveSupport::TestCase
   test "el descuento de la factura se reparte entre las devoluciones" do
     factura = factura!([ arroz(3_000, descuento_centavos: 100) ]) # 64.50 - 1.00 = 63.50
     assert_equal 6_350, factura.total_centavos
-    primera = nota!(factura, [ arroz(1_000) ]) # 21.50 - ceil(100/3) = 21.16
-    assert_equal 2_116, primera.total_centavos
-    segunda = nota!(factura, [ arroz(2_000) ]) # el resto: 43.00 - (100 - 34) = 42.34
-    assert_equal 4_234, segunda.total_centavos
+    # Proporcional y acumulado, como Facturacion::NotaCredito::Linea#descuento_para (hallazgo de QA: con ceil sin
+    # acumular, varias notas parciales devolvían más descuento del facturado).
+    primera = nota!(factura, [ arroz(1_000) ]) # 21.50 - round(100/3) = 21.17
+    assert_equal 2_117, primera.total_centavos
+    segunda = nota!(factura, [ arroz(2_000) ]) # el resto: 43.00 - (100 - 33) = 42.33
+    assert_equal 4_233, segunda.total_centavos
     assert_equal factura.total_centavos, primera.total_centavos + segunda.total_centavos
   end
 

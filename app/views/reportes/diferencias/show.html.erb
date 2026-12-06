@@ -11,9 +11,9 @@
 <%= render "reportes/filtros", url: reportes_diferencias_path, con_periodo: true %>
 
 <section aria-label="Totales" class="grid gap-4 sm:grid-cols-3" id="totales-diferencias">
-  <%= render KpiCardComponent.new(titulo: "Faltantes", valor: lempiras(d.faltante), detalle: "#{d.turnos.count(&:faltante?)} turnos", tono: :error) %>
-  <%= render KpiCardComponent.new(titulo: "Sobrantes", valor: lempiras(d.sobrante), detalle: "#{d.turnos.count(&:sobrante?)} turnos", tono: :exito) %>
-  <%= render KpiCardComponent.new(titulo: "Neto", valor: lempiras(d.neto), detalle: "#{d.turnos.size} turnos cerrados", tono: :primario) %>
+  <%= render KpiCardComponent.new(titulo: "Faltantes", valor: lempiras(d.faltante), detalle: pluralize(d.turnos.count(&:faltante?), "turno", plural: "turnos"), tono: :error) %>
+  <%= render KpiCardComponent.new(titulo: "Sobrantes", valor: lempiras(d.sobrante), detalle: pluralize(d.turnos.count(&:sobrante?), "turno", plural: "turnos"), tono: :exito) %>
+  <%= render KpiCardComponent.new(titulo: "Neto", valor: lempiras(d.neto), detalle: pluralize(d.turnos.size, "turno cerrado", plural: "turnos cerrados"), tono: :primario) %>
 </section>
 
 <section aria-labelledby="titulo-por-cajero" class="flex flex-col gap-3">

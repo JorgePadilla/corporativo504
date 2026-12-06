@@ -3,7 +3,7 @@
 <% ver_kardex = policy(MovimientoInventario).index? %>
 
 <%= render PageHeaderComponent.new(titulo: "Existencias por bodega",
-                                   subtitulo: "#{@bodegas.size} #{@bodegas.size == 1 ? "bodega" : "bodegas"} · #{@total} productos") do |c| %>
+                                   subtitulo: "#{@bodegas.size} #{@bodegas.size == 1 ? "bodega" : "bodegas"} · #{pluralize(@total, "producto", plural: "productos")}") do |c| %>
   <% c.with_acciones do %>
     <%= render "inventario/acciones", bodega: @bodega %>
   <% end %>

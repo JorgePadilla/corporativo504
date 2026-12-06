@@ -11,15 +11,19 @@
 # - find / exists?: por número dentro de la empresa; `find` reconstruye con `Invoice.from_h(documento)`,
 #   que conserva `prices_include_isv` tal como se emitió.
 #
+# - precarga: (opcional, Facturacion::Precarga) authorizations_for y active_authorization leen los rangos ya cargados.
+#   Solo para la salud del CAI de varias cajas; la emisión no la usa.
+#
 # Cada método fija el tenant de su empresa: el store nunca ve documentos de otra.
 class Facturacion::InvoicehnStore
   TIPO_ISV = { gravado_15: "g15", gravado_18: "g18", exento: "exento", exonerado: "exonerado" }.freeze
 
-  attr_reader :empresa, :contexto, :ultima_factura
+  attr_reader :empresa, :contexto, :ultima_factura, :precarga
 
-  def initialize(empresa:, contexto: nil)
+  def initialize(empresa:, contexto: nil, precarga: nil)
     @empresa = empresa
     @contexto = contexto
+    @precarga = precarga
   end
 
   def issuer
@@ -28,20 +32,20 @@ class Facturacion::InvoicehnStore
 
   def authorizations_for(identifier)
     con_tenant do
-      caja, tipo = Facturacion::Identificador.resolver(identifier)
+      caja, tipo = resolver(identifier)
       next [] if caja.nil?
 
-      rangos(caja, tipo).order(:rango_inicial).map { |rango| autorizacion(identifier, rango) }
+      rangos_ordenados(caja, tipo).map { |rango| autorizacion(identifier, rango) }
     end
   end
 
   # Activa, no vencida en `on` (fecha de Honduras) y, con `next_sequence`, que cubra ese número.
   def active_authorization(identifier, next_sequence: nil, on: Date.current)
     con_tenant do
-      caja, tipo = Facturacion::Identificador.resolver(identifier)
+      caja, tipo = resolver(identifier)
       next if caja.nil?
 
-      vigentes = rangos(caja, tipo).vigentes(en: on).to_a
+      vigentes = rangos_ordenados(caja, tipo).select { |rango| rango.activo? && !rango.vencido?(en: on) }
       vigentes.select! { |rango| rango.cubre?(next_sequence) } if next_sequence
       rango = vigentes.min_by(&:rango_inicial)
       rango && autorizacion(identifier, rango)
@@ -85,6 +89,10 @@ class Facturacion::InvoicehnStore
     def con_tenant(&) = ActsAsTenant.with_tenant(empresa, &)
 
     def rangos(caja, tipo) = CaiRango.where(caja: caja, tipo_documento: tipo)
+
+    def rangos_ordenados(caja, tipo) = precarga ? precarga.rangos(caja, tipo) : rangos(caja, tipo).order(:rango_inicial).to_a
+
+    def resolver(identifier) = precarga ? precarga.resolver(identifier) : Facturacion::Identificador.resolver(identifier)
 
     def autorizacion(identifier, rango)
       Invoicehn::Authorization.new(

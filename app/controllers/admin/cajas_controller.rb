@@ -13,7 +13,7 @@ class Admin::CajasController < ApplicationController
   end
 
   def new
-    tienda = @tiendas.find { |t| t.id == params[:tienda_id].to_i } || @tiendas.first
+    tienda = @tiendas.find { |t| t.id == params[:tienda_id].to_s.to_i } || @tiendas.first
     @caja = authorize Caja.new(tienda: tienda, punto_emision: siguiente_punto(tienda),
                                bodega: @bodegas.find { |b| b.tienda_id == tienda&.id })
   end
