@@ -10,7 +10,8 @@
     <%# Un solo menú: en el teléfono es una barra arriba (los enlaces se acomodan en filas y "Salir" queda a la vista);
         desde md es la barra lateral fija. %>
     <div class="flex min-h-screen flex-col md:flex-row">
-      <nav aria-label="Principal" class="vidrio z-40 flex shrink-0 flex-wrap items-center gap-1 border-x-0 border-t-0 px-3 py-2 md:sticky md:top-0 md:h-screen md:w-60 md:flex-col md:flex-nowrap md:items-stretch md:border-b-0 md:border-r md:py-5">
+      <nav aria-label="Principal" class="vidrio z-40 flex shrink-0 flex-wrap items-center gap-1 border-x-0 border-t-0 px-3 py-2 md:sticky md:top-0 md:h-screen md:w-60 md:flex-col md:flex-nowrap md:items-stretch md:border-b-0 md:border-r md:py-5
+                                            max-md:[&_[id^=menu-]]:order-last max-md:[&_[id^=menu-]]:ml-0 max-md:[&_[id^=menu-]]:basis-full max-md:[&_[id^=menu-]]:flex-row max-md:[&_[id^=menu-]]:flex-wrap max-md:[&_[id^=menu-]]:border-l-0 max-md:[&_[id^=menu-]]:border-t max-md:[&_[id^=menu-]]:pl-0 max-md:[&_[id^=menu-]]:pt-1">
         <%= link_to root_path, class: "group mr-1 flex items-center gap-2.5 px-2 text-texto hover:text-texto md:mb-5 md:mr-0" do %>
           <span class="marca-504 size-9 transition-transform group-hover:rotate-6">5</span>
           <span class="hidden font-display text-lg font-bold tracking-tight sm:inline"><%= Rails.configuration.x.app_name %></span>
