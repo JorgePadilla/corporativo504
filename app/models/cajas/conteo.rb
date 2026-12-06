@@ -21,8 +21,12 @@ class Cajas::Conteo
 
   def initialize(cantidades = {})
     cantidades = cantidades.to_unsafe_h if cantidades.respond_to?(:to_unsafe_h)
-    @texto = (cantidades || {}).to_h.transform_keys(&:to_s)
     @errores = []
+    unless cantidades.nil? || cantidades.is_a?(Hash)
+      @errores << "El conteo no es válido: escriba la cantidad de cada billete y moneda."
+      cantidades = {}
+    end
+    @texto = (cantidades || {}).to_h.transform_keys(&:to_s)
     @cantidades = DENOMINACIONES.to_h { |d| [ d.centavos, leer(d) ] }
   end
 

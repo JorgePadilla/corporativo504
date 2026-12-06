@@ -15,21 +15,33 @@ module SesionCaja::Cuadre
   # Error de negocio con mensaje para mostrar al usuario.
   class Error < StandardError; end
 
+  NOTAS_MAXIMO = 500
+
   included do
+    validates :fondo_inicial_centavos, numericality: { less_than_or_equal_to: Cajas::Monto::MAXIMO_CENTAVOS }
+
     scope :con_diferencia, -> { cerradas.where.not(diferencia_centavos: 0) }
     scope :por_aprobar, -> { con_diferencia.where(supervisor_id: nil) }
   end
 
   class_methods do
+    # Notas del cierre sin espacios a los lados y con saltos de línea \n (el navegador manda \r\n).
+    def normalizar_notas(notas) = notas.to_s.gsub("\r\n", "\n").strip.presence
+
     # Abre un turno en la caja. Una sola sesión abierta por caja (índice parcial una_sesion_abierta).
     def abrir!(caja:, usuario:, fondo_inicial_centavos:)
       raise Error, "La caja #{caja.nombre} está desactivada." unless caja.activa?
-      raise Error, "El fondo inicial no puede ser negativo." if fondo_inicial_centavos.to_i.negative?
+      raise Error, "La tienda #{caja.tienda.nombre} está desactivada." unless caja.tienda.activa?
+      raise Error, "El fondo inicial debe ser un monto en centavos." unless fondo_inicial_centavos.is_a?(Integer)
+      raise Error, "El fondo inicial no puede ser negativo." if fondo_inicial_centavos.negative?
+      raise Error, Cajas::Monto.mensaje_maximo if fondo_inicial_centavos > Cajas::Monto::MAXIMO_CENTAVOS
       raise Error, "La caja #{caja.nombre} ya tiene un turno abierto." if caja.sesion_abierta
 
       create!(caja: caja, usuario: usuario, fondo_inicial_centavos: fondo_inicial_centavos, abierta_at: Time.current)
     rescue ActiveRecord::RecordNotUnique
       raise Error, "La caja #{caja.nombre} ya tiene un turno abierto."
+    rescue ActiveRecord::RecordInvalid => error
+      raise Error, error.record.errors.full_messages.to_sentence
     end
   end
 
@@ -57,13 +69,18 @@ module SesionCaja::Cuadre
     contado = efectivo_contado_centavos
     raise Error, "El efectivo contado debe ser un monto en centavos." unless contado.is_a?(Integer)
     raise Error, "El efectivo contado no puede ser negativo." if contado.negative?
+    notas = self.class.normalizar_notas(notas)
+    raise Error, "Las notas del cierre no pueden pasar de #{NOTAS_MAXIMO} caracteres." if notas.to_s.length > NOTAS_MAXIMO
 
     self.class.transaction do
       esperado = efectivo_esperado_actual_centavos
+      # Con montos dentro de Cajas::Monto::MAXIMO_CENTAVOS no pasa; si la suma desbordara, SQLite daría un Float.
+      raise Error, "El efectivo esperado del turno no se pudo calcular." unless esperado.is_a?(Integer)
+
       ahora = Time.current
       filas = self.class.where(id: id, cerrada_at: nil).update_all(
         cerrada_at: ahora, efectivo_esperado_centavos: esperado, efectivo_contado_centavos: contado,
-        diferencia_centavos: contado - esperado, notas: notas.to_s.strip.presence, updated_at: ahora
+        diferencia_centavos: contado - esperado, notas: notas, updated_at: ahora
       )
       raise Error, "El turno ya estaba cerrado." unless filas == 1
     end
