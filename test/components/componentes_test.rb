@@ -95,4 +95,79 @@ class ComponentesTest < ViewComponent::TestCase
     assert_selector "button[data-modal-hide=cobro]"
     assert_equal({ modal_target: "cobro", modal_toggle: "cobro" }, ModalComponent.disparador("cobro"))
   end
+
+  # --- Tema Vidrio Claro (frente ui): lo agregado no cambia la interfaz congelada. ---
+
+  test "Badge vivo pone el punto y lo hace latir; sin vivo no late" do
+    render_inline(BadgeComponent.new(tono: :exito, vivo: true).with_content("Caja abierta"))
+    assert_selector "span.bg-exito-suave", text: "Caja abierta"
+    assert_selector "span.bg-exito.rounded-full.animate-latido"
+
+    render_inline(BadgeComponent.new(tono: :exito, punto: true).with_content("Caja abierta"))
+    assert_selector "span.bg-exito.rounded-full"
+    assert_no_selector ".animate-latido"
+  end
+
+  test "EstadoVacio usa la ilustración de Flowbite por defecto, otra a pedido o ninguna" do
+    render_inline(EstadoVacioComponent.new(titulo: "Sin productos"))
+    assert_selector "[role=status] img[data-ilustracion='document-folders'][alt=''][aria-hidden=true]"
+    assert_selector "img.animate-flota[src*='ilustraciones/document-folders']"
+
+    render_inline(EstadoVacioComponent.new(titulo: "Acceso denegado", ilustracion: :candado))
+    assert_selector "img[data-ilustracion='password-lock-key']"
+
+    render_inline(EstadoVacioComponent.new(titulo: "X", ilustracion: :desconocida))
+    assert_selector "img[data-ilustracion='document-folders']"
+
+    render_inline(EstadoVacioComponent.new(titulo: "Sin dibujo", ilustracion: false))
+    assert_selector "[role=status] h2", text: "Sin dibujo"
+    assert_no_selector "img"
+  end
+
+  test "las ilustraciones existen, vienen de Flowbite con su aviso MIT y no traen scripts" do
+    carpeta = Rails.root.join("app/assets/images")
+    licencia = carpeta.join("ilustraciones/LICENSE.md").read
+    assert_match "MIT License", licencia
+    assert_match "Copyright (c) 2025 Themesberg", licencia
+
+    EstadoVacioComponent::ILUSTRACIONES.each_value do |ruta|
+      svg = carpeta.join(ruta).read
+      assert_match "flowbite-illustrations", svg, "#{ruta} sin aviso de origen"
+      assert_match "MIT", svg, "#{ruta} sin aviso de licencia"
+      assert_no_match(/<script|javascript:|\son[a-z]+=/i, svg, "#{ruta} trae código")
+      assert_no_match(/#2563eb/i, svg, "#{ruta} conserva el azul de Flowbite (no es Vidrio Claro)")
+    end
+  end
+
+  test "Flash: el alert entra con sacudida e ícono; el notice con entrada suave" do
+    render_inline(FlashComponent.new(flash: ActionDispatch::Flash::FlashHash.new(notice: "Guardado", alert: "Correo o contraseña incorrectos.")))
+
+    assert_selector "#alert.animate-sacude[role=alert]", text: "Correo o contraseña incorrectos."
+    assert_selector "#notice.animate-entra[role=status]", text: "Guardado"
+    assert_selector "#alert svg[aria-hidden=true]"
+  end
+
+  test "KpiCard lleva halo del tono" do
+    render_inline(KpiCardComponent.new(titulo: "Ventas", valor: "L 1.00", tono: :exito))
+
+    assert_selector "span.bg-exito"
+    assert_selector "span.blur-2xl[aria-hidden=true]"
+  end
+
+  test "Confirmación con palomita animada, detalle, contenido y acciones" do
+    render_inline(ConfirmacionComponent.new(titulo: "Venta lista", detalle: "Factura 000-001-01-00004127")) do |c|
+      c.with_acciones { "<a href='/nueva'>Nueva venta</a>".html_safe }
+      "L 85.50"
+    end
+
+    assert_selector "[role=status].animate-anillo h2", text: "Venta lista"
+    assert_text "Factura 000-001-01-00004127"
+    assert_text "L 85.50"
+    assert_selector "svg path.trazo.stroke-exito"
+    assert_selector "a[href='/nueva']", text: "Nueva venta"
+
+    render_inline(ConfirmacionComponent.new(titulo: "Caja cerrada", tono: :primario))
+    assert_selector "path.trazo.stroke-primario"
+    assert_no_selector "a"
+  end
 end

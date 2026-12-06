@@ -6,12 +6,12 @@
     <%= yield :head %>
   </head>
 
-  <body class="min-h-screen">
+  <body class="fondo-aurora min-h-screen">
     <div class="flex min-h-screen">
-      <nav aria-label="Principal" class="sticky top-0 hidden h-screen w-60 shrink-0 flex-col gap-1 border-r border-borde bg-superficie px-3 py-5 md:flex">
-        <%= link_to root_path, class: "mb-5 flex items-center gap-2.5 px-2 text-texto hover:text-texto" do %>
-          <span class="flex size-9 items-center justify-center rounded-xl bg-linear-135 from-primario to-acento font-display font-bold text-white">5</span>
-          <span class="font-display text-lg font-bold"><%= Rails.configuration.x.app_name %></span>
+      <nav aria-label="Principal" class="vidrio sticky top-0 hidden h-screen w-60 shrink-0 flex-col gap-1 border-y-0 border-l-0 px-3 py-5 md:flex">
+        <%= link_to root_path, class: "group mb-5 flex items-center gap-2.5 px-2 text-texto hover:text-texto" do %>
+          <span class="marca-504 size-9 transition-transform group-hover:rotate-6">5</span>
+          <span class="font-display text-lg font-bold tracking-tight"><%= Rails.configuration.x.app_name %></span>
         <% end %>
 
         <% if policy(:navegacion).panel? %>
@@ -22,28 +22,36 @@
           <%= render "navegacion/#{frente}" %>
         <% end %>
 
-        <div class="mt-auto border-t border-borde px-2 pt-4 text-sm">
-          <p class="font-medium text-texto" id="usuario-actual"><%= Current.usuario&.nombre %></p>
-          <% if Current.membresia %>
-            <p class="text-tenue"><%= Current.membresia.rol.capitalize %><%= " · #{Current.tienda.nombre}" if Current.tienda %></p>
+        <div class="mt-auto flex items-start gap-2.5 border-t border-borde px-2 pt-4 text-sm">
+          <% if Current.usuario %>
+            <span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-primario-suave font-display font-semibold text-primario ring-2 ring-white" aria-hidden="true">
+              <%= Current.usuario.nombre.to_s.split.first(2).map { |palabra| palabra[0] }.join.upcase %>
+            </span>
           <% end %>
-          <%= button_to "Salir", session_path, method: :delete, class: "mt-2 text-tenue hover:text-error" %>
+          <div class="min-w-0">
+            <p class="truncate font-medium text-texto" id="usuario-actual"><%= Current.usuario&.nombre %></p>
+            <% if Current.membresia %>
+              <p class="truncate text-tenue"><%= Current.membresia.rol.capitalize %><%= " · #{Current.tienda.nombre}" if Current.tienda %></p>
+            <% end %>
+            <%= button_to "Salir", session_path, method: :delete, class: "mt-1 cursor-pointer text-tenue transition-colors hover:text-error" %>
+          </div>
         </div>
       </nav>
 
       <div class="flex min-w-0 flex-1 flex-col">
-        <header class="flex items-center justify-between gap-3 border-b border-borde bg-superficie/80 px-6 py-3 backdrop-blur">
+        <header class="vidrio sticky top-0 z-30 flex items-center justify-between gap-3 border-x-0 border-t-0 px-6 py-3">
           <div class="flex items-center gap-2">
             <% if Current.empresa %>
+              <span class="size-2 rounded-full bg-exito ring-3 ring-exito/20" aria-hidden="true"></span>
               <span class="font-display font-semibold text-texto" id="empresa-activa"><%= Current.empresa.nombre_visible %></span>
             <% end %>
           </div>
           <% if Current.usuario && Current.usuario.membresias_vigentes.size > 1 %>
-            <%= link_to "Cambiar empresa", seleccion_empresa_path, class: "text-sm" %>
+            <%= link_to "Cambiar empresa", seleccion_empresa_path, class: "rounded-lg px-2.5 py-1.5 text-sm font-medium transition-colors hover:bg-primario-suave" %>
           <% end %>
         </header>
 
-        <main class="fondo-puntos flex flex-1 flex-col gap-5 p-6">
+        <main class="flex flex-1 flex-col gap-5 p-6">
           <%= render FlashComponent.new(flash: flash) %>
           <%= yield %>
         </main>

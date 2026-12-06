@@ -1,4 +1,5 @@
 <% content_for :title, "Acceso denegado" %>
-<%= render EstadoVacioComponent.new(titulo: "Acceso denegado", descripcion: "Su rol en esta empresa no tiene permiso para ver esta página.") do |c| %>
+<%= render EstadoVacioComponent.new(titulo: "Acceso denegado", descripcion: "Su rol en esta empresa no tiene permiso para ver esta página.",
+                                    ilustracion: :candado) do |c| %>
   <% c.with_accion { link_to "Volver al panel", root_path, class: "boton-secundario" } %>
 <% end %>

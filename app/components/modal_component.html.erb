@@ -1,16 +1,17 @@
 <div id="<%= @id %>" tabindex="-1" aria-hidden="true" aria-labelledby="<%= @id %>-titulo"
      class="fixed inset-0 z-50 hidden h-full w-full items-center justify-center overflow-y-auto p-4">
-  <div class="tarjeta animate-anillo relative w-full max-w-lg shadow-2xl">
+  <div class="tarjeta animate-anillo relative w-full max-w-lg overflow-hidden shadow-2xl shadow-indigo-900/25">
+    <span class="absolute inset-x-0 top-0 h-1 bg-linear-90 from-primario to-acento" aria-hidden="true"></span>
     <div class="flex items-center justify-between border-b border-borde px-5 py-4">
       <h3 id="<%= @id %>-titulo" class="font-display text-lg font-bold"><%= @titulo %></h3>
-      <button type="button" class="rounded-lg p-1.5 text-tenue hover:bg-fondo hover:text-texto" data-modal-hide="<%= @id %>">
+      <button type="button" class="rounded-lg p-1.5 text-tenue transition-colors hover:bg-fondo hover:text-texto" data-modal-hide="<%= @id %>">
         <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
         <span class="sr-only">Cerrar</span>
       </button>
     </div>
     <div class="px-5 py-4"><%= content %></div>
     <% if pie? %>
-      <div class="flex justify-end gap-2 border-t border-borde px-5 py-4"><%= pie %></div>
+      <div class="flex justify-end gap-2 border-t border-borde bg-fondo/40 px-5 py-4"><%= pie %></div>
     <% end %>
   </div>
 </div>

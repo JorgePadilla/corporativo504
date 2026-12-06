@@ -2,7 +2,15 @@
 
 /* Paleta "Vidrio Claro" (docs/DECISIONES.md, sección UI). Úsela por nombre:
    bg-fondo, bg-superficie, border-borde, text-texto, text-tenue, bg-primario, text-acento,
-   text-exito, text-aviso, text-error, bg-*-suave, font-display (Space Grotesk). */
+   text-exito, text-aviso, text-error, bg-*-suave, font-display (Space Grotesk).
+
+   Clases propias (frente ui; las de la fundación no cambian de nombre ni de uso):
+     tarjeta, tarjeta-viva, tarjeta-vidrio, vidrio, boton-primario, boton-secundario, boton-peligro,
+     campo, etiqueta, cifra, fondo-puntos, fondo-aurora, texto-degradado, marca-504, brillo, trazo,
+     retraso-1 … retraso-6 (escalonar animate-entra en listas).
+   Movimiento: animate-entra, animate-linea, animate-pulso, animate-anillo (fundación) y
+     animate-flota, animate-sacude, animate-aparece, animate-latido (ui). Todo corto y solo CSS;
+     "reducir movimiento" del sistema los apaga (al final del archivo). */
 @theme {
   --color-fondo: #EEF2F9;
   --color-superficie: #FFFFFF;
@@ -24,11 +32,15 @@
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Space Grotesk", "Inter", ui-sans-serif, system-ui, sans-serif;
 
-  /* Movimiento: corto (caja < 300 ms por escaneo). Los largos, solo en momentos raros. */
+  /* Movimiento: corto (caja < 300 ms por escaneo). Los largos, solo en momentos raros (login, venta lista). */
   --animate-entra: entra 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
   --animate-linea: linea 0.25s cubic-bezier(0.2, 0.8, 0.2, 1) both;
   --animate-pulso: pulso 0.45s ease-out;
   --animate-anillo: anillo 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+  --animate-flota: flota 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-sacude: sacude 0.35s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+  --animate-aparece: aparece 0.2s ease-out both;
+  --animate-latido: latido 1.2s ease-out 3;
 
   @keyframes entra {
     from { opacity: 0; transform: translateY(8px); }
@@ -46,6 +58,38 @@
     from { opacity: 0; transform: scale(0.9); }
     to { opacity: 1; transform: none; }
   }
+  @keyframes flota {
+    from { opacity: 0; transform: translateY(16px) scale(0.97); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes sacude {
+    10%, 90% { transform: translateX(-1px); }
+    20%, 80% { transform: translateX(3px); }
+    30%, 50%, 70% { transform: translateX(-5px); }
+    40%, 60% { transform: translateX(5px); }
+  }
+  @keyframes aparece {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes latido {
+    0% { box-shadow: 0 0 0 0 currentColor; }
+    100% { box-shadow: 0 0 0 6px transparent; }
+  }
+}
+
+/* Keyframes de las clases propias (fuera de @theme: no dependen de que se use una utilidad animate-*). */
+@keyframes brillo {
+  from { transform: translateX(-120%) skewX(-20deg); opacity: 1; }
+  to { transform: translateX(320%) skewX(-20deg); opacity: 1; }
+}
+@keyframes trazo {
+  from { stroke-dashoffset: 48; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes velo {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 @layer base {
@@ -53,6 +97,8 @@
   h1, h2, h3 { @apply font-display; }
   a { @apply text-primario; }
   a:hover { @apply text-primario-oscuro; }
+  ::selection { background: rgb(79 70 229 / 0.18); }
+  :focus-visible { outline: 2px solid var(--color-primario); outline-offset: 2px; }
 }
 
 @layer components {
@@ -60,32 +106,132 @@
     background-image: radial-gradient(var(--color-borde) 1px, transparent 1px);
     background-size: 22px 22px;
   }
+  /* Fondo de las pantallas de entrada y del área principal: luz índigo y cian sobre la cuadrícula de puntos. */
+  .fondo-aurora {
+    background-color: var(--color-fondo);
+    background-image:
+      radial-gradient(rgb(213 220 235 / 0.9) 1px, transparent 1px),
+      radial-gradient(60% 50% at 8% 0%, rgb(79 70 229 / 0.16), transparent 70%),
+      radial-gradient(45% 45% at 100% 10%, rgb(8 145 178 / 0.14), transparent 70%),
+      radial-gradient(50% 40% at 60% 110%, rgb(79 70 229 / 0.10), transparent 70%);
+    background-size: 22px 22px, 100% 100%, 100% 100%, 100% 100%;
+    background-attachment: fixed;
+  }
   .tarjeta { @apply bg-superficie border border-borde rounded-2xl; }
   .tarjeta-viva {
-    transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s;
+    transition: translate 0.15s, scale 0.15s, box-shadow 0.15s, border-color 0.15s;
   }
   .tarjeta-viva:hover {
-    transform: translateY(-2px);
+    translate: 0 -2px;
     border-color: #A5B4FC;
     box-shadow: 0 14px 28px -16px rgb(79 70 229 / 0.55);
   }
+  .tarjeta-viva:active { scale: 0.98; }
+  /* Superficie de vidrio: translúcida, con desenfoque. */
+  .vidrio {
+    background-color: rgb(255 255 255 / 0.72);
+    border: 1px solid rgb(213 220 235 / 0.85);
+    -webkit-backdrop-filter: blur(14px) saturate(1.4);
+    backdrop-filter: blur(14px) saturate(1.4);
+  }
+  .tarjeta-vidrio {
+    @apply rounded-3xl;
+    background-color: rgb(255 255 255 / 0.78);
+    border: 1px solid rgb(213 220 235 / 0.85);
+    -webkit-backdrop-filter: blur(14px) saturate(1.4);
+    backdrop-filter: blur(14px) saturate(1.4);
+    box-shadow: 0 1px 0 rgb(255 255 255 / 0.9) inset, 0 30px 60px -32px rgb(15 23 42 / 0.35),
+                0 18px 40px -30px rgb(79 70 229 / 0.45);
+  }
+  .texto-degradado {
+    background-image: linear-gradient(120deg, var(--color-primario), var(--color-acento));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  /* Marca cuadrada "5" con degradado y brillo interior. */
+  .marca-504 {
+    @apply flex shrink-0 items-center justify-center rounded-xl font-display font-bold text-white;
+    background-image: linear-gradient(135deg, var(--color-primario), var(--color-acento));
+    box-shadow: 0 1px 0 rgb(255 255 255 / 0.35) inset, 0 10px 24px -10px rgb(79 70 229 / 0.7);
+  }
+  /* Destello que cruza una sola vez (login, venta lista). */
+  .brillo { position: relative; overflow: hidden; isolation: isolate; }
+  .brillo::after {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 35%;
+    background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.45), transparent);
+    opacity: 0;
+    pointer-events: none;
+    animation: brillo 0.9s 0.5s ease-out both;
+  }
+  /* Palomita que se dibuja: <path class="trazo" ...> (largo del trazo ≤ 48). */
+  .trazo { stroke-dasharray: 48; animation: trazo 0.5s 0.2s ease-out both; }
+
   .boton-primario {
     @apply inline-flex items-center justify-center gap-2 rounded-xl bg-primario px-4 py-2.5 font-semibold text-white;
-    transition: transform 0.12s, box-shadow 0.2s, background-color 0.15s;
+    background-image: linear-gradient(135deg, var(--color-primario), #4338CA);
+    box-shadow: 0 1px 0 rgb(255 255 255 / 0.25) inset, 0 8px 20px -10px rgb(79 70 229 / 0.7);
+    transition: translate 0.12s, scale 0.12s, box-shadow 0.2s, background-color 0.15s;
   }
-  .boton-primario:hover { @apply bg-primario-oscuro text-white; transform: translateY(-1px); }
+  .boton-primario:hover {
+    @apply bg-primario-oscuro text-white;
+    background-image: linear-gradient(135deg, #4338CA, var(--color-primario-oscuro));
+    translate: 0 -1px;
+    box-shadow: 0 1px 0 rgb(255 255 255 / 0.25) inset, 0 16px 30px -12px rgb(79 70 229 / 0.75);
+  }
+  .boton-primario:active { scale: 0.98; }
+  .boton-primario:disabled, .boton-primario[aria-disabled="true"] {
+    background-image: none;
+    background-color: #A5B4FC;
+    box-shadow: none;
+    translate: none;
+    scale: none;
+    cursor: not-allowed;
+  }
   .boton-secundario {
     @apply inline-flex items-center justify-center gap-2 rounded-xl border border-borde bg-superficie px-4 py-2.5 font-medium text-texto;
-    transition: border-color 0.15s;
+    transition: border-color 0.15s, color 0.15s, scale 0.12s;
   }
   .boton-secundario:hover { @apply border-primario text-primario; }
+  .boton-secundario:active { scale: 0.98; }
+  .boton-peligro {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-error px-4 py-2.5 font-semibold text-white;
+    transition: scale 0.12s, box-shadow 0.2s, background-color 0.15s;
+  }
+  .boton-peligro:hover { @apply bg-red-700 text-white; box-shadow: 0 12px 24px -12px rgb(220 38 38 / 0.7); }
+  .boton-peligro:active { scale: 0.98; }
   .campo {
     @apply block w-full rounded-xl border border-borde bg-superficie px-3.5 py-2.5 text-texto placeholder:text-tenue;
     @apply focus:border-primario focus:ring-2 focus:ring-primario/30 focus:outline-none;
+    transition: border-color 0.15s, box-shadow 0.15s;
   }
+  .campo:hover:not(:focus) { border-color: #A5B4FC; }
   .etiqueta { @apply mb-1.5 block text-sm font-medium text-texto; }
   .cifra { font-variant-numeric: tabular-nums; }
 }
+
+/* Fondo de los modales de Flowbite (lo crea su JS con el atributo modal-backdrop). */
+[modal-backdrop] {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background-color: rgb(15 23 42 / 0.35);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+  animation: velo 0.2s ease-out both;
+}
+
+/* Escalonado de animate-*: fuera de las capas para que le gane al atajo `animation` de las utilidades
+   (que pone el retraso en 0). */
+.retraso-1 { animation-delay: 50ms; }
+.retraso-2 { animation-delay: 100ms; }
+.retraso-3 { animation-delay: 150ms; }
+.retraso-4 { animation-delay: 200ms; }
+.retraso-5 { animation-delay: 250ms; }
+.retraso-6 { animation-delay: 300ms; }
 
 /* Respeta "reducir movimiento" del sistema. */
 @media (prefers-reduced-motion: reduce) {

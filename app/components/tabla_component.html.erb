@@ -1,4 +1,4 @@
-<div class="tarjeta overflow-x-auto" <%= tag.attributes(id: @id) %>>
+<div class="tarjeta overflow-x-auto shadow-sm shadow-indigo-900/5" <%= tag.attributes(id: @id) %>>
   <table class="w-full text-sm">
     <thead class="border-b border-borde bg-fondo/60 text-xs uppercase tracking-wide text-tenue">
       <tr>
@@ -12,7 +12,7 @@
         <tr><td colspan="<%= [columnas.size, 1].max %>" class="px-4 py-8 text-center text-tenue"><%= @vacio %></td></tr>
       <% else %>
         <% filas.each do |fila| %>
-          <tr class="hover:bg-fondo/50">
+          <tr class="transition-colors hover:bg-primario-suave/50">
             <% columnas.each do |columna| %>
               <td class="px-4 py-3 <%= columna.alinear %>"><%= celda(columna, fila) %></td>
             <% end %>
