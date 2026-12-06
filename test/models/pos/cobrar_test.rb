@@ -134,6 +134,18 @@ class PosCobrarTest < ActiveSupport::TestCase
     assert_raises(Ventas::Error) { cobrar!(lineas: []) }
   end
 
+  test "cantidad o efectivo recibido enormes: mensaje para el cajero y no queda nada" do
+    antes = conteos
+    error = assert_raises(Ventas::Error) { cobrar!(lineas: [ linea(:arroz, 10**20) ]) }
+    assert_equal "La cantidad de Arroz Progreso 1 lb pasa del máximo de 1,000,000.", error.message
+    error = assert_raises(Ventas::Error) { cobrar!(efectivo_recibido_centavos: 10**20) }
+    assert_equal "El efectivo recibido pasa del máximo de L 1,000,000,000.00.", error.message
+    assert_raises(Ventas::Error) { Pos::Monto.centavos("99999999999999999999", campo: "El efectivo recibido") }
+    assert_equal Pos::Monto::MAXIMO_CENTAVOS, Pos::Monto.centavos("1,000,000,000.00")
+    assert_equal antes, conteos
+    assert_equal 0, serie
+  end
+
   test "descuento total de la venta: no hay nada que cobrar" do
     error = assert_raises(Ventas::Error) { cobrar!(lineas: [ linea(:arroz, 1_000, 2_150) ]) }
     assert_match "no hay nada que cobrar", error.message

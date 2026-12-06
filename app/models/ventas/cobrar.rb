@@ -29,6 +29,8 @@ class Ventas::Cobrar
   end
 
   UNIDADES_ENTERAS = %w[UND].freeze
+  # Tope de una línea: 1,000,000 unidades (en milésimas). Más es un error de dedo y no cabe en las columnas.
+  CANTIDAD_MAXIMA = 1_000_000 * Cantidad::ESCALA
 
   attr_reader :sesion_caja, :usuario
 
@@ -87,6 +89,9 @@ class Ventas::Cobrar
           raise Ventas::Error, "#{producto.nombre} está desactivado y no se puede vender."
         end
         raise Ventas::Error, "La cantidad de #{producto.nombre} debe ser mayor que cero." unless cantidad.positive?
+        if cantidad > CANTIDAD_MAXIMA
+          raise Ventas::Error, "La cantidad de #{producto.nombre} pasa del máximo de #{Cantidad.formatear(CANTIDAD_MAXIMA)}."
+        end
         if UNIDADES_ENTERAS.include?(producto.unidad) && (cantidad % Cantidad::ESCALA).nonzero?
           raise Ventas::Error, "#{producto.nombre} se vende por unidad: la cantidad debe ser entera."
         end

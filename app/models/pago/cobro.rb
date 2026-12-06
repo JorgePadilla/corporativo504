@@ -19,6 +19,9 @@ module Pago::Cobro
       monto = factura.total_centavos
       if forma == "efectivo"
         recibido = efectivo_recibido_centavos || monto
+        if recibido.is_a?(Integer) && recibido > Pos::Monto::MAXIMO_CENTAVOS
+          raise Ventas::Error, "El efectivo recibido pasa del máximo de #{Dinero.lempiras(Pos::Monto::MAXIMO_CENTAVOS)}."
+        end
         unless recibido.is_a?(Integer) && recibido >= monto
           raise Ventas::Error,
                 "El efectivo recibido (#{Dinero.lempiras(recibido.to_i)}) no alcanza para el total de #{Dinero.lempiras(monto)}."

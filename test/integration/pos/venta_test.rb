@@ -205,6 +205,22 @@ class PosVentaTest < ActionDispatch::IntegrationTest
     assert_equal 1, facturas
   end
 
+  test "montos y cantidades enormes: aviso al cajero (422), no error del servidor" do
+    iniciar_sesion(usuarios(:cajero))
+    enorme = "99999999999999999999"
+    assert_no_difference(-> { facturas }) { cobrar(efectivo_recibido: enorme) }
+    assert_response :unprocessable_entity
+    assert_select "#alert", text: /El efectivo recibido pasa del máximo de L 1,000,000,000.00/
+
+    assert_no_difference(-> { facturas }) { cobrar(lineas: [ { producto_id: productos(:arroz).id, cantidad: enorme, descuento: "" } ]) }
+    assert_response :unprocessable_entity
+    assert_select "#alert", text: /La cantidad de Arroz Progreso 1 lb pasa del máximo de 1,000,000/
+
+    assert_no_difference(-> { facturas }) { cobrar(lineas: [ { producto_id: productos(:arroz).id, cantidad: "1", descuento: enorme } ]) }
+    assert_response :unprocessable_entity
+    assert_select "#alert", text: /El descuento de Arroz Progreso 1 lb pasa del máximo/
+  end
+
   # Hallazgo de QA: con la huella solo de líneas y forma de pago, la venta al Cliente Dos se descartaba como
   # repetida y se mostraba la factura del Cliente Uno. Ahora se rechaza (422) con la serie nueva en la pantalla,
   # y al cobrar de nuevo queda la factura del Cliente Dos.
