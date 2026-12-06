@@ -72,18 +72,22 @@ module Reportes
                                  .limit(LIMITE_BAJO_MINIMO).to_a
     end
 
-    # Rangos CAI vigentes por vencer (< 30 días o < 500 números), con lo que les queda.
+    # Avisos de CAI por caja y tipo de documento: se avisa solo si ningún rango vigente de ese grupo está sano por sí
+    # mismo (CaiRango#por_vencer?: < 30 días o < 500 números). Si la caja ya tiene registrado el rango siguiente, el
+    # aviso del rango viejo no sale. Un aviso por grupo, con el rango que más dura.
     def cai_por_vencer
       @cai_por_vencer ||= begin
         rangos = CaiRango.vigentes(en: fecha).joins(:caja).where(cajas: { tienda_id: tiendas })
-                         .includes(caja: :tienda).order(:fecha_limite).to_a
+                         .includes(caja: :tienda).to_a
         series = SerieDocumento.where(caja_id: rangos.map(&:caja_id)).index_by { |s| [ s.caja_id, s.tipo_documento ] }
-        rangos.filter_map do |rango|
-          ultimo = series[[ rango.caja_id, rango.tipo_documento ]]&.ultimo_numero.to_i
-          next unless rango.por_vencer?(ultimo, en: fecha)
+        avisos = rangos.group_by { |rango| [ rango.caja_id, rango.tipo_documento ] }.filter_map do |grupo, del_grupo|
+          ultimo = series[grupo]&.ultimo_numero.to_i
+          next if del_grupo.any? { |rango| !rango.por_vencer?(ultimo, en: fecha) }
 
+          rango = del_grupo.max_by { |r| [ r.fecha_limite, r.disponibles(ultimo) ] }
           { cai_rango: rango, dias: rango.dias_para_vencer(en: fecha), disponibles: rango.disponibles(ultimo) }
         end
+        avisos.sort_by { |aviso| [ aviso[:dias], aviso[:disponibles] ] }
       end
     end
   end
