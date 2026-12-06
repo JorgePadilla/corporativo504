@@ -30,11 +30,14 @@ production:
     <<: *default
     database: storage/production_cache.sqlite3
     migrations_paths: db/cache_migrate
+    schema_format: ruby # db/cache_schema.rb (Solid Cache); solo primary usa structure.sql
   queue:
     <<: *default
     database: storage/production_queue.sqlite3
     migrations_paths: db/queue_migrate
+    schema_format: ruby # db/queue_schema.rb (Solid Queue); solo primary usa structure.sql
   cable:
     <<: *default
     database: storage/production_cable.sqlite3
     migrations_paths: db/cable_migrate
+    schema_format: ruby # db/cable_schema.rb (Solid Cable); solo primary usa structure.sql

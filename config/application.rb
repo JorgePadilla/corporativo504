@@ -21,7 +21,25 @@ module Corporativo504
     # These settings can be overridden in specific environments using the files
     # in config/environments, which are processed later.
     #
-    # config.time_zone = "Central Time (US & Canada)"
-    # config.eager_load_paths << Rails.root.join("extras")
+    # Honduras (UTC-6 todo el año). La base guarda UTC; los reportes y cierres
+    # se calculan en hora de Honduras (ver Reportes::Periodo).
+    config.time_zone = "America/Tegucigalpa"
+    config.active_record.default_timezone = :utc
+    config.beginning_of_week = :monday
+
+    config.i18n.default_locale = :es
+    config.i18n.available_locales = [ :es ]
+    config.i18n.load_path += Dir[Rails.root.join("config/locales/**/*.yml")]
+
+    # db/structure.sql es la fuente de verdad del esquema: conserva vistas,
+    # índices parciales, CHECKs y COLLATE NOCASE que schema.rb pierde.
+    config.active_record.schema_format = :sql
+
+    # Sin variantes de imágenes: image_processing se quitó del Gemfile
+    # (1.x tenía avisos críticos y 2.x exige ruby-vips, que no está en el stack).
+    config.active_storage.variant_processor = :disabled
+
+    # Nombre visible de la app: nunca se escribe en el código ni en las vistas.
+    config.x.app_name = ENV.fetch("APP_NAME", "Corporativo 504")
   end
 end
