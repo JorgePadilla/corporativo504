@@ -1,7 +1,8 @@
 require "test_helper"
 
-# Frente ui: el texto pequeño (text-xs / text-sm) cumple WCAG AA (4.5:1). El cian de acento (#0891B2) da 3.68:1
-# sobre blanco: queda para texto grande y adornos; los rótulos pequeños usan primario o un tono más oscuro.
+# Frente ui: el texto pequeño (text-xs / text-sm) cumple WCAG AA (4.5:1). Los tonos de texto del tema (primario,
+# acento, éxito, aviso, error) pasan AA sobre la tarjeta blanca y sobre el fondo (hallazgo de QA: el cian #0891B2, el
+# verde #059669 y el rojo #DC2626 no llegaban; ahora son #0E7490, #047857 y #B91C1C).
 class ContrasteUiTest < ActionDispatch::IntegrationTest
   AA = 4.5
   TAMANOS_PEQUENOS = %w[text-xs text-sm].freeze
@@ -24,8 +25,11 @@ class ContrasteUiTest < ActionDispatch::IntegrationTest
     assert_select "p.text-xs.text-primario", /Hola/
   end
 
-  test "el cian de acento sobre blanco no llega a AA (por eso no va en texto pequeño)" do
-    assert_operator contraste(color("acento"), color("superficie")), :<, AA
+  test "los tonos de texto del tema cumplen AA sobre la tarjeta y sobre el fondo" do
+    %w[texto tenue primario acento exito aviso error].product(%w[superficie fondo]).each do |texto, base|
+      assert_operator contraste(color(texto), color(base)), :>=, AA,
+                      "text-#{texto} sobre #{base} da #{contraste(color(texto), color(base)).round(2)}:1"
+    end
   end
 
   test "cada tono de Badge y Flash cumple AA entre su texto y su fondo" do
