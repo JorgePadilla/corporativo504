@@ -24,7 +24,7 @@ module Inventario
       def registrar!
         @referencia = "TR-#{Time.current.strftime('%Y%m%d')}-#{SecureRandom.alphanumeric(5).upcase}"
         # SQLite serializa las escrituras: la existencia se vuelve a revisar dentro de la transacción.
-        MovimientoInventario.transaction do
+        MovimientoInventario.transaction(requires_new: true) do # todo o nada, aunque se llame dentro de otra transacción
           raise Invalido unless existencia_suficiente_ahora?
 
           comunes = { referencia: referencia, nota: nota.to_s.strip.presence }
