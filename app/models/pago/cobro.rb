@@ -6,13 +6,14 @@
 #
 #   Pago.cobrar!(factura:, forma: :efectivo, efectivo_recibido_centavos: 50_000)
 #   Pago.cobrar!(factura:, forma: :tarjeta, referencia: "Voucher 123456")
+#   Pago.cobrar!(factura:, forma: :efectivo, token_cobro: "…")  # el token de la pantalla (idempotencia, ver Pago)
 module Pago::Cobro
   extend ActiveSupport::Concern
 
   FORMAS_COBRO = { "efectivo" => "Efectivo", "tarjeta" => "Tarjeta", "transferencia" => "Transf.", "credito" => "Crédito" }.freeze
 
   class_methods do
-    def cobrar!(factura:, forma:, efectivo_recibido_centavos: nil, referencia: nil)
+    def cobrar!(factura:, forma:, efectivo_recibido_centavos: nil, referencia: nil, token_cobro: nil)
       forma = forma.to_s
       raise Ventas::Error, "Escoja la forma de pago." unless FORMAS_COBRO.key?(forma)
 
@@ -26,10 +27,11 @@ module Pago::Cobro
           raise Ventas::Error,
                 "El efectivo recibido (#{Dinero.lempiras(recibido.to_i)}) no alcanza para el total de #{Dinero.lempiras(monto)}."
         end
-        create!(factura: factura, forma: forma, monto_centavos: monto,
+        create!(factura: factura, forma: forma, monto_centavos: monto, token_cobro: token_cobro,
                 efectivo_recibido_centavos: recibido, vuelto_centavos: recibido - monto)
       else
-        create!(factura: factura, forma: forma, monto_centavos: monto, referencia: referencia.to_s.strip.presence)
+        create!(factura: factura, forma: forma, monto_centavos: monto, token_cobro: token_cobro,
+                referencia: referencia.to_s.strip.presence)
       end
     end
   end

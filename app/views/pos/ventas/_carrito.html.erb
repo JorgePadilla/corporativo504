@@ -5,6 +5,7 @@
 <aside aria-label="Venta actual" class="animate-entra flex min-w-0 flex-[2_1_360px] flex-col gap-3.5 rounded-[20px] border border-borde bg-superficie/90 p-5 shadow-[0_24px_48px_-28px_rgb(15_23_42/0.35)] backdrop-blur">
   <%= form_with url: pos_cobros_path(@caja), id: "pos-cobro", class: "flex flex-col gap-3.5",
                 data: { pos__venta_target: "formulario", action: "submit->pos--venta#cobrar turbo:submit-end->pos--venta#terminado" } do %>
+    <%= hidden_field_tag :token_cobro, @token_cobro, id: "pos-token-cobro" %>
     <%= hidden_field_tag :serie_vista, @cai.ultimo_numero, id: "pos-serie-vista" %>
 
     <div class="flex items-baseline justify-between">

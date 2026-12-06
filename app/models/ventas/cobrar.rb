@@ -10,14 +10,25 @@
 #     cliente_documento: "08019005123499",   # RTN (14), identidad (13) o nil (CONSUMIDOR FINAL)
 #     cliente_nombre: "Distribuidora, S.A.", # obligatorio con un RTN nuevo y sobre L 10,000 sin RTN
 #     forma: :efectivo, efectivo_recibido_centavos: 50_000, referencia: nil,
-#     serie_vista: 41                        # último número de la serie que vio la pantalla (doble clic)
+#     token_cobro: "3f6c…",                  # uno por carga de la pantalla de venta (idempotencia del cobro)
+#     serie_vista: 41                        # último número de la serie que vio la pantalla (páginas sin token)
 #   )
 #   resultado.factura / .pago / .stock_negativo (existencias que quedaron < 0) / .repetida?
 #
 # El precio sale siempre del producto (nunca de la pantalla). Lanza Ventas::Error o Facturacion::Error con un
 # mensaje para el cajero; en ese caso no queda factura, ni pago, ni kardex, ni número consumido.
+# Una caja cuya bodega está inactiva no cobra (Ventas::Error antes de emitir: el kardex no la aceptaría).
 #
-# Doble clic / reenvío: la pantalla manda `serie_vista`. Dentro de la transacción (SQLite la abre con
+# Doble clic / reenvío con token: la pantalla manda `token_cobro` (SecureRandom, uno por carga) y el pago de la
+# venta lo guarda (`pagos.token_cobro`, índice único por empresa). Dentro de la transacción, si ya hay un pago
+# con ese token en esta sesión de caja y es la misma venta, se devuelve su factura (repetida? = true) sin emitir
+# otra; si el token es de otra venta (una pantalla vieja reenviada con otro carrito), se rechaza para que el cajero
+# la revise. Con token no se mira `serie_vista`: dos pestañas de la misma caja cobran ventas distintas aunque el
+# carrito sea igual. Si dos envíos con el mismo token llegaran a insertar a la vez, el índice único rechaza el
+# segundo y se devuelve la factura del primero.
+#
+# Doble clic / reenvío sin token (una pantalla cargada antes de que existiera): `serie_vista`. Dentro de la
+# transacción (SQLite la abre con
 # BEGIN IMMEDIATE: los cobros de la base se hacen uno tras otro) se compara con la serie de la caja. Si avanzó
 # y una de las facturas nuevas de esta sesión y este usuario es la misma venta (mismas líneas, mismo adquirente,
 # misma forma de pago y mismo efectivo recibido o referencia), se devuelve esa (repetida? = true) sin emitir otra;
@@ -46,17 +57,35 @@ class Ventas::Cobrar
   end
 
   def cobrar!(lineas:, forma:, cliente_documento: nil, cliente_nombre: nil, efectivo_recibido_centavos: nil,
-              referencia: nil, serie_vista: nil)
+              referencia: nil, token_cobro: nil, serie_vista: nil)
+    token_cobro = Pago.normalizar_token_cobro(token_cobro)
     ActsAsTenant.with_tenant(sesion_caja.empresa) do
       lineas = verificar_lineas!(lineas)
+      verificar_bodega!
       forma = forma.to_s
+      pedido = { lineas: lineas, forma: forma, documento: Cliente.documento_de_venta(cliente_documento),
+                 nombre: cliente_nombre, efectivo_recibido_centavos: efectivo_recibido_centavos, referencia: referencia }
 
+      begin
+        cobrar_en_transaccion!(pedido, cliente_documento:, cliente_nombre:, efectivo_recibido_centavos:, referencia:,
+                               token_cobro:, serie_vista:)
+      rescue ActiveRecord::RecordNotUnique
+        # Otro envío con el mismo token guardó su pago primero: es el mismo cobro.
+        raise unless token_cobro && (repetida = venta_con_token(token_cobro, pedido))
+
+        resultado_repetido(repetida)
+      end
+    end
+  end
+
+  private
+    def cobrar_en_transaccion!(pedido, cliente_documento:, cliente_nombre:, efectivo_recibido_centavos:, referencia:,
+                               token_cobro:, serie_vista:)
+      lineas = pedido[:lineas]
+      forma = pedido[:forma]
       Factura.transaction do
-        pedido = { lineas: lineas, forma: forma, documento: Cliente.documento_de_venta(cliente_documento),
-                   nombre: cliente_nombre, efectivo_recibido_centavos: efectivo_recibido_centavos, referencia: referencia }
-        if (repetida = venta_repetida(serie_vista, pedido))
-          next Resultado.new(factura: repetida, pago: repetida.pagos.first, stock_negativo: [], repetida: true)
-        end
+        repetida = token_cobro ? venta_con_token(token_cobro, pedido) : venta_repetida(serie_vista, pedido)
+        next resultado_repetido(repetida) if repetida
 
         cliente, identidad = adquirente(cliente_documento, cliente_nombre)
         factura = Facturacion::Emision.new(sesion_caja: sesion_caja, usuario: usuario).emitir!(
@@ -65,15 +94,38 @@ class Ventas::Cobrar
         raise Ventas::Error, "El total de la venta es #{Dinero.lempiras(0)}: no hay nada que cobrar." unless factura.total_centavos.positive?
 
         pago = Pago.cobrar!(factura: factura, forma: forma, efectivo_recibido_centavos: efectivo_recibido_centavos,
-                            referencia: referencia)
+                            referencia: referencia, token_cobro: token_cobro)
         negativas = lineas.filter_map { |linea| descontar_stock!(factura, linea) }
         Resultado.new(factura: factura, pago: pago, stock_negativo: negativas.uniq(&:id), repetida: false)
       end
     end
-  end
 
-  private
+    def resultado_repetido(factura)
+      Resultado.new(factura: factura, pago: factura.pagos.first, stock_negativo: [], repetida: true)
+    end
+
     def caja = sesion_caja.caja
+
+    # La venta descuenta de la bodega de la caja; el kardex no acepta una bodega inactiva.
+    def verificar_bodega!
+      bodega = caja.bodega
+      return if bodega.activa?
+
+      raise Ventas::Error, "La bodega #{bodega.nombre} de #{caja.nombre} está inactiva: no se puede vender desde esta caja. " \
+                           "Pida al administrador que le asigne una bodega activa."
+    end
+
+    # El pago con este token (de esta empresa: tenant fijado). nil si el token es nuevo.
+    def venta_con_token(token, pedido)
+      pago = Pago.includes(factura: %i[items pagos]).find_by(token_cobro: token)
+      return if pago.nil?
+
+      factura = pago.factura
+      return factura if factura.sesion_caja_id == sesion_caja.id && factura.usuario_id == usuario.id &&
+                        factura.emitida? && misma_venta?(factura, pedido)
+
+      raise Ventas::Error, "Esta pantalla ya cobró la venta #{factura.numero}. Revise el carrito y cobre de nuevo."
+    end
 
     def verificar_lineas!(lineas)
       lineas = Array(lineas)

@@ -1,5 +1,5 @@
-# Lempiras escritos en un formulario → centavos INTEGER, sin pasar por Float.
-# (Dinero solo formatea; mientras la fundación no tenga Dinero.parse, el frente inventario usa esto.)
+# Lempiras escritos en un formulario → centavos INTEGER, sin pasar por Float. Lee con Dinero.parse; el tope lo pone
+# Inventario::Limites (más bajo, con su propio mensaje), por eso aquí va sin el de Dinero (maximo: nil).
 #
 #   Inventario::Montos.centavos("85.50")     # => 8550
 #   Inventario::Montos.centavos("L 1,234.5") # => 123450
@@ -9,22 +9,15 @@
 #   Inventario::Montos.texto(8550)           # => "85.50"  (valor del campo al editar)
 module Inventario
   module Montos
-    # L opcional; enteros con comas de miles bien puestas o sin comas; 1 o 2 decimales con punto.
-    FORMATO = /\A(?:L\.?\s*)?([1-9]\d{0,2}(?:,\d{3})+|\d+|)(?:\.(\d{1,2}))?\z/
-
     module_function
 
     def centavos(texto)
       limpio = texto.to_s.strip
       raise ArgumentError, "Escriba un monto en lempiras, por ejemplo 85.50" if limpio.empty?
 
-      coincidencia = FORMATO.match(limpio)
-      unless coincidencia && limpio.match?(/\d/)
-        raise ArgumentError, "Monto no válido: #{texto.to_s.inspect} (use punto para los centavos: 85.50; máximo 2 decimales)"
-      end
-
-      enteros, decimales = coincidencia.captures
-      enteros.delete(",").to_i * 100 + decimales.to_s.ljust(2, "0").to_i
+      Dinero.parse(limpio, maximo: nil) || raise(Dinero::Error.new("vacío", motivo: :formato))
+    rescue Dinero::Error
+      raise ArgumentError, "Monto no válido: #{texto.to_s.inspect} (use punto para los centavos: 85.50; máximo 2 decimales)"
     end
 
     def texto(centavos)

@@ -42,7 +42,10 @@ class Pos::BaseController < ApplicationController
     end
 
     # Lo que pinta la pantalla de venta. `lineas` y `datos` reponen el carrito y el cobro tras un rechazo.
+    # Cada carga lleva un token de cobro nuevo (idempotencia: ver Ventas::Cobrar); tras un rechazo no quedó nada
+    # guardado con el anterior, y uno nuevo evita que un carrito corregido choque con el de otra venta.
     def preparar_pantalla(lineas: [], datos: {})
+      @token_cobro = SecureRandom.urlsafe_base64(24)
       @cai = Pos::EstadoCai.new(@caja)
       @categorias = Producto.activos.where.not(categoria: [ nil, "" ]).distinct.order(:categoria).pluck(:categoria)
       @productos = buscar_productos

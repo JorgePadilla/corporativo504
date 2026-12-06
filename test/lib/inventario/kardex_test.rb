@@ -143,6 +143,28 @@ class Inventario::KardexTest < ActiveSupport::TestCase
     end
   end
 
+  test "una bodega inactiva no recibe movimientos: BodegaInactiva (ArgumentError) con mensaje para el usuario" do
+    con_tenant(@empresa) do
+      @bodega.update!(activa: false)
+      antes = [ MovimientoInventario.count, Existencia.count, @arroz.reload.costo_centavos ]
+
+      %i[compra venta ajuste anulacion].each do |tipo|
+        cantidad = tipo == :venta ? -1_000 : 1_000
+        error = assert_raises(Inventario::Kardex::BodegaInactiva, tipo.to_s) do
+          registrar!(tipo: tipo, cantidad_milesimas: cantidad, costo_unit_centavos: 1_000)
+        end
+        assert_kind_of ArgumentError, error
+        assert_equal @bodega, error.bodega
+        assert_equal "La bodega #{@bodega.nombre} está inactiva: no se le pueden registrar movimientos de inventario. " \
+                     "Actívela o use otra bodega.", error.message
+      end
+      assert_equal antes, [ MovimientoInventario.count, Existencia.count, @arroz.reload.costo_centavos ]
+
+      @bodega.update!(activa: true)
+      assert_predicate registrar!(tipo: :compra, cantidad_milesimas: 1_000, costo_unit_centavos: 1_000).movimiento, :persisted?
+    end
+  end
+
   private
     def con_existencia_rota
       Existencia.define_singleton_method(:find_or_create_by!) { |*| raise ActiveRecord::RecordInvalid }
