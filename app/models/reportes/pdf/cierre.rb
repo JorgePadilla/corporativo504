@@ -21,14 +21,14 @@ module Reportes
           seccion pdf, "Desglose por tarifa"
           tabla pdf, [ "Tarifa", "Facturas", "Notas de crédito", "Neto" ],
                 Formato::TARIFAS.map { |etiqueta, campo|
-                  [ etiqueta, dinero(c.ventas.public_send(campo)), dinero(c.notas_credito.public_send(campo)),
+                  [ etiqueta, dinero(c.ventas.public_send(campo)), dinero(-c.notas_credito.public_send(campo)),
                     dinero(c.neto.public_send(campo)) ]
                 }, derecha: [ 1, 2, 3 ], negrita_ultima: true
 
           seccion pdf, "Formas de pago"
           tabla pdf, [ "Forma", "Cobrado", "Devuelto", "Neto" ],
                 c.formas_de_pago.map { |f|
-                  [ Formato.forma_de_pago(f[:forma]), dinero(f[:cobrado]), dinero(f[:devuelto]), dinero(f[:neto]) ]
+                  [ Formato.forma_de_pago(f[:forma]), dinero(f[:cobrado]), dinero(-f[:devuelto]), dinero(f[:neto]) ]
                 }, derecha: [ 1, 2, 3 ]
 
           if c.dias.size > 1

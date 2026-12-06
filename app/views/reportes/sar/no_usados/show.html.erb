@@ -18,12 +18,11 @@
   <%= render EstadoVacioComponent.new(titulo: "Sin documentos no usados", descripcion: "Ningún rango CAI vencido o dado de baja dejó números sin usar.") %>
 <% else %>
   <%= render TablaComponent.new(filas: @aviso.filas, id: "documentos-no-usados") do |t| %>
-    <% t.columna("Documento") { |f| f.tipo_documento } %>
-    <% t.columna("Caja") { |f| "#{f.caja.nombre} · #{f.caja.tienda.nombre}" } %>
-    <% t.columna("CAI") { |f| tag.span(f.cai_rango.cai, class: "font-mono text-xs") } %>
-    <% t.columna("Rango autorizado") { |f| tag.span(f.rango_autorizado, class: "cifra whitespace-nowrap text-xs") } %>
+    <% t.columna("Documento") { |f| safe_join([ tag.span(f.tipo_documento, class: "font-medium"), tag.br, tag.span("#{f.caja.nombre} · #{f.caja.tienda.nombre}", class: "whitespace-nowrap text-xs text-tenue") ]) } %>
+    <% t.columna("CAI") { |f| tag.span(f.cai_rango.cai, class: "whitespace-nowrap font-mono text-xs") } %>
+    <% t.columna("Rango autorizado") { |f| tag.span(safe_join([ f.numero(f.cai_rango.rango_inicial), " ", tag.br, "al #{f.numero(f.cai_rango.rango_final)}" ]), class: "cifra whitespace-nowrap text-xs") } %>
     <% t.columna("Motivo") { |f| render BadgeComponent.new(tono: (f.cai_rango.activo? ? :aviso : :neutro)).with_content(f.motivo) } %>
-    <% t.columna("Rango sin usar") { |f| tag.strong(f.rango_sin_usar, class: "cifra whitespace-nowrap") } %>
+    <% t.columna("Rango sin usar") { |f| tag.strong(safe_join([ f.numero(f.desde), " ", tag.br, "al #{f.numero(f.hasta)}" ]), class: "cifra whitespace-nowrap", title: f.rango_sin_usar) } %>
     <% t.columna("Cantidad", alinear: :derecha) { |f| number_with_delimiter(f.cantidad) } %>
   <% end %>
 <% end %>

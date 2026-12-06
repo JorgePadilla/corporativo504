@@ -31,7 +31,7 @@ module Reportes
 
     def fecha(dia) = dia&.strftime("%d/%m/%Y")
     def fecha_hora(instante) = instante&.in_time_zone(Periodo::ZONA)&.strftime("%d/%m/%Y %H:%M")
-    def hora(instante) = instante && I18n.l(instante.in_time_zone(Periodo::ZONA), format: :hora).strip
+    def hora(instante) = instante && I18n.l(instante.in_time_zone(Periodo::ZONA), format: "%l:%M %P").strip
 
     # Texto para un archivo delimitado con "|": sin el separador ni saltos de línea.
     def campo(texto) = texto.to_s.tr("|", "/").gsub(/[\r\n\t]+/, " ").strip

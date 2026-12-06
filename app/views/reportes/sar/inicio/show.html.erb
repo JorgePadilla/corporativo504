@@ -8,27 +8,27 @@
 
 <div class="grid gap-4 lg:grid-cols-3">
   <section class="tarjeta tarjeta-viva animate-entra flex flex-col gap-3 p-5" id="sar-art53">
-    <%= render BadgeComponent.new(tono: :primario).with_content("Art. 53 num. 5") %>
+    <div><%= render BadgeComponent.new(tono: :primario).with_content("Art. 53 num. 5") %></div>
     <h2 class="text-lg font-semibold">Archivo de documentos del mes</h2>
     <p class="text-sm text-tenue">
       Texto delimitado con «|», una línea por factura, nota de crédito o de débito de <%= mes.downcase %>, emitida o anulada.
     </p>
-    <p class="cifra font-display text-2xl font-bold"><%= @documentos.documentos.size %> documentos</p>
+    <p class="cifra font-display text-2xl font-bold"><%= pluralize(@documentos.documentos.size, "documento", plural: "documentos") %></p>
     <%= link_to "Descargar .txt", reportes_sar_documentos_path(filtro.merge(format: :txt)), class: "boton-primario mt-auto", data: { turbo: false } %>
   </section>
 
   <section class="tarjeta tarjeta-viva animate-entra flex flex-col gap-3 p-5" id="sar-art42">
-    <%= render BadgeComponent.new(tono: (@no_usados.filas.any? ? :aviso : :exito), punto: true).with_content("Art. 42") %>
+    <div><%= render BadgeComponent.new(tono: (@no_usados.filas.any? ? :aviso : :exito), punto: true).with_content("Art. 42") %></div>
     <h2 class="text-lg font-semibold">Aviso de documentos no usados</h2>
     <p class="text-sm text-tenue">
       Rangos CAI vencidos o dados de baja con números sin usar. Se avisa al SAR en los primeros 10 días hábiles del mes siguiente.
     </p>
-    <p class="cifra font-display text-2xl font-bold"><%= @no_usados.filas.size %> rangos · <%= number_with_delimiter(@no_usados.total_sin_usar) %> números</p>
+    <p class="cifra font-display text-2xl font-bold"><%= pluralize(@no_usados.filas.size, "rango", plural: "rangos") %> · <%= pluralize(number_with_delimiter(@no_usados.total_sin_usar), "número", plural: "números") %></p>
     <%= link_to "Ver aviso", reportes_sar_no_usados_path(filtro.except(:fecha)), class: "boton-primario mt-auto" %>
   </section>
 
   <section class="tarjeta tarjeta-viva animate-entra flex flex-col gap-3 p-5" id="sar-art38">
-    <%= render BadgeComponent.new(tono: :acento).with_content("Art. 38") %>
+    <div><%= render BadgeComponent.new(tono: :acento).with_content("Art. 38") %></div>
     <h2 class="text-lg font-semibold">Resumen de ventas</h2>
     <p class="text-sm text-tenue">
       Facturas emitidas y anuladas, notas de crédito y totales por tarifa del mes, para entregar al SAR cuando lo pida.
