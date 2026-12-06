@@ -156,7 +156,7 @@ GEM
       actionpack (>= 6.0.0)
       activesupport (>= 6.0.0)
       railties (>= 6.0.0)
-    invoicehn (0.3.0)
+    invoicehn (0.4.0)
       bigdecimal (~> 3.1)
       prawn (~> 2.5)
       prawn-table (~> 0.2)
@@ -494,7 +494,7 @@ DEPENDENCIES
   caxlsx_rails
   debug
   importmap-rails
-  invoicehn (~> 0.3)
+  invoicehn (~> 0.4)
   kamal
   litestream
   prawn
@@ -567,7 +567,7 @@ CHECKSUMS
   htmlentities (4.4.2) sha256=bbafbdf69f2eca9262be4efef7e43e6a1de54c95eb600f26984f71d2fe96c5c3
   i18n (1.15.2) sha256=00f9eb62412fe593b2a65a97daa75300d37abb8f7202ec748e94b6d46a9dd1b5
   importmap-rails (2.2.3) sha256=7101be2a4dc97cf1558fb8f573a718404c5f6bcfe94f304bf1f39e444feeb16a
-  invoicehn (0.3.0) sha256=2cb670fabaffc8e44a652e8c27b644d9a1caa545978bcd0bd690d5dafbbf8342
+  invoicehn (0.4.0) sha256=aa27a85a898c31b47ed06d64845bb94454ee49cdb9dfb5677a8b45ee8b8fa2d8
   io-console (0.9.5) sha256=83dd9bbf4c4680416629245b39cd4212eb5f4d9a4ea91804870c1f6b846414d5
   irb (1.19.0) sha256=55ee56acbdd6c9fe06a2e6909f46a24e5c41f45f16906bab04e8049cf46f1d27
   jmespath (1.6.2) sha256=238d774a58723d6c090494c8879b5e9918c19485f7e840f2c1c7532cf84ebcb1

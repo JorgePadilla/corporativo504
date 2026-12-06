@@ -1,9 +1,9 @@
 require "test_helper"
 
 # Devolución completa de un producto pesado (LB) en varias notas de crédito parciales. Cada nota redondea su línea
-# (cantidad × precio) al centavo por separado, y la factura la redondeó una sola vez: la suma de las notas no cuadra
-# con la factura. Hacia arriba, la última nota se rechaza (verificar_total!) aunque quede mercadería por devolver;
-# hacia abajo, la línea queda agotada con un centavo que nunca se devuelve.
+# (cantidad × precio) al centavo por separado, y la factura la redondeó una sola vez. Desde invoicehn 0.4 cada línea de
+# nota lleva un ajuste por redondeo (±2 centavos a lo más) y las notas suman exacto lo cobrado, hacia arriba y hacia
+# abajo.
 class QaNotaCreditoPesablesTest < ActiveSupport::TestCase
   setup do
     @empresa = empresas(:principal)
@@ -31,13 +31,11 @@ class QaNotaCreditoPesablesTest < ActiveSupport::TestCase
     primera = devolver!(factura, 500, "Devolución 1") # 16.665 → L 16.67
     segunda = devolver!(factura, 500, "Devolución 2") # L 16.67; quedan L 16.66 y 0.5 lb
 
-    tercera = devolver!(factura, 500, "Devolución 3") # hoy: Facturacion::Error "pasa de lo que queda por devolver"
+    tercera = devolver!(factura, 500, "Devolución 3")
     assert_equal factura.total_centavos, [ primera, segunda, tercera ].sum(&:total_centavos)
   end
 
   test "1.25 lb devueltas en cinco notas de 0.25 lb: se devuelve todo lo cobrado" do
-    skip "Pendiente en invoicehn (docs/DECISIONES.md): la línea de una nota no puede valer más que round(cantidad × " \
-         "precio) porque no hay descuento negativo; hace falta un ajuste por redondeo en la gem para el último centavo."
     factura = factura!(1_250)            # 1.25 × 33.33 = 41.6625 → L 41.66
     notas = 5.times.map { |i| devolver!(factura, 250, "Devolución #{i + 1}") } # 8.3325 → L 8.33 cada una
 
@@ -45,14 +43,14 @@ class QaNotaCreditoPesablesTest < ActiveSupport::TestCase
     assert_equal factura.total_centavos, notas.sum(&:total_centavos), "al cliente le falta un centavo que ya no se puede devolver"
   end
 
-  # Lo aceptado mientras invoicehn no tenga el ajuste por redondeo: la línea se agota, ninguna nota pasa del saldo y
-  # al cliente le queda a lo más un centavo por línea sin devolver.
-  test "1.25 lb en cinco notas de 0.25 lb: la línea se agota y falta a lo más un centavo" do
+  test "cada nota queda a lo más a dos centavos de su cantidad × precio" do
     factura = factura!(1_250)
     notas = 5.times.map { |i| devolver!(factura, 250, "Devolución #{i + 1}") }
 
-    assert_predicate Facturacion::NotaCredito.new(factura: factura, usuario: usuarios(:supervisor)).lineas.first, :agotada?
-    assert_includes 0..1, factura.total_centavos - notas.sum(&:total_centavos)
+    con_tenant(@empresa) do
+      notas.each { |nota| assert_includes 832..834, nota.items.sole.total_centavos }
+    end
+    assert_equal factura.total_centavos, con_tenant(@empresa) { notas.sum { |nota| nota.items.sole.total_centavos } }
   end
 
   test "la última devolución de una línea con descuento vale exacto su saldo" do
