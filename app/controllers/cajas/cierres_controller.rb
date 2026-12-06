@@ -16,10 +16,10 @@ module Cajas
       authorize @sesion, :cerrar?
       return redirect_to(caja_sesion_path(@sesion), alert: "Este turno ya estaba cerrado.") if @sesion.cerrada?
 
-      @conteo = Cajas::Conteo.new(params[:conteo] || {})
-      @notas = params[:notas].to_s
-      unless @conteo.valid?
-        @error = @conteo.errores.to_sentence
+      @conteo = Cajas::Conteo.new(conteo_params)
+      @notas = params[:notas].is_a?(String) ? params[:notas] : ""
+      @error = error_del_formulario
+      if @error
         preparar_cuadre
         return render(:new, status: :unprocessable_entity)
       end
@@ -38,6 +38,23 @@ module Cajas
     end
 
     private
+      # conteo[<centavos>] por denominación. Sin conteo (todo en blanco) es un conteo de L 0.00; con otra forma
+      # (conteo=abc) Cajas::Conteo lo marca como inválido y el formulario vuelve con el aviso.
+      def conteo_params
+        conteo = params.fetch(:conteo, {})
+        return conteo unless conteo.is_a?(ActionController::Parameters)
+
+        conteo.permit(*Cajas::Conteo::DENOMINACIONES.map { |d| d.centavos.to_s })
+      end
+
+      def error_del_formulario
+        return @conteo.errores.to_sentence unless @conteo.valid?
+
+        maximo = SesionCaja::Cuadre::NOTAS_MAXIMO
+        notas = SesionCaja.normalizar_notas(@notas).to_s
+        "Las notas del cierre no pueden pasar de #{maximo} caracteres (tienen #{notas.length})." if notas.length > maximo
+      end
+
       def preparar_cuadre
         @cuadre = @sesion.cuadre
         @ver_cuadre = policy(@sesion).ver_cuadre?

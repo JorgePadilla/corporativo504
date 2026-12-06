@@ -14,18 +14,26 @@ module Cajas
       authorize @sesion, :create?
       return redirigir_turno_abierto if @caja.sesion_abierta
 
-      @fondo_texto = params.dig(:apertura, :fondo_inicial).to_s
+      @fondo_texto = fondo_texto
       fondo = Cajas::Monto.parse(@fondo_texto)
       raise SesionCaja::Cuadre::Error, "Escriba el fondo inicial (puede ser 0)." if fondo.nil?
 
       sesion = SesionCaja.abrir!(caja: @caja, usuario: Current.usuario, fondo_inicial_centavos: fondo)
       redirect_to ruta_venta(sesion), notice: "#{@caja.nombre} abierta con un fondo de #{Dinero.lempiras(fondo)}."
-    rescue ArgumentError, SesionCaja::Cuadre::Error => error
+    rescue ArgumentError, ActiveModel::RangeError, SesionCaja::Cuadre::Error => error
       @error = error.message
       render :new, status: :unprocessable_entity
     end
 
     private
+      # apertura[fondo_inicial] como texto; cualquier otra forma (apertura=abc, un arreglo) cuenta como vacío.
+      def fondo_texto
+        apertura = params[:apertura]
+        return "" unless apertura.is_a?(ActionController::Parameters)
+
+        apertura.permit(:fondo_inicial)[:fondo_inicial].to_s
+      end
+
       def cargar_caja
         @caja = Caja.includes(:tienda).find(params[:caja_id])
       end

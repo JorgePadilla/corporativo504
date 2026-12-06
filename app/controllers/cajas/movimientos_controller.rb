@@ -15,7 +15,7 @@ module Cajas
       else
         redirect_to caja_sesion_path(@sesion), alert: movimiento.errors.full_messages.to_sentence
       end
-    rescue ArgumentError => error
+    rescue ArgumentError, ActiveModel::RangeError => error
       redirect_to caja_sesion_path(@sesion), alert: error.message
     end
   end
