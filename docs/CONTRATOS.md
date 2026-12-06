@@ -309,4 +309,5 @@ plataforma lo usa y autoriza con `plataforma?`; consulta con `ActsAsTenant.witho
 ## Datos de demostración
 
 `bin/rails db:seed` (idempotente) imprime los usuarios demo; `bin/rails runner db/seeds/rendimiento.rb` carga 5,000
-productos con `insert_all`. Los seeds son de la fundación.
+productos con `insert_all`. Los seeds son de la fundación. En producción `db:seed` no carga los datos demo
+(usuarios con contraseña conocida) salvo con `SEED_DEMO=1` a propósito.

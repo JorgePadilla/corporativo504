@@ -3,6 +3,14 @@
 #   bin/rails runner db/seeds/rendimiento.rb   # 5,000 productos para la prueba de rendimiento
 #
 # Contraseña de todos los usuarios demo: SEED_PASSWORD (por defecto "demo-504-demo").
+#
+# En producción NO se cargan (usuarios con contraseña conocida y empresas falsas), salvo que se pida a
+# propósito con SEED_DEMO=1 (p. ej. un servidor de demostración): SEED_DEMO=1 bin/rails db:seed
+if Rails.env.production? && ENV["SEED_DEMO"] != "1"
+  puts "db:seed: en producción los datos de demostración no se cargan (para cargarlos a propósito: SEED_DEMO=1)."
+  return
+end
+
 CLAVE_DEMO = ENV.fetch("SEED_PASSWORD", "demo-504-demo")
 HOY = Time.now.in_time_zone("America/Tegucigalpa").to_date
 
