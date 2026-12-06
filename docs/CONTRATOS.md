@@ -181,9 +181,14 @@ resultado.stock_negativo?  # true => la UI avisa (vender sin stock se permite)
 
 ### `Cantidad` (milésimas)
 
-`Cantidad.parse("1.5") → 1500`, `parse("1,234.25") → 1234250`, `parse("-2") → -2000`, `parse("") → nil`;
-más de 3 decimales o texto inválido → `ArgumentError`; `Float` → `TypeError`.
-`Cantidad.formatear(1500) → "1.5"`, `formatear(1500, unidad: "LB") → "1.5 LB"`.
+`Cantidad.parse("1.5") → 1500`, `parse("1,234.25") → 1234250`, `parse("-2") → -2000`, `parse(".5") → 500`,
+`parse("") → nil`; `Float` → `TypeError`. Gramática del texto (sin espacios a los lados):
+`-?` + enteros + `.ddd` opcional (1 a 3 decimales), con al menos un dígito. Los enteros van sin comas (`1234`) o
+con comas de miles **bien puestas** (`1,234,567`: primer grupo de 1 a 3 dígitos sin cero inicial y grupos de 3).
+Todo lo demás → `ArgumentError` con un mensaje en español para mostrar al usuario: `"1,5"`, `"12,34"`, `"1,2,3"`
+(la coma no es decimal: use punto), `"1 5"` (espacios dentro), `"1.2345"` (más de 3 decimales), `"+1"`, `"abc"`.
+`Cantidad.formatear(1500) → "1.5"`, `formatear(1500, unidad: "LB") → "1.5 LB"`; solo `Integer` (otro tipo →
+`TypeError`, como `Dinero`).
 `Cantidad.a_rational(1500) → (3/2)` para `Invoicehn::LineItem quantity:`.
 
 ### Dinero
