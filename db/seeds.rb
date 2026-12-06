@@ -1,6 +1,7 @@
 # Datos de demostración (idempotente: se puede correr varias veces).
 #   bin/rails db:seed
 #   bin/rails runner db/seeds/rendimiento.rb   # 5,000 productos para la prueba de rendimiento
+#   bin/rails runner db/seeds/clinica_dental.rb # demo de clínica dental (insumos + higiene)
 #
 # Contraseña de todos los usuarios demo: SEED_PASSWORD (por defecto "demo-504-demo").
 #
