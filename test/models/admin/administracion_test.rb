@@ -1,0 +1,106 @@
+require "test_helper"
+
+# Concerns del frente admin (Empresa/Tienda/Caja/CaiRango/Membresia::Administracion), Admin::AltaMembresia
+# y las políticas de la administración (Membresia no es tenant: su aislamiento lo hace la política).
+class Admin::AdministracionTest < ActiveSupport::TestCase
+  test "estado de cada rango CAI según su serie y su fecha" do
+    con_tenant(empresas(:principal)) do
+      assert_equal :vigente, cai_rangos(:caja1_factura).estado_administracion(0)
+      assert_equal :agotado, cai_rangos(:caja1_factura).estado_administracion(5000)
+      assert_equal :por_vencer, cai_rangos(:caja1_factura).estado_administracion(4600)
+      assert_equal :por_vencer, cai_rangos(:caja2_factura).estado_administracion(0)
+      assert_equal :vencido, cai_rangos(:caja_norte_vencido).estado_administracion(0)
+      assert_equal :vigente, cai_rangos(:caja1_factura).estado_administracion
+      cai_rangos(:caja1_factura).update!(activo: false)
+      assert_equal :inactivo, cai_rangos(:caja1_factura).estado_administracion(0)
+    end
+  end
+
+  test "el rango se valida con invoicehn y con su caja" do
+    con_tenant(empresas(:principal)) do
+      rango = CaiRango.new(caja: cajas(:caja1), cai: "  ABC-123  ", tipo_documento: "nota_credito", rango_inicial: 501,
+                           rango_final: 600, fecha_limite: Date.current + 10)
+      assert rango.valid?(:administracion), rango.errors.full_messages.to_sentence
+      assert_equal "ABC-123", rango.cai
+      assert_equal "000-001-06-00000501 al 000-001-06-00000600", rango.autorizacion_invoicehn.range_label
+
+      rango.rango_inicial = 400
+      refute rango.valid?(:administracion)
+      assert_includes rango.errors[:rango_inicial].join, "traslapa"
+
+      rango.assign_attributes(rango_inicial: 501, caja: cajas(:caja_segunda))
+      refute rango.valid?(:administracion)
+      assert rango.errors.key?(:caja)
+    end
+  end
+
+  test "módulos de la tienda como booleanos reales" do
+    tienda = sin_tenant { tiendas(:segunda) }
+    tienda.modulos_activos = [ "reportes", "desconocido" ]
+    assert_equal({ "inventario" => false, "reportes" => true }, tienda.modulos)
+    assert_equal [ "reportes" ], tienda.modulos_activos
+  end
+
+  test "faltantes del emisor según invoicehn" do
+    assert_empty empresas(:principal).faltantes_emisor
+    empresa = Empresa.new(razon_social: "Solo Razón")
+    assert_includes empresa.faltantes_emisor, "RTN de 14 dígitos (Art. 10 num. 1 lit. a)"
+    assert_includes empresa.faltantes_emisor, "correo electrónico (Art. 10 num. 1 lit. f)"
+    refute empresa.emisor_completo?
+  end
+
+  test "AltaMembresia: correo nuevo crea usuario; existente solo la membresía" do
+    alta = Admin::AltaMembresia.new(empresa: empresas(:secundaria), email: "NUEVO@x.test", nombre: "Nuevo", password: "clave-segura-1", rol: "bodeguero")
+    assert alta.guardar, alta.errors.full_messages.to_sentence
+    assert alta.usuario_nuevo?
+    assert_equal "nuevo@x.test", alta.usuario.email
+
+    digest = usuarios(:admin).password_digest
+    alta = Admin::AltaMembresia.new(empresa: empresas(:secundaria), email: usuarios(:admin).email, password: "x", rol: "cajero")
+    assert alta.guardar, alta.errors.full_messages.to_sentence
+    refute alta.usuario_nuevo?
+    assert_equal digest, usuarios(:admin).reload.password_digest
+
+    alta = Admin::AltaMembresia.new(empresa: empresas(:secundaria), email: usuarios(:admin).email, rol: "cajero")
+    refute alta.guardar
+    assert alta.errors.key?(:email)
+
+    refute Admin::AltaMembresia.new(empresa: empresas(:secundaria), email: "a@b.test", nombre: "A", password: "clave-segura-1", rol: "gerente").guardar
+  end
+
+  test "políticas: el Scope de membresías no ve otras empresas y el admin no se toca a sí mismo" do
+    admin = membresias(:admin)
+    visibles = MembresiaPolicy::Scope.new(admin, Membresia).resolve
+    assert_includes visibles, membresias(:cajero)
+    assert visibles.all? { |m| m.empresa_id == empresas(:principal).id }
+    assert_empty visibles.where(id: membresias(:cajero_segunda).id)
+
+    refute MembresiaPolicy.new(admin, membresias(:cajero_segunda)).update?
+    refute MembresiaPolicy.new(admin, admin).update?
+    assert MembresiaPolicy.new(admin, membresias(:cajero)).update?
+    refute MembresiaPolicy.new(membresias(:supervisor), membresias(:cajero)).update?
+
+    refute EmpresaPolicy.new(admin, empresas(:secundaria)).update?
+    assert EmpresaPolicy.new(admin, empresas(:principal)).update?
+  end
+
+  test "políticas: cada rol frente a la administración y la plataforma" do
+    con_tenant(empresas(:principal)) do
+      %i[supervisor cajero bodeguero].each do |rol|
+        m = membresias(rol)
+        [ MembresiaPolicy.new(m, Membresia), TiendaPolicy.new(m, Tienda), CajaPolicy.new(m, Caja), CaiRangoPolicy.new(m, CaiRango) ].each do |politica|
+          refute politica.index?, "#{rol} / #{politica.class}"
+          refute politica.create?, "#{rol} / #{politica.class}"
+        end
+        refute EmpresaPolicy.new(m, empresas(:principal)).show?
+      end
+      assert TiendaPolicy.new(membresias(:admin), Tienda).create?
+    end
+  end
+
+  test "aislamiento: los modelos que administra el frente no ven otra empresa" do
+    assert_aislado(Tienda, propia: empresas(:principal), ajena: empresas(:secundaria))
+    assert_aislado(Caja, propia: empresas(:principal), ajena: empresas(:secundaria))
+    assert_aislado(CaiRango, propia: empresas(:principal), ajena: empresas(:secundaria))
+  end
+end
