@@ -13,6 +13,7 @@
 <% fecha = ->(d) { d&.strftime("%d/%m/%Y") } %>
 <% content_for :title, "#{texto.title_for(@documento)} #{@documento.correlative}" %>
 <% content_for :head do %>
+  <link rel="icon" href="/icon.png" type="image/png">
   <style>
     .titulo { font-size: 15px; letter-spacing: 1px; }
     .anulada { font-size: 18px; border: 2px solid #000; padding: 1mm 0; margin: 1mm 0; }

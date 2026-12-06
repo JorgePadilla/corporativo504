@@ -9,6 +9,12 @@ class FiscalFactura80mmTest < ApplicationSystemTestCase
     @sesion = sesiones_caja(:abierta)
   end
 
+  # La consola del navegador se comparte entre pruebas (JavascriptTest la revisa): el 403 a propósito de la prueba
+  # de acceso denegado no debe llegarle.
+  teardown do
+    page.driver.browser.logs.get(:browser)
+  end
+
   def emitir!(tipo: :factura, **opciones)
     Facturacion::Emision.new(sesion_caja: @sesion, usuario: usuarios(:cajero)).emitir!(tipo: tipo, **opciones)
   end
@@ -89,6 +95,7 @@ class FiscalFactura80mmTest < ApplicationSystemTestCase
     assert_equal "rgb(255, 255, 255)", estilo("body", "backgroundColor")
     assert_operator estilo("#detalle", "fontSize").to_f, :>=, 11
     assert_includes page.html, "size: 80mm auto"
+    assert_empty page.driver.browser.logs.get(:browser).select { |entrada| entrada.level == "SEVERE" }.map(&:message)
 
     # El botón de la pantalla también imprime, y no sale en el papel.
     page.execute_script("window.__impresiones = 0; window.print = function () { window.__impresiones += 1; };")
