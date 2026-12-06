@@ -1,5 +1,7 @@
-<%# Formulario de tienda. url: destino; nueva: muestra "crear bodega"; plataforma: plan y módulos. %>
+<%# Formulario de tienda. url: destino; nueva: muestra "crear bodega"; plataforma: plan y módulos;
+    estado: false oculta "Tienda activa" (un admin limitado a su tienda no la desactiva). %>
 <% plataforma = local_assigns.fetch(:plataforma, false) %>
+<% estado = local_assigns.fetch(:estado, true) %>
 <%= form_with model: tienda, scope: :tienda, url: url, method: (tienda.persisted? ? :patch : :post),
       class: "tarjeta animate-entra flex max-w-3xl flex-col gap-4 p-6", id: "form-tienda" do |f| %>
   <%= render "admin/errores", modelo: tienda %>
@@ -50,9 +52,11 @@
   <% end %>
 
   <div class="flex flex-wrap gap-6">
-    <label class="flex items-center gap-2 text-sm">
-      <%= f.check_box :activa, class: "size-4 rounded border-borde text-primario" %> Tienda activa
-    </label>
+    <% if estado %>
+      <label class="flex items-center gap-2 text-sm">
+        <%= f.check_box :activa, class: "size-4 rounded border-borde text-primario" %> Tienda activa
+      </label>
+    <% end %>
     <% unless tienda.persisted? %>
       <label class="flex items-center gap-2 text-sm">
         <%= hidden_field_tag "tienda[crear_bodega]", "0", id: nil %>

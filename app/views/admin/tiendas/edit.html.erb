@@ -1,4 +1,5 @@
 <% content_for :title, "Editar tienda" %>
 <%= render PageHeaderComponent.new(titulo: @tienda.nombre_was.presence || @tienda.nombre, subtitulo: "Establecimiento #{@tienda.establecimiento_was}") %>
 <%= render "admin/pestanas" %>
-<%= render "admin/tiendas/form", tienda: @tienda, url: admin_tienda_path(@tienda), cancelar: admin_tiendas_path %>
+<%= render "admin/tiendas/form", tienda: @tienda, url: admin_tienda_path(@tienda), cancelar: admin_tiendas_path,
+      estado: policy(@tienda).cambiar_estado? %>

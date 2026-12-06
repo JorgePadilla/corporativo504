@@ -1,5 +1,6 @@
 # Tiendas (establecimientos del SAR) de la empresa activa. Plan y módulos solo los cambia la consola plataforma.
 class Admin::TiendasController < ApplicationController
+  helper Admin::AyudantesDeVista
   CAMPOS = %i[nombre establecimiento direccion telefono activa].freeze
 
   before_action :cargar_tienda, only: %i[edit update]
@@ -29,7 +30,8 @@ class Admin::TiendasController < ApplicationController
   def edit; end
 
   def update
-    @tienda.assign_attributes(params.expect(tienda: CAMPOS))
+    campos = policy(@tienda).cambiar_estado? ? CAMPOS : CAMPOS - %i[activa]
+    @tienda.assign_attributes(params.expect(tienda: campos))
     if @tienda.save(context: :administracion)
       redirect_to admin_tiendas_path, notice: "Tienda #{@tienda.nombre} actualizada."
     else
