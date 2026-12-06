@@ -196,32 +196,6 @@ FOREIGN KEY ("factura_id")
  ON DELETE CASCADE, CONSTRAINT pagos_forma CHECK (forma IN ('efectivo','tarjeta','transferencia','credito')), CONSTRAINT pagos_monto_positivo CHECK (monto_centavos > 0), CONSTRAINT pagos_efectivo_y_vuelto CHECK ((efectivo_recibido_centavos IS NULL AND vuelto_centavos IS NULL) OR (forma = 'efectivo' AND efectivo_recibido_centavos IS NOT NULL AND vuelto_centavos IS NOT NULL AND vuelto_centavos >= 0 AND efectivo_recibido_centavos = monto_centavos + vuelto_centavos)));
 CREATE INDEX "index_pagos_on_empresa_id" ON "pagos" ("empresa_id");
 CREATE INDEX "idx_pagos_factura" ON "pagos" ("factura_id");
-CREATE VIEW v_cierre_sesion AS
-SELECT
-  s.id AS sesion_id, s.empresa_id, s.caja_id, c.tienda_id, s.usuario_id,
-  date(s.abierta_at, '-6 hours') AS fecha,
-  s.abierta_at, s.cerrada_at,
-  s.fondo_inicial_centavos,
-  COALESCE(SUM(p.monto_centavos) FILTER (WHERE p.forma = 'efectivo'),      0) AS efectivo,
-  COALESCE(SUM(p.monto_centavos) FILTER (WHERE p.forma = 'tarjeta'),       0) AS tarjeta,
-  COALESCE(SUM(p.monto_centavos) FILTER (WHERE p.forma = 'transferencia'), 0) AS transferencia,
-  COALESCE(SUM(p.monto_centavos) FILTER (WHERE p.forma = 'credito'),       0) AS credito,
-  (SELECT COALESCE(SUM(pn.monto_centavos), 0)
-     FROM facturas n JOIN pagos pn ON pn.factura_id = n.id
-    WHERE n.sesion_caja_id = s.id AND n.tipo_documento = '06' AND n.estado = 'emitida'
-      AND pn.forma = 'efectivo')                                                AS devoluciones_efectivo,
-  (SELECT COALESCE(SUM(CASE WHEN m.tipo = 'entrada' THEN m.monto_centavos ELSE -m.monto_centavos END), 0)
-     FROM movimientos_caja m WHERE m.sesion_caja_id = s.id)                    AS neto_movimientos,
-  s.efectivo_contado_centavos, s.efectivo_esperado_centavos, s.diferencia_centavos,
-  (SELECT MIN(numero) FROM facturas WHERE sesion_caja_id = s.id AND tipo_documento = '01') AS primera_factura,
-  (SELECT MAX(numero) FROM facturas WHERE sesion_caja_id = s.id AND tipo_documento = '01') AS ultima_factura,
-  (SELECT COUNT(*) FROM facturas WHERE sesion_caja_id = s.id AND tipo_documento = '01' AND estado = 'anulada') AS anuladas
-FROM sesiones_caja s
-JOIN cajas c ON c.id = s.caja_id
-LEFT JOIN facturas f ON f.sesion_caja_id = s.id AND f.estado = 'emitida' AND f.tipo_documento = '01'
-LEFT JOIN pagos p    ON p.factura_id = f.id
-GROUP BY s.id
-/* v_cierre_sesion(sesion_id,empresa_id,caja_id,tienda_id,usuario_id,fecha,abierta_at,cerrada_at,fondo_inicial_centavos,efectivo,tarjeta,transferencia,credito,devoluciones_efectivo,neto_movimientos,efectivo_contado_centavos,efectivo_esperado_centavos,diferencia_centavos,primera_factura,ultima_factura,anuladas) */;
 CREATE VIEW v_ventas_diarias AS
 SELECT
   empresa_id, tienda_id,
@@ -256,7 +230,48 @@ FROM facturas
 WHERE estado = 'emitida' AND tipo_documento = '06'
 GROUP BY empresa_id, tienda_id, date(created_at, '-6 hours')
 /* v_notas_credito_diarias(empresa_id,tienda_id,fecha,num_notas,exento,exonerado,gravado15,gravado18,isv15,isv18,descuentos,total) */;
+CREATE VIEW v_cierre_sesion AS
+SELECT
+  b.sesion_id, b.empresa_id, b.caja_id, b.tienda_id, b.usuario_id, b.fecha, b.abierta_at, b.cerrada_at,
+  b.fondo_inicial_centavos, b.efectivo, b.tarjeta, b.transferencia, b.credito,
+  b.devoluciones_efectivo, b.neto_movimientos,
+  b.fondo_inicial_centavos + b.efectivo - b.devoluciones_efectivo + b.neto_movimientos
+                                                                               AS efectivo_esperado_calculado_centavos,
+  b.efectivo_contado_centavos,
+  b.efectivo_esperado_guardado_centavos,
+  b.diferencia_centavos,
+  b.primera_factura, b.ultima_factura, b.anuladas
+FROM (
+  SELECT
+    s.id AS sesion_id, s.empresa_id, s.caja_id, c.tienda_id, s.usuario_id,
+    date(s.abierta_at, '-6 hours') AS fecha,
+    s.abierta_at, s.cerrada_at,
+    s.fondo_inicial_centavos,
+    COALESCE(SUM(p.monto_centavos) FILTER (WHERE p.forma = 'efectivo'),      0) AS efectivo,
+    COALESCE(SUM(p.monto_centavos) FILTER (WHERE p.forma = 'tarjeta'),       0) AS tarjeta,
+    COALESCE(SUM(p.monto_centavos) FILTER (WHERE p.forma = 'transferencia'), 0) AS transferencia,
+    COALESCE(SUM(p.monto_centavos) FILTER (WHERE p.forma = 'credito'),       0) AS credito,
+    (SELECT COALESCE(SUM(pn.monto_centavos), 0)
+       FROM facturas n JOIN pagos pn ON pn.factura_id = n.id
+      WHERE n.sesion_caja_id = s.id AND n.tipo_documento = '06' AND n.estado = 'emitida'
+        AND pn.forma = 'efectivo')                                                AS devoluciones_efectivo,
+    (SELECT COALESCE(SUM(CASE WHEN m.tipo = 'entrada' THEN m.monto_centavos ELSE -m.monto_centavos END), 0)
+       FROM movimientos_caja m WHERE m.sesion_caja_id = s.id)                    AS neto_movimientos,
+    s.efectivo_contado_centavos,
+    s.efectivo_esperado_centavos AS efectivo_esperado_guardado_centavos,
+    s.diferencia_centavos,
+    (SELECT MIN(numero) FROM facturas WHERE sesion_caja_id = s.id AND tipo_documento = '01') AS primera_factura,
+    (SELECT MAX(numero) FROM facturas WHERE sesion_caja_id = s.id AND tipo_documento = '01') AS ultima_factura,
+    (SELECT COUNT(*) FROM facturas WHERE sesion_caja_id = s.id AND tipo_documento = '01' AND estado = 'anulada') AS anuladas
+  FROM sesiones_caja s
+  JOIN cajas c ON c.id = s.caja_id
+  LEFT JOIN facturas f ON f.sesion_caja_id = s.id AND f.estado = 'emitida' AND f.tipo_documento = '01'
+  LEFT JOIN pagos p    ON p.factura_id = f.id
+  GROUP BY s.id
+) b
+/* v_cierre_sesion(sesion_id,empresa_id,caja_id,tienda_id,usuario_id,fecha,abierta_at,cerrada_at,fondo_inicial_centavos,efectivo,tarjeta,transferencia,credito,devoluciones_efectivo,neto_movimientos,efectivo_esperado_calculado_centavos,efectivo_contado_centavos,efectivo_esperado_guardado_centavos,diferencia_centavos,primera_factura,ultima_factura,anuladas) */;
 INSERT INTO "schema_migrations" (version) VALUES
+('20261206000014'),
 ('20261206000013'),
 ('20261206000012'),
 ('20261206000011'),

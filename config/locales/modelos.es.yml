@@ -169,3 +169,8 @@ es:
         efectivo_recibido_centavos: Efectivo recibido
         vuelto_centavos: Vuelto
         referencia: Referencia
+      cierre_sesion:
+        efectivo_esperado_calculado_centavos: Efectivo esperado (calculado)
+        efectivo_esperado_guardado_centavos: Efectivo esperado al cierre
+        efectivo_contado_centavos: Efectivo contado
+        diferencia_centavos: Diferencia

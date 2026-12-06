@@ -42,8 +42,44 @@ class VistasTest < ActiveSupport::TestCase
       assert_equal "000-001-01-00000001", cierre.primera_factura
       assert_equal "000-001-01-00000003", cierre.ultima_factura
       # fondo 500.00 + efectivo 110.00 − devoluciones 15.00 + entradas 10.00 − salidas 25.00
-      assert_equal 50_000 + 11_000 - 1_500 + 1_000 - 2_500, cierre.efectivo_esperado_centavos
+      assert_equal 50_000 + 11_000 - 1_500 + 1_000 - 2_500, cierre.efectivo_esperado_calculado_centavos
+      assert_nil cierre.efectivo_esperado_guardado_centavos, "el turno sigue abierto"
       assert_equal tiendas(:centro).id, cierre.tienda_id
+    end
+  end
+
+  # QA: el lector Ruby (calculado) tapaba la columna guardada del mismo nombre; pick/sum en SQL no coincidían.
+  test "el efectivo esperado calculado es el mismo en Ruby y en SQL (pick y sum)" do
+    con_tenant(@empresa) do
+      factura!(total: 10_000, pagos: [ [ "efectivo", 10_000 ] ])
+      cierre = CierreSesion.find(@sesion.id)
+      consulta = CierreSesion.where(sesion_id: @sesion.id)
+
+      assert_equal 60_000, cierre.efectivo_esperado_calculado_centavos
+      assert_equal 60_000, consulta.pick(:efectivo_esperado_calculado_centavos)
+      assert_equal 60_000, consulta.sum(:efectivo_esperado_calculado_centavos)
+      refute CierreSesion.column_names.include?("efectivo_esperado_centavos"), "un solo nombre por cifra"
+      refute_respond_to cierre, :efectivo_esperado_centavos
+    end
+  end
+
+  test "un turno cerrado conserva el esperado y la diferencia guardados aunque después se anule una factura" do
+    con_tenant(@empresa) do
+      factura = factura!(total: 10_000, pagos: [ [ "efectivo", 10_000 ] ])
+      # Cierre (lo hace el frente caja): guarda el calculado del momento, el contado y la diferencia.
+      esperado = CierreSesion.find(@sesion.id).efectivo_esperado_calculado_centavos
+      @sesion.update!(cerrada_at: Time.current, efectivo_esperado_centavos: esperado, efectivo_contado_centavos: 59_000,
+                      diferencia_centavos: 59_000 - esperado)
+      # Después del cierre, un supervisor anula la factura del turno.
+      factura.update!(estado: "anulada", anulada_at: Time.current, motivo_anulacion: "Error")
+
+      cierre = CierreSesion.find(@sesion.id)
+      assert_equal 60_000, cierre.efectivo_esperado_guardado_centavos
+      assert_equal(-1_000, cierre.diferencia_centavos)
+      assert_equal cierre.diferencia_centavos, cierre.efectivo_contado_centavos - cierre.efectivo_esperado_guardado_centavos,
+                   "reporte por cajero: contado − esperado guardado = diferencia guardada"
+      assert_equal 50_000, cierre.efectivo_esperado_calculado_centavos, "el calculado sí refleja la anulación"
+      assert_equal 60_000, CierreSesion.where(sesion_id: @sesion.id).sum(:efectivo_esperado_guardado_centavos)
     end
   end
 

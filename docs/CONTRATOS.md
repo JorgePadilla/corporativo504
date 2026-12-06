@@ -94,9 +94,13 @@ El frente la reemplaza por las suyas **dentro del mismo `scope`** y conserva el 
   `cai_rango.disponibles(ultimo_numero)`, `cai_rango.por_vencer?(ultimo_numero)` (< 30 días o < 500),
   `caja.identificador(:nota_credito)` → `"000-001-06"`, `empresa.emisor(tienda:)` → `Invoicehn::Issuer`,
   `usuario.membresias_vigentes`, `Current.tiendas_permitidas`.
-- Vistas de solo lectura: `CierreSesion` (`v_cierre_sesion`, `#efectivo_esperado_centavos` = fondo + efectivo −
-  devoluciones_efectivo + neto_movimientos), `VentaDiaria` (`v_ventas_diarias`), `NotaCreditoDiaria`
+- Vistas de solo lectura: `CierreSesion` (`v_cierre_sesion`), `VentaDiaria` (`v_ventas_diarias`), `NotaCreditoDiaria`
   (`v_notas_credito_diarias`). Las sumas por forma de pago cuentan solo facturas 01 emitidas.
+  `v_cierre_sesion` trae dos cifras de efectivo esperado, las dos calculadas en SQL (`pick`, `sum` y el lector
+  de Ruby dan lo mismo; no hay `efectivo_esperado_centavos` en la vista):
+  - `efectivo_esperado_calculado_centavos` = fondo + efectivo − devoluciones_efectivo + neto_movimientos, en vivo.
+  - `efectivo_esperado_guardado_centavos` = `sesiones_caja.efectivo_esperado_centavos`, lo que se guardó al cerrar
+    (nil mientras el turno está abierto). Junto con `efectivo_contado_centavos` y `diferencia_centavos` (guardados).
 
 Convenciones del esquema que los frentes deben respetar:
 
@@ -147,6 +151,13 @@ línea con la bodega de la caja (`caja.bodega`). Todo o nada.
 
 **fiscal (anulación y nota de crédito) → kardex y pagos.** `Facturacion::Anulacion` registra `anulacion` (+) por línea
 con producto. La nota de crédito (pantalla de fiscal) registra `devolucion` (+) y crea el `pago` de lo devuelto.
+
+**caja (cuadre y cierre) → reportes.** Mientras el turno está abierto, el cuadre muestra
+`CierreSesion#efectivo_esperado_calculado_centavos`. Al cerrar, caja guarda en `sesiones_caja` ese valor calculado
+(`efectivo_esperado_centavos`), el contado y `diferencia_centavos` = contado − esperado, en la misma transacción.
+Los reportes de diferencias (por cajero, faltantes y sobrantes) usan **lo guardado**:
+`efectivo_esperado_guardado_centavos` y `diferencia_centavos`; lo que pase después del cierre (p. ej. una anulación)
+cambia el calculado pero no el cuadre de ese turno.
 
 **Tienda en la caja.** `Current.tienda` es `nil` cuando la membresía cubre todas las tiendas. pos y caja toman la tienda
 de `caja.tienda`, y validan que la caja esté en `Current.tiendas_permitidas`.
