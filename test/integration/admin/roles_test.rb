@@ -9,7 +9,7 @@ class Admin::RolesTest < ActionDispatch::IntegrationTest
       [ :get, admin_root_path ],
       [ :get, admin_membresias_path ],
       [ :get, new_admin_membresia_path ],
-      [ :post, admin_membresias_path, { membresia: { email: "nuevo@principal.test", nombre: "Nuevo", password: "clave-larga-1", rol: "cajero" } } ],
+      [ :post, admin_membresias_path, { membresia: { email: "nuevo@principal.test", nombre: "Nuevo", rol: "cajero" } } ],
       [ :get, edit_admin_membresia_path(membresias(:bodeguero)) ],
       [ :patch, admin_membresia_path(membresias(:bodeguero)), { membresia: { rol: "admin", tienda_id: "" } } ],
       [ :patch, estado_admin_membresia_path(membresias(:bodeguero)) ],
@@ -50,7 +50,7 @@ class Admin::RolesTest < ActionDispatch::IntegrationTest
       [ :get, edit_plataforma_empresa_tienda_path(empresas(:secundaria), tiendas(:segunda)) ],
       [ :patch, plataforma_empresa_tienda_path(empresas(:secundaria), tiendas(:segunda)), { tienda: { plan: "total" } } ],
       [ :get, new_plataforma_empresa_admin_path(empresas(:secundaria)) ],
-      [ :post, plataforma_empresa_admins_path(empresas(:secundaria)), { membresia: { email: "x@y.test", nombre: "X", password: "clave-larga-1" } } ]
+      [ :post, plataforma_empresa_admins_path(empresas(:secundaria)), { membresia: { email: "x@y.test", nombre: "X" } } ]
     ]
   end
 
@@ -69,33 +69,38 @@ class Admin::RolesTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "criterio: el cajero no ve reportes ni ajusta inventario (acceso denegado)" do
+  test "criterio (parte 1): el cajero no ve reportes ni la administración (acceso denegado)" do
     iniciar_sesion(usuarios(:cajero))
 
     get reportes_root_path
     assert_response :forbidden
     assert_select "h2", "Acceso denegado"
 
-    # Ajustar inventario: la acción ajustar_inventario de la matriz se le niega al cajero (y a nadie más que admin
-    # y bodeguero). Cuando el frente inventario conecte su pantalla de ajustes, cada ruta /inventario con "ajuste"
-    # debe responder 403 al cajero: se recorren todas las que existan.
-    refute Permisos.permite?(membresias(:cajero).rol, :ajustar_inventario)
-    assert Permisos.permite?(membresias(:bodeguero).rol, :ajustar_inventario)
-    rutas_de_ajuste = Rails.application.routes.routes.select do |ruta|
-      ruta.path.spec.to_s.start_with?("/inventario") && ruta.path.spec.to_s.include?("ajuste") && ruta.verb.present?
-    end
-    rutas_de_ajuste.each do |ruta|
-      verbo = ruta.verb.split("|").first.downcase
-      camino = ruta.path.spec.to_s.sub("(.:format)", "").gsub(/:\w+/) { productos(:arroz).id.to_s }
-      sin_movimientos = sin_tenant { MovimientoInventario.where(tipo: "ajuste").count }
-      public_send(verbo, camino)
-      assert_includes [ 403, 404 ], response.status, "#{verbo.upcase} #{camino} debe negarse al cajero"
-      assert_equal sin_movimientos, sin_tenant { MovimientoInventario.where(tipo: "ajuste").count }
-    end
-
     # Tampoco entra a la administración (usuarios, CAI, etc.).
     get admin_cai_rangos_path
     assert_response :forbidden
+  end
+
+  # Parte 2 del criterio: la pantalla de ajustes es del frente inventario (resources :ajustes en
+  # config/routes/inventario.rb). Mientras esa ruta no exista en la rama, la prueba se salta y el criterio sigue
+  # pendiente en test/criterios.yml; al integrar inventario corre sola con peticiones reales.
+  test "criterio (parte 2): el cajero no ajusta inventario (acceso denegado)" do
+    refute Permisos.permite?(membresias(:cajero).rol, :ajustar_inventario)
+    assert Permisos.permite?(membresias(:bodeguero).rol, :ajustar_inventario)
+
+    rutas = Rails.application.routes.named_routes
+    skip "pendiente: falta la pantalla de ajustes del frente inventario" unless rutas.key?(:new_inventario_ajuste) && rutas.key?(:inventario_ajustes)
+
+    iniciar_sesion(usuarios(:cajero))
+    antes = sin_tenant { [ MovimientoInventario.where(tipo: "ajuste").count, Existencia.order(:id).pluck(:id, :cantidad_milesimas) ] }
+
+    get public_send(:new_inventario_ajuste_path)
+    assert_response :forbidden, "GET de la pantalla de ajustes debe negarse al cajero"
+
+    post public_send(:inventario_ajustes_path), params: { inventario_ajuste: { bodega_id: bodegas(:centro).id, producto_id: productos(:arroz).id,
+                                                                                sentido: "sumar", cantidad: "5", nota: "ajuste del cajero" } }
+    assert_response :forbidden, "POST de un ajuste debe negarse al cajero"
+    assert_equal antes, sin_tenant { [ MovimientoInventario.where(tipo: "ajuste").count, Existencia.order(:id).pluck(:id, :cantidad_milesimas) ] }
   end
 
   test "matriz: solo el admin entra a la administración; supervisor, cajero y bodeguero reciben 403 en cada ruta" do

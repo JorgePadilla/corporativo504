@@ -46,8 +46,8 @@
 - criterio: "Roles: Un cajero intenta ver reportes o ajustar inventario → Acceso denegado"
   prueba: test/integration/admin/roles_test.rb
   dueño: admin
-  estado: cumplido
-  nota: la parte de reportes ya la prueba test/integration/empresa_activa_test.rb; falta ajustar inventario
+  estado: pendiente
+  nota: la parte de reportes y administración ya pasa (roles_test.rb, parte 1); la de ajustar inventario (parte 2) pide GET /inventario/ajustes/new y POST /inventario/ajustes reales y se salta hasta integrar el frente inventario
 
 - criterio: "Roles: Un usuario es admin en la empresa A y cajero en la B → En cada empresa tiene solo los permisos de esa membresía"
   prueba: test/integration/empresa_activa_test.rb
