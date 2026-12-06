@@ -34,5 +34,5 @@ un distribuidor (en Honduras o en EE. UU.) que emita la certificación.
   implementar CloudPRNT (Star) o Server Direct Print (Epson): la impresora consulta un endpoint HTTPS de la app.
 - La Epson TM-T20III está casi descontinuada.
 
-**Recomendación:** estandarizar la Star TSP143IV (la X4 si necesitan Wi-Fi) y agregar CloudPRNT a la app para tabletas.
-Rongta RP326 para clientes económicos que solo usan PC.
+**Decisión (5 de diciembre de 2026):** se estandariza la **Rongta RP326** con PC. La Star TSP143IV queda como opción
+para un cliente que necesite imprimir desde tabletas (requeriría CloudPRNT).

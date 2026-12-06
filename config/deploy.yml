@@ -4,12 +4,12 @@ image: jorgepadilla/corporativo504
 
 servers:
   web:
-    - 0.0.0.0              # ← IP del droplet
+    - 0.0.0.0              # ← Reserved IP de DigitalOcean (nunca la IP propia del droplet)
 
 # kamal-proxy saca el certificado SSL de Let's Encrypt automáticamente
 proxy:
   ssl: true
-  host: app.corporativo504.com  # ← apunta un registro A a la IP del droplet antes del primer deploy
+  host: app.corporativo504.com  # ← registro A en Cloudflare hacia la Reserved IP, antes del primer deploy
 
 # GitHub Container Registry (gratis). Token con permiso write:packages
 registry:
@@ -23,6 +23,8 @@ env:
     - RAILS_MASTER_KEY
     - LITESTREAM_ACCESS_KEY_ID
     - LITESTREAM_SECRET_ACCESS_KEY
+    - RESPALDO2_KEY_ID         # Backblaze B2: respaldo nocturno (RespaldoNocturnoJob)
+    - RESPALDO2_SECRET
   clear:
     SOLID_QUEUE_IN_PUMA: true      # jobs dentro de Puma: un solo contenedor
     WEB_CONCURRENCY: 2             # 2 workers caben bien en 2 GB
@@ -31,6 +33,9 @@ env:
     LITESTREAM_REPLICA_BUCKET: corporativo504-backups
     LITESTREAM_REPLICA_ENDPOINT: https://TU_ACCOUNT_ID.r2.cloudflarestorage.com  # Cloudflare R2: proveedor distinto a DO
     LITESTREAM_REPLICA_REGION: auto
+    RESPALDO2_ENDPOINT: https://s3.us-east-005.backblazeb2.com   # ← región del bucket de B2
+    RESPALDO2_REGION: us-east-005
+    RESPALDO2_BUCKET: corporativo504-respaldos
 
 # Aquí viven los .sqlite3 y los archivos subidos. Sobrevive a cada deploy.
 volumes:
