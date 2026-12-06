@@ -116,4 +116,21 @@ class Inventario::ProductosTest < ActionDispatch::IntegrationTest
     # 6 × L 17.50 = L 105.00
     assert_select "#valor-inventario", text: /L 105\.00/
   end
+
+  test "la búsqueda trata % y _ como letras, no como comodines" do
+    post inventario_productos_path, params: { producto: producto_nuevo(codigo: "A_1", nombre: "Alcohol 70%", stock_minimo: "0") }
+    post inventario_productos_path, params: { producto: producto_nuevo(codigo: "AB1", nombre: "Alcohol 700 ml", stock_minimo: "0") }
+
+    get inventario_productos_path(q: "70%")
+    assert_select "#productos", text: /Alcohol 70%/
+    assert_select "#productos", text: /Alcohol 700 ml/, count: 0
+
+    get inventario_productos_path(q: "A_1")
+    assert_select "#productos", text: /Alcohol 70%/
+    assert_select "#productos", text: /Alcohol 700 ml/, count: 0
+
+    get inventario_existencias_path(q: "70%")
+    assert_select "#existencias", text: /Alcohol 70%/
+    assert_select "#existencias", text: /Alcohol 700 ml/, count: 0
+  end
 end
