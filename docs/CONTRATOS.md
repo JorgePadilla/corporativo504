@@ -132,8 +132,10 @@ Convenciones del esquema que los frentes deben respetar:
 - `facturas.sesion_caja_id`, `usuario_id` y `tienda_id` son obligatorios: el store de invoicehn se construye con
   ese contexto (en la prueba de contrato, con `sesiones_caja(:abierta)`).
 - `cajas.bodega_id`: la bodega de la que la venta descuenta stock. Siempre una bodega activa: la administración de
-  cajas solo ofrece y acepta bodegas activas (`Caja::Administracion`, contexto `:administracion`) e inventario no
-  desactiva una bodega que usa una caja activa.
+  cajas solo ofrece y acepta bodegas activas de la tienda, tenga o no el módulo inventario (`Caja::Administracion`,
+  contexto `:administracion`), e inventario no desactiva una bodega que usa una caja activa. Si la bodega guardada
+  quedó inactiva (datos anteriores, p. ej. una tienda que bajó de Pro a Básico), la edición de la caja lo avisa y
+  deja reactivarla sin el módulo (`PATCH /admin/cajas/:id/reactivar_bodega`, `gestionar_cajas`).
 - `pagos.token_cobro` (texto, opcional): token de la pantalla de venta (16 a 64 de `A-Z a-z 0-9 - _`,
   `Pago::FORMATO_TOKEN_COBRO`; vacío → nil). Único por empresa: índice parcial
   `idx_pagos_token_cobro (empresa_id, token_cobro) WHERE token_cobro IS NOT NULL`. Ver "Idempotencia del cobro".

@@ -3,7 +3,7 @@ class Admin::CajasController < ApplicationController
   helper Admin::AyudantesDeVista
   CAMPOS = %i[tienda_id bodega_id nombre punto_emision activa].freeze
 
-  before_action :cargar_caja, only: %i[edit update]
+  before_action :cargar_caja, only: %i[edit update reactivar_bodega]
   before_action :cargar_opciones, only: %i[new create edit update]
 
   def index
@@ -45,15 +45,33 @@ class Admin::CajasController < ApplicationController
     render :edit, status: :unprocessable_content
   end
 
+  # Salida para una caja cuya bodega quedó inactiva (sin ella no cobra, no anula ni emite notas de crédito). La
+  # pantalla de bodegas es del módulo inventario: una tienda Básico no la tiene, por eso se reactiva desde aquí.
+  def reactivar_bodega
+    bodega = @caja.bodega
+    if bodega.activa?
+      aviso = "#{bodega.nombre} ya estaba activa."
+    else
+      bodega.update!(activa: true)
+      aviso = "Se reactivó #{bodega.nombre}: #{@caja.nombre} vuelve a cobrar, anular y emitir notas de crédito."
+    end
+    redirect_to edit_admin_caja_path(@caja), notice: aviso
+  end
+
   private
     def cargar_caja
       authorize Caja, :index? # sin permiso: 403 antes de buscar (no 404)
       @caja = authorize policy_scope(Caja).find(params[:id])
+      # La bodega guardada en la caja, si está inactiva (datos de antes o de un plan anterior): el formulario ofrece
+      # reactivarla o escoger otra activa.
+      guardada = Bodega.find_by(id: @caja.bodega_id)
+      @bodega_inactiva = guardada unless guardada.nil? || guardada.activa?
     end
 
     def cargar_opciones
-      # Tiendas activas (al editar, también la actual aunque esté inactiva). Bodegas solo activas: la venta descuenta
-      # de ella y el kardex no acepta una inactiva (si la actual se desactivó, hay que escoger otra).
+      # Tiendas activas (al editar, también la actual aunque esté inactiva). Bodegas solo activas, tenga o no la tienda
+      # el módulo inventario: la venta descuenta de ella y el kardex no acepta una inactiva (si la actual se desactivó,
+      # hay que escoger otra o reactivarla con reactivar_bodega).
       tiendas = policy_scope(Tienda)
       @tiendas = tiendas.activas.or(tiendas.where(id: @caja&.tienda_id)).order(:establecimiento).to_a
       @bodegas = Bodega.activas.where(tienda_id: @tiendas.map(&:id)).order(:nombre).to_a
