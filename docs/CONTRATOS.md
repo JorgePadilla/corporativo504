@@ -116,6 +116,45 @@ Convenciones del esquema que los frentes deben respetar:
 - `cajas.bodega_id`: la bodega de la que la venta descuenta stock.
 - Anular una factura devuelve stock con un movimiento `anulacion` (+); anular una nota de crédito, `anulacion` (−).
 
+## Costuras entre frentes (quién llama a quién)
+
+Decididas por el orquestador; ningún frente las cambia por su cuenta.
+
+**fiscal → pos (venta).** fiscal entrega, en `app/models/facturacion/`:
+
+```ruby
+Facturacion::Emision.new(sesion_caja:, usuario:).emitir!(
+  tipo: :factura,                       # :factura | :nota_credito
+  lineas: [ { producto:, cantidad_milesimas:, precio_unit_centavos:, descuento_centavos: 0 } ],
+  cliente: nil,                         # Cliente o nil (CONSUMIDOR FINAL)
+  cliente_identidad: nil,               # obligatorio si el total pasa de L 10,000 sin RTN
+  referencia: nil,                      # la Factura original en una nota de crédito
+  motivo: nil
+) # => Factura (01/06) ya guardada con items y `documento`; lanza Facturacion::Error con mensaje para el usuario
+```
+
+- `emitir!` **no abre su propia transacción de nivel superior**: corre dentro de la del llamador
+  (`Factura.transaction(requires_new: true)` para la serie) y usa los adaptadores
+  `Facturacion::InvoicehnStore/Sequence/Ledger` con `prices_include_isv: true`.
+- El **Ledger** de invoicehn no escribe nada: la tabla `facturas` es el libro.
+- Errores que la caja debe mostrar: CAI vencido o agotado (sin rango vigente), sin sesión abierta,
+  identidad faltante sobre L 10,000, nota de crédito a consumidor final sin RTN (bloqueada), modo de precio distinto.
+- Mientras fiscal no se integra, pos programa contra esta firma y la prueba con un doble.
+
+**pos (venta) → kardex y pagos.** `Ventas::Cobrar` (pos) abre la transacción, llama a `Facturacion::Emision#emitir!`,
+crea los `pagos` (efectivo con recibido y vuelto) y llama a `Inventario::Kardex.registrar!(tipo: :venta, ...)` por
+línea con la bodega de la caja (`caja.bodega`). Todo o nada.
+
+**fiscal (anulación y nota de crédito) → kardex y pagos.** `Facturacion::Anulacion` registra `anulacion` (+) por línea
+con producto. La nota de crédito (pantalla de fiscal) registra `devolucion` (+) y crea el `pago` de lo devuelto.
+
+**Tienda en la caja.** `Current.tienda` es `nil` cuando la membresía cubre todas las tiendas. pos y caja toman la tienda
+de `caja.tienda`, y validan que la caja esté en `Current.tiendas_permitidas`.
+
+**Datos para pruebas de otros frentes.** `crear_documento!` (`test/support/documentos_helper.rb`, fundación) crea
+facturas y notas de crédito completas (items, pagos, `documento`) sin el código de fiscal. caja, reportes y los demás
+frentes lo usan en sus pruebas.
+
 ## Núcleos compartidos (`app/lib/`)
 
 ### `Inventario::Kardex.registrar!`

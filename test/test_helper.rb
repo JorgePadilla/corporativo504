@@ -20,5 +20,6 @@ module ActiveSupport
 
     include TenantHelper
     include QaFinalHelper
+    include DocumentosHelper
   end
 end
