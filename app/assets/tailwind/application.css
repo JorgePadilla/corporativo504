@@ -99,7 +99,6 @@
   a:hover { @apply text-primario-oscuro; }
   ::selection { background: rgb(79 70 229 / 0.18); }
   :focus-visible { outline: 2px solid var(--color-primario); outline-offset: 2px; }
-  input:focus-visible, select:focus-visible, textarea:focus-visible { outline: none; }
 }
 
 @layer components {
@@ -170,12 +169,6 @@
   }
   /* Palomita que se dibuja: <path class="trazo" ...> (largo del trazo ≤ 48). */
   .trazo { stroke-dasharray: 48; animation: trazo 0.5s 0.2s ease-out both; }
-  .retraso-1 { animation-delay: 50ms; }
-  .retraso-2 { animation-delay: 100ms; }
-  .retraso-3 { animation-delay: 150ms; }
-  .retraso-4 { animation-delay: 200ms; }
-  .retraso-5 { animation-delay: 250ms; }
-  .retraso-6 { animation-delay: 300ms; }
 
   .boton-primario {
     @apply inline-flex items-center justify-center gap-2 rounded-xl bg-primario px-4 py-2.5 font-semibold text-white;
@@ -230,6 +223,15 @@
   backdrop-filter: blur(3px);
   animation: velo 0.2s ease-out both;
 }
+
+/* Escalonado de animate-*: fuera de las capas para que le gane al atajo `animation` de las utilidades
+   (que pone el retraso en 0). */
+.retraso-1 { animation-delay: 50ms; }
+.retraso-2 { animation-delay: 100ms; }
+.retraso-3 { animation-delay: 150ms; }
+.retraso-4 { animation-delay: 200ms; }
+.retraso-5 { animation-delay: 250ms; }
+.retraso-6 { animation-delay: 300ms; }
 
 /* Respeta "reducir movimiento" del sistema. */
 @media (prefers-reduced-motion: reduce) {

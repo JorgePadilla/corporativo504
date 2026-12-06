@@ -47,6 +47,8 @@ class LoginUiTest < ApplicationSystemTestCase
     assert_equal "entra", estilo(".tarjeta-vidrio", "animationName")
     assert_operator duracion(".tarjeta-vidrio"), :<=, 0.6, "la entrada del login debe ser corta"
     assert_equal "sacude", animacion_de_clase("animate-sacude")
+    assert_equal "0.1s", estilo("#marca-sesion img", "animationDelay"), "el escalonado (retraso-2) no aplica"
+    assert_equal "0.2s", estilo("#login .retraso-4", "animationDelay")
 
     reducir_movimiento!
     visit new_session_path
