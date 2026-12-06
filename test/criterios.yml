@@ -74,7 +74,7 @@
 - criterio: "Reportes: Cierre diario, semanal y mensual → Coinciden con la suma de facturas del periodo en hora de Honduras"
   prueba: test/integration/reportes/cierres_por_periodo_test.rb
   dueño: reportes
-  estado: pendiente
+  estado: cumplido
 
 - criterio: "Factura de 80 mm: Impresión en impresora térmica de 80 mm → Legible; pasa `invoicehn` `validate!` y muestra los datos del Art. 10 (emisor, CAI, rango, fecha límite, destino de ejemplares)"
   prueba: test/system/fiscal/factura_80mm_test.rb
@@ -101,9 +101,9 @@
 - criterio: "SAR Art. 42: Un rango CAI vencido con números sin usar → Aparece en el aviso con el rango sin usar exacto"
   prueba: test/integration/reportes/sar_documentos_no_usados_test.rb
   dueño: reportes
-  estado: pendiente
+  estado: cumplido
 
 - criterio: "SAR Art. 38: Resumen de ventas de un mes → Coincide con la suma de facturas, anuladas y notas de crédito del periodo"
   prueba: test/integration/reportes/sar_resumen_ventas_test.rb
   dueño: reportes
-  estado: pendiente
+  estado: cumplido
