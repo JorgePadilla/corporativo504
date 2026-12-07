@@ -133,3 +133,13 @@
   - El blanqueamiento estético va al 15 %.
   - Los productos de higiene bucal van al 15 %.
 
+## Fase 2: decisiones del 6 de diciembre de 2026
+- **Arranque de la Fase 2** aprobado por Jorge. Lo pendiente de la Fase 1 (día simulado, revisión del contador, impresión real) sigue abierto y no bloquea.
+- **DigitalOcean con `doctl`:** droplet de 2 GB en Nueva York (`nyc3`; Atlanta no tiene el tamaño de 2 GB/$12), Reserved IP `45.55.122.200` y Cloud Firewall (22, 80 y 443) por tag `corporativo504`.
+- **DNS:** se queda en Namecheap (un registro A de `app`). Ya no se mueve a Cloudflare.
+- **Respaldos:** R2 (Litestream) y B2 (nocturno) desde el primer día. El nocturno también sube los archivos de Active Storage (`archivos.tar.gz`), que Litestream no copia.
+- **Secretos:** en `~/.config/corporativo504/kamal.env` (fuera del repo), leídos por `bin/kamal-secreto`. Buckets y endpoints también van como secretos, para no publicar el id de la cuenta en el repo público.
+- **Datos:** producción arranca vacía, solo con el usuario plataforma real (`bin/rails plataforma:crear_usuario`). Sin empresa demo.
+- **Correo:** sin SMTP por ahora. Bloquea dar de alta usuarios de clientes (crean su contraseña por correo). Pendiente escoger proveedor.
+- **Paginación:** páginas numeradas, selector de 25/50/100 por página, solo se recarga la tabla (Turbo Frame), con código propio (sin gem). Va a Inventario, Facturas, Notas de crédito y Cierres. Pendiente de planear.
+

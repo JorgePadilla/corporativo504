@@ -1,28 +1,36 @@
-# config/litestream.yml — respaldo continuo de SQLite a Cloudflare R2 (fuera de DigitalOcean)
-# Genera la plantilla con: bin/rails generate litestream:install
-# y ajústala a esto (el generador usa el formato de la versión de Litestream que trae la gem).
+# config/litestream.yml — respaldo continuo de SQLite a Cloudflare R2 (fuera de DigitalOcean).
+# Formato de Litestream 0.5 (el binario que trae la gem litestream 0.16): `replica:` en singular y el
+# snapshot es global. Las variables $LITESTREAM_* llegan como secretos de Kamal (.kamal/secrets).
+# Lo arranca Puma con `plugin :litestream` (config/puma.rb) solo en producción.
+#
+# Restaurar (ver RUNBOOK.md): bin/rails litestream:restore -- -database storage/production.sqlite3
+
+# Una foto completa al día y 30 días de historial para restaurar a un punto en el tiempo.
+snapshot:
+  interval: 24h
+  retention: 720h
+
 dbs:
   # Base principal: facturas, productos, cierres. ESTA es la crítica.
   - path: storage/production.sqlite3
-    replicas:
-      - type: s3
-        bucket: $LITESTREAM_REPLICA_BUCKET
-        path: production.sqlite3
-        endpoint: $LITESTREAM_REPLICA_ENDPOINT
-        region: $LITESTREAM_REPLICA_REGION
-        access-key-id: $LITESTREAM_ACCESS_KEY_ID
-        secret-access-key: $LITESTREAM_SECRET_ACCESS_KEY
-        retention: 720h          # 30 días de historial (point-in-time restore)
+    replica:
+      type: s3
+      bucket: $LITESTREAM_REPLICA_BUCKET
+      path: production.sqlite3
+      endpoint: $LITESTREAM_REPLICA_ENDPOINT
+      region: auto
+      access-key-id: $LITESTREAM_ACCESS_KEY_ID
+      secret-access-key: $LITESTREAM_SECRET_ACCESS_KEY
 
-  # Cola de jobs: opcional, pero evita perder correos/alertas pendientes
+  # Cola de jobs: evita perder trabajos pendientes.
   - path: storage/production_queue.sqlite3
-    replicas:
-      - type: s3
-        bucket: $LITESTREAM_REPLICA_BUCKET
-        path: production_queue.sqlite3
-        endpoint: $LITESTREAM_REPLICA_ENDPOINT
-        region: $LITESTREAM_REPLICA_REGION
-        access-key-id: $LITESTREAM_ACCESS_KEY_ID
-        secret-access-key: $LITESTREAM_SECRET_ACCESS_KEY
+    replica:
+      type: s3
+      bucket: $LITESTREAM_REPLICA_BUCKET
+      path: production_queue.sqlite3
+      endpoint: $LITESTREAM_REPLICA_ENDPOINT
+      region: auto
+      access-key-id: $LITESTREAM_ACCESS_KEY_ID
+      secret-access-key: $LITESTREAM_SECRET_ACCESS_KEY
 
 # production_cache y production_cable no necesitan respaldo: se regeneran solos.
