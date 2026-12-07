@@ -1,0 +1,63 @@
+require "test_helper"
+
+# Datos de la plataforma (consola super admin): suscripción, sus pagos y la bitácora de soporte. No son tenant.
+class PlataformaDatosTest < ActiveSupport::TestCase
+  setup do
+    @empresa = empresas(:principal)
+    @suscripcion = Suscripcion.create!(empresa: @empresa, prueba_hasta: Date.new(2026, 12, 21), monto_mensual_centavos: 2_500)
+  end
+
+  test "una suscripción por empresa, con ciclo mensual o anual" do
+    otra = Suscripcion.new(empresa: @empresa)
+    refute otra.valid?
+    assert otra.errors.key?(:empresa_id)
+    assert_raises(ActiveRecord::RecordNotUnique) { otra.save!(validate: false) }
+
+    refute Suscripcion.new(empresa: empresas(:secundaria), ciclo_meses: 6).valid?
+    refute Suscripcion.new(empresa: empresas(:secundaria), monto_mensual_centavos: -1).valid?
+    assert_equal @suscripcion, @empresa.reload.suscripcion
+  end
+
+  test "un pago necesita monto, meses de 1 a 24, método conocido y la misma empresa" do
+    pago = PagoSuscripcion.new(suscripcion: @suscripcion, empresa: @empresa, monto_centavos: 2_500, meses: 1,
+                               metodo: "transferencia", pagado_el: Date.new(2026, 12, 7), registrado_por: usuarios(:plataforma))
+    assert pago.valid?, pago.errors.full_messages.to_sentence
+
+    { monto_centavos: 0, meses: 25, metodo: "bitcoin", pagado_el: nil, empresa: empresas(:secundaria) }.each do |campo, valor|
+      malo = pago.dup.tap { |p| p.public_send("#{campo}=", valor) }
+      refute malo.valid?, "#{campo} = #{valor.inspect}"
+    end
+  end
+
+  test "implementación pactada en lempiras: abonos y saldo pendiente" do
+    @suscripcion.update!(implementacion_centavos: 800_000)
+    refute Suscripcion.new(empresa: empresas(:secundaria), implementacion_centavos: -1).valid?
+    assert_equal 800_000, @suscripcion.saldo_implementacion_centavos
+
+    abono = { suscripcion: @suscripcion, empresa: @empresa, metodo: "deposito", pagado_el: Date.new(2026, 12, 9),
+              registrado_por: usuarios(:plataforma) }
+    PagoImplementacion.create!(abono.merge(monto_centavos: 400_000))
+    assert_equal [ 400_000, 400_000 ], [ @suscripcion.implementacion_pagada_centavos, @suscripcion.saldo_implementacion_centavos ]
+    PagoImplementacion.create!(abono.merge(monto_centavos: 400_000))
+    assert_equal 0, @suscripcion.saldo_implementacion_centavos
+
+    { monto_centavos: 0, metodo: "bitcoin", pagado_el: nil, empresa: empresas(:secundaria) }.each do |campo, valor|
+      refute PagoImplementacion.new(abono.merge(monto_centavos: 1_000, campo => valor)).valid?, "#{campo} = #{valor.inspect}"
+    end
+  end
+
+  test "el acceso de soporte es solo de usuarios plataforma, con motivo, y vence a la hora" do
+    acceso = AccesoSoporte.new(usuario: usuarios(:plataforma), empresa: @empresa, motivo: "  Cargar el CAI  ",
+                               inicio_at: Time.zone.parse("2026-12-07 10:00"))
+    assert acceso.valid?
+    assert_equal "Cargar el CAI", acceso.motivo
+    assert_equal Time.zone.parse("2026-12-07 11:00"), acceso.expira_at
+
+    refute AccesoSoporte.new(usuario: usuarios(:admin), empresa: @empresa, motivo: "x", inicio_at: Time.current).valid?
+    refute AccesoSoporte.new(usuario: usuarios(:plataforma), empresa: @empresa, motivo: " ", inicio_at: Time.current).valid?
+  end
+
+  test "ultimo_acceso_at empieza vacío (usuario sin activar)" do
+    assert_nil usuarios(:cajero).ultimo_acceso_at
+  end
+end

@@ -4,6 +4,10 @@ es:
   activerecord:
     models:
       empresa: { one: Empresa, other: Empresas }
+      suscripcion: { one: Suscripción, other: Suscripciones }
+      pago_suscripcion: { one: Pago de suscripción, other: Pagos de suscripción }
+      pago_implementacion: { one: Abono de implementación, other: Abonos de implementación }
+      acceso_soporte: { one: Acceso de soporte, other: Accesos de soporte }
       tienda: { one: Tienda, other: Tiendas }
       usuario: { one: Usuario, other: Usuarios }
       membresia: { one: Membresía, other: Membresías }
@@ -41,6 +45,34 @@ es:
         formato_etiqueta: Formato de etiqueta
         tamano_etiqueta: Tamaño de etiqueta
         clave_costo: Clave del costo
+      suscripcion:
+        prueba_hasta: Prueba hasta
+        pagado_hasta: Pagado hasta
+        monto_mensual_centavos: Monto mensual (USD)
+        ciclo_meses: Ciclo
+        suspendida_manual: Suspendida
+        notas: Notas
+        implementacion_centavos: Implementación pactada (L)
+        implementacion_notas: Notas de la implementación
+      pago_suscripcion:
+        monto_centavos: Monto (USD)
+        pagado_el: Fecha del pago
+        meses: Meses que cubre
+        metodo: Método
+        referencia: Referencia
+        nota: Nota
+        registrado_por: Registrado por
+      pago_implementacion:
+        monto_centavos: Monto (L)
+        pagado_el: Fecha del abono
+        metodo: Método
+        referencia: Referencia
+        nota: Nota
+        registrado_por: Registrado por
+      acceso_soporte:
+        motivo: Motivo
+        inicio_at: Inicio
+        fin_at: Fin
       tienda:
         empresa: Empresa
         nombre: Nombre
