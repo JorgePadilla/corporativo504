@@ -30,6 +30,7 @@ gem "prawn-table"
 gem "litestream"
 gem "aws-sdk-s3", require: false
 gem "invoicehn", "~> 0.4"
+gem "rqrcode", "~> 3.2" # QR de las etiquetas de productos (aprobada por Jorge el 2026-12-06)
 
 # Windows does not include zoneinfo files, so bundle the tzinfo-data gem
 gem "tzinfo-data", platforms: %i[ windows jruby ]

@@ -36,6 +36,7 @@ module Permisos
     registrar_consumo:          %w[admin bodeguero],                   # órdenes de consumo interno (insumos)
     trasladar_inventario:       %w[admin bodeguero],
     ver_kardex:                 %w[admin supervisor bodeguero],
+    imprimir_etiquetas:         %w[admin supervisor bodeguero],         # etiquetas con QR o Code 128 para los productos
     # Reportes
     ver_reportes:               %w[admin supervisor],
     ver_ventas:                 %w[admin supervisor],                   # toda cifra de ventas (panel incluido)

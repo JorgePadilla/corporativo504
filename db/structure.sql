@@ -1,7 +1,5 @@
 CREATE TABLE "schema_migrations" ("version" varchar NOT NULL PRIMARY KEY);
 CREATE TABLE "ar_internal_metadata" ("key" varchar NOT NULL PRIMARY KEY, "value" varchar, "created_at" datetime(6) NOT NULL, "updated_at" datetime(6) NOT NULL);
-CREATE TABLE "empresas" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "razon_social" varchar NOT NULL, "nombre_comercial" varchar, "rtn" varchar, "direccion" varchar, "telefono" varchar, "email" varchar, "activa" boolean DEFAULT TRUE NOT NULL, "created_at" datetime(6) NOT NULL, "updated_at" datetime(6) NOT NULL, CONSTRAINT empresas_rtn_14 CHECK (rtn IS NULL OR length(rtn) = 14), CONSTRAINT empresas_activa_bool CHECK (activa IN (0,1)));
-CREATE UNIQUE INDEX "index_empresas_on_rtn" ON "empresas" ("rtn");
 CREATE TABLE "tiendas" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "empresa_id" integer NOT NULL, "nombre" varchar NOT NULL, "establecimiento" varchar DEFAULT '000' NOT NULL, "direccion" varchar, "telefono" varchar, "plan" varchar DEFAULT 'basico' NOT NULL, "modulos" json DEFAULT '{}' NOT NULL, "activa" boolean DEFAULT TRUE NOT NULL, "created_at" datetime(6) NOT NULL, "updated_at" datetime(6) NOT NULL, CONSTRAINT "fk_rails_f215fc2a48"
 FOREIGN KEY ("empresa_id")
   REFERENCES "empresas" ("id")
@@ -189,6 +187,7 @@ SELECT
 FROM facturas
 WHERE estado = 'emitida' AND tipo_documento = '01'
 GROUP BY empresa_id, tienda_id, date(created_at, '-6 hours')
+/* v_ventas_diarias(empresa_id,tienda_id,fecha,num_facturas,exento,exonerado,gravado15,gravado18,isv15,isv18,descuentos,total) */
 /* v_ventas_diarias(empresa_id,tienda_id,fecha,num_facturas,exento,exonerado,gravado15,gravado18,isv15,isv18,descuentos,total) */;
 CREATE VIEW v_notas_credito_diarias AS
 SELECT
@@ -206,6 +205,7 @@ SELECT
 FROM facturas
 WHERE estado = 'emitida' AND tipo_documento = '06'
 GROUP BY empresa_id, tienda_id, date(created_at, '-6 hours')
+/* v_notas_credito_diarias(empresa_id,tienda_id,fecha,num_notas,exento,exonerado,gravado15,gravado18,isv15,isv18,descuentos,total) */
 /* v_notas_credito_diarias(empresa_id,tienda_id,fecha,num_notas,exento,exonerado,gravado15,gravado18,isv15,isv18,descuentos,total) */;
 CREATE VIEW v_cierre_sesion AS
 SELECT
@@ -246,6 +246,7 @@ FROM (
   LEFT JOIN pagos p    ON p.factura_id = f.id
   GROUP BY s.id
 ) b
+/* v_cierre_sesion(sesion_id,empresa_id,caja_id,tienda_id,usuario_id,fecha,abierta_at,cerrada_at,fondo_inicial_centavos,efectivo,tarjeta,transferencia,credito,devoluciones_efectivo,neto_movimientos,efectivo_esperado_calculado_centavos,efectivo_contado_centavos,efectivo_esperado_guardado_centavos,diferencia_centavos,primera_factura,ultima_factura,anuladas) */
 /* v_cierre_sesion(sesion_id,empresa_id,caja_id,tienda_id,usuario_id,fecha,abierta_at,cerrada_at,fondo_inicial_centavos,efectivo,tarjeta,transferencia,credito,devoluciones_efectivo,neto_movimientos,efectivo_esperado_calculado_centavos,efectivo_contado_centavos,efectivo_esperado_guardado_centavos,diferencia_centavos,primera_factura,ultima_factura,anuladas) */;
 CREATE UNIQUE INDEX "idx_pagos_token_cobro" ON "pagos" ("empresa_id", "token_cobro") WHERE token_cobro IS NOT NULL;
 CREATE TABLE "active_storage_blobs" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "key" varchar NOT NULL, "filename" varchar NOT NULL, "content_type" varchar, "metadata" text, "service_name" varchar NOT NULL, "byte_size" bigint NOT NULL, "checksum" varchar, "created_at" datetime(6) NOT NULL);
@@ -333,7 +334,10 @@ CREATE INDEX "index_movimientos_inventario_on_usuario_id" ON "movimientos_invent
 CREATE INDEX "idx_kardex" ON "movimientos_inventario" ("producto_id", "created_at");
 CREATE INDEX "index_movimientos_inventario_on_compra_id" ON "movimientos_inventario" ("compra_id");
 CREATE INDEX "index_movimientos_inventario_on_orden_consumo_id" ON "movimientos_inventario" ("orden_consumo_id");
+CREATE TABLE "empresas" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "razon_social" varchar NOT NULL, "nombre_comercial" varchar, "rtn" varchar, "direccion" varchar, "telefono" varchar, "email" varchar, "activa" boolean DEFAULT TRUE NOT NULL, "created_at" datetime(6) NOT NULL, "updated_at" datetime(6) NOT NULL, "formato_etiqueta" varchar DEFAULT 'qr' NOT NULL, "tamano_etiqueta" varchar DEFAULT '50x25' NOT NULL, CONSTRAINT empresas_rtn_14 CHECK (rtn IS NULL OR length(rtn) = 14), CONSTRAINT empresas_activa_bool CHECK (activa IN (0,1)), CONSTRAINT empresas_formato_etiqueta CHECK (formato_etiqueta IN ('qr','code128')), CONSTRAINT empresas_tamano_etiqueta CHECK (tamano_etiqueta IN ('50x25','100x50')));
+CREATE UNIQUE INDEX "index_empresas_on_rtn" ON "empresas" ("rtn");
 INSERT INTO "schema_migrations" (version) VALUES
+('20261206000018'),
 ('20261206000017'),
 ('20261206000016'),
 ('20261206000015'),

@@ -6,6 +6,10 @@ class Empresa < ApplicationRecord
   has_many :membresias, dependent: :restrict_with_error
   has_many :usuarios, through: :membresias
 
+  # Etiquetas de productos: QR (pistola 2D, por defecto) o Code 128 (pistolas 1D viejas), y el tamaño del rollo en mm.
+  enum :formato_etiqueta, { qr: "qr", code128: "code128" }, prefix: :etiqueta, validate: true
+  enum :tamano_etiqueta, { "50x25" => "50x25", "100x50" => "100x50" }, prefix: :etiqueta, validate: true
+
   normalizes :rtn, with: ->(rtn) { rtn.to_s.gsub(/\D/, "").presence }
 
   validates :razon_social, presence: true
