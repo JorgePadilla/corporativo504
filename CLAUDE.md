@@ -40,6 +40,8 @@ usuarios con roles, y reportes de cierre diario, semanal y mensual.
 ## Reglas de trabajo
 
 - Sigue las fases de `docs/PLAN.md` en orden. Jorge aprobó empezar la Fase 2 el 6 de diciembre de 2026; confirma con él antes de crear o borrar recursos que cuestan dinero en DigitalOcean, R2 o B2.
+  DigitalOcean: siempre `doctl ... --context jorge` (team Jorge Padilla). El contexto `default` es el team de un cliente:
+  antes de crear nada, `doctl account get --context jorge` debe decir `Jorge Padilla`.
 - No agregues gems fuera de la tabla de stack sin preguntar.
 - Dinero siempre en centavos `INTEGER`. Nunca float.
 - Todo modelo de negocio con `acts_as_tenant :empresa`, incluidas las tablas hijas (`existencias`,
