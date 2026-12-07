@@ -14,7 +14,7 @@ module Corporativo504
     # Please, add to the `ignore` list any other `lib` subdirectories that do
     # not contain `.rb` files, or that should not be reloaded or eager loaded.
     # Common ones are `templates`, `generators`, or `middleware`, for example.
-    config.autoload_lib(ignore: %w[assets tasks])
+    config.autoload_lib(ignore: %w[assets tasks middleware]) # lib/middleware se carga con require (se usa al armar la pila)
 
     # Configuration for the application, engines, and railties goes here.
     #

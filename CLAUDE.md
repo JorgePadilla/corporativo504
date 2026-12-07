@@ -10,7 +10,7 @@ usuarios con roles, y reportes de cierre diario, semanal y mensual.
 
 - Dueño: Jorge Padilla (TAPHN), desarrollador Rails. Habla español; responde en español.
 - Dominio comprado: `corporativo504.com` (registrador y DNS en Namecheap).
-  App en `app.corporativo504.com`; la raíz queda para la página de ventas.
+  App en `app.corporativo504.com`; la raíz y `www` redirigen a la app hasta que exista la página de ventas.
 - Nombre comercial: **sin decidir** (candidatos: "Corporativo 504", "Imperio POS").
   El código usa el nombre técnico `corporativo504` y el nombre visible sale de `APP_NAME`.
 - Ruby 4.0.10 y Rails 8.1 (`.ruby-version`). QA completo: `bin/qa` (y `bin/qa --final`).
