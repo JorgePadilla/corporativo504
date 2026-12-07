@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# Prepara un droplet Ubuntu 24.04 recién creado, antes de `kamal setup`. Se corre desde tu Mac:
+#   bin/provision 203.0.113.10        (la IP del droplet; entra como root con tu llave SSH)
+# Es idempotente: se puede correr otra vez. Nada se configura a mano en el servidor (ver RUNBOOK.md).
+#   - parches de seguridad automáticos SIN reinicio automático (los reinicios van en la ventana del domingo)
+#   - fail2ban, SSH solo con llave, sqlite3
+#   - 2 GB de swap (el droplet tiene 2 GB de RAM)
+# El firewall es el Cloud Firewall de DigitalOcean (22, 80 y 443), no ufw: ver RUNBOOK.md.
+set -euo pipefail
+IP="${1:?Uso: bin/provision IP_DEL_DROPLET}"
+
+ssh -o StrictHostKeyChecking=accept-new "root@${IP}" 'bash -s' <<'REMOTO'
+set -euo pipefail
+export DEBIAN_FRONTEND=noninteractive
+
+apt-get update -qq
+apt-get install -y -qq unattended-upgrades fail2ban sqlite3 curl ca-certificates
+
+# Parches de seguridad automáticos, sin reinicio automático.
+cat > /etc/apt/apt.conf.d/20auto-upgrades <<'CONF'
+APT::Periodic::Update-Package-Lists "1";
+APT::Periodic::Unattended-Upgrade "1";
+CONF
+cat > /etc/apt/apt.conf.d/52corporativo504 <<'CONF'
+Unattended-Upgrade::Automatic-Reboot "false";
+CONF
+
+# SSH solo con llave.
+cat > /etc/ssh/sshd_config.d/10-corporativo504.conf <<'CONF'
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PermitRootLogin prohibit-password
+CONF
+systemctl reload ssh
+
+systemctl enable --now fail2ban
+
+# Swap de 2 GB (una sola vez).
+if ! swapon --show | grep -q /swapfile; then
+  fallocate -l 2G /swapfile
+  chmod 600 /swapfile
+  mkswap /swapfile >/dev/null
+  swapon /swapfile
+  grep -q '^/swapfile' /etc/fstab || echo '/swapfile none swap sw 0 0' >> /etc/fstab
+  sysctl -q vm.swappiness=10
+  echo 'vm.swappiness=10' > /etc/sysctl.d/99-corporativo504.conf
+fi
+
+timedatectl set-timezone UTC
+echo "provision: listo en $(hostname) ($(lsb_release -ds))"
+REMOTO

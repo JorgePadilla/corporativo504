@@ -182,18 +182,17 @@ La Fase 1 se aprueba cuando se cumplen dos condiciones: todas las pruebas automa
 
 La app aprobada se despliega con Kamal en un droplet. La base de datos vive en un volumen persistente y los respaldos salen hacia otros proveedores.
 
-1. Crear un droplet Ubuntu 24.04 de 2 GB en la región NYC o Atlanta, con llave SSH. Asignarle una **Reserved IP** de DigitalOcean.
-2. Mover el DNS de `corporativo504.com` a Cloudflare (gratis) y crear un registro A de `app.corporativo504.com` a la Reserved IP.
+1. Crear un droplet Ubuntu 24.04 de 2 GB en Atlanta (`atl1`), con llave SSH, usando `doctl`. Asignarle una **Reserved IP** de DigitalOcean. Comandos en `RUNBOOK.md`.
+2. El DNS se queda en Namecheap (decisión del 6 de diciembre de 2026): registro A de `app.corporativo504.com` a la Reserved IP.
 3. Crear un token de GitHub con permiso `write:packages` para usar `ghcr.io` como registro de imágenes.
-4. Copiar `config/deploy.yml` y reemplazar la IP y el usuario de GitHub. El host ya es `app.corporativo504.com`.
-5. Poner los secretos en `.kamal/secrets`:
+4. En `config/deploy.yml`, poner la Reserved IP. El usuario de GitHub (`jorgepadilla`) y el host ya están.
+5. Poner los secretos en `~/.config/corporativo504/kamal.env`, fuera del repo. `.kamal/secrets` los lee con `bin/kamal-secreto`:
    - `KAMAL_REGISTRY_PASSWORD`
-   - `RAILS_MASTER_KEY`
-   - las llaves de R2 y de B2
+   - las llaves, buckets y endpoints de R2 y de B2
 
-   Nunca se suben al repositorio.
-6. Agregar `plugin :litestream` en `config/puma.rb` y usar `config/litestream.yml`.
-7. Primer despliegue con `kamal setup`. Los siguientes, con `kamal deploy`.
+   `RAILS_MASTER_KEY` sale de `config/master.key`. Nunca se suben al repositorio.
+6. Hecho: `plugin :litestream` en `config/puma.rb` y `config/litestream.yml` en formato de Litestream 0.5.
+7. `bin/provision IP` y el primer despliegue con `kamal setup`. Los siguientes, con `kamal deploy`. Producción arranca vacía: solo el usuario plataforma (`plataforma:crear_usuario`).
 8. Cargar los datos reales de la tienda piloto (productos y CAI). Repetir la prueba de restauración, ahora en producción.
 
 ## Respaldos y restauración
@@ -290,7 +289,7 @@ La operación cuesta unos $12–13 al mes con el droplet de 2 GB. La Fase 1 no t
 Se puede arrancar con el droplet de 1 GB ($6) mientras haya 1–3 tiendas, con `WEB_CONCURRENCY=1`.
 
 - [ ] Fase 1 aprobada (todos los criterios en verde)
-- [ ] DNS de `corporativo504.com` en Cloudflare
+- [x] DNS: se queda en Namecheap
 - [ ] Droplet creado, Reserved IP asignada, `app.corporativo504.com` apuntando y SSL activo
 - [ ] Litestream replicando a R2 (verificado con `litestream:generations`)
 - [ ] Job nocturno subiendo a B2 (verificado el primer archivo)

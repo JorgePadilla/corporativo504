@@ -35,11 +35,18 @@ class RespaldoRestauracionTest < ActiveSupport::TestCase
                                       cantidad_milesimas: 12_500, costo_unit_centavos: 1_750, referencia: "RESPALDO", usuario: nil)
       end
 
+      # Un archivo subido (Active Storage) para comprobar que también sale en el respaldo.
+      blob = ActiveStorage::Blob.create_and_upload!(io: StringIO.new("foto de la factura"), filename: "factura.jpg")
+
       with_env("RESPALDO2_BUCKET" => "prueba") { job.perform }
 
       fecha = Time.current.strftime("%Y-%m-%d")
-      assert_equal [ "diario/#{fecha}/production.sqlite3.gz", "diario/#{fecha}/production_queue.sqlite3.gz" ].sort,
+      assert_equal [ "diario/#{fecha}/archivos.tar.gz", "diario/#{fecha}/production.sqlite3.gz",
+                     "diario/#{fecha}/production_queue.sqlite3.gz" ].sort,
                    cliente.subidos.keys.sort
+      contenido = IO.popen([ "tar", "-tzf", cliente.subidos["diario/#{fecha}/archivos.tar.gz"] ], &:read)
+      assert_includes contenido, blob.key
+      assert_no_match(/\.sqlite3/, contenido)
 
       restaurada = File.join(directorio, "restaurada.sqlite3")
       Zlib::GzipReader.open(cliente.subidos["diario/#{fecha}/production.sqlite3.gz"]) { |gz| File.binwrite(restaurada, gz.read) }
@@ -56,6 +63,7 @@ class RespaldoRestauracionTest < ActiveSupport::TestCase
                    db.get_first_value("SELECT SUM(precio_centavos) FROM productos")
     ensure
       db&.close
+      blob&.purge
       sin_tenant do
         MovimientoInventario.where(referencia: "RESPALDO").delete_all
         Existencia.where(producto: productos(:arroz)).delete_all

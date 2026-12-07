@@ -9,7 +9,7 @@ facturación con CAI del SAR, caja con apertura y cierre, inventario y kardex po
 usuarios con roles, y reportes de cierre diario, semanal y mensual.
 
 - Dueño: Jorge Padilla (TAPHN), desarrollador Rails. Habla español; responde en español.
-- Dominio comprado: `corporativo504.com` (Namecheap, DNS se moverá a Cloudflare).
+- Dominio comprado: `corporativo504.com` (registrador y DNS en Namecheap).
   App en `app.corporativo504.com`; la raíz queda para la página de ventas.
 - Nombre comercial: **sin decidir** (candidatos: "Corporativo 504", "Imperio POS").
   El código usa el nombre técnico `corporativo504` y el nombre visible sale de `APP_NAME`.
@@ -32,14 +32,14 @@ usuarios con roles, y reportes de cierre diario, semanal y mensual.
    https://claude.ai/artifact/XBiwr2aH2iazugA3KbRRko
 4. `docs/DECISIONES.md` — decisiones de negocio y operación ya tomadas.
    `docs/SAR.md` — requisitos fiscales del SAR (investigación; lo pendiente de decidir está marcado).
-5. `config/deploy.yml`, `config/litestream.yml`, `app/jobs/respaldo_nocturno_job.rb` — plantillas
-   para la Fase 2. No las actives en la Fase 1.
+5. `RUNBOOK.md` — operación de producción (Fase 2): secretos, primer despliegue, restauración y desastre.
+   `config/deploy.yml`, `config/litestream.yml`, `app/jobs/respaldo_nocturno_job.rb` y `bin/provision` son de la Fase 2.
 
 `db/schema_referencia_postgres.sql` es solo histórico; la base es SQLite.
 
 ## Reglas de trabajo
 
-- Sigue las fases de `docs/PLAN.md` en orden. **Fase 1 es solo local**; no toques DigitalOcean hasta que Jorge apruebe.
+- Sigue las fases de `docs/PLAN.md` en orden. Jorge aprobó empezar la Fase 2 el 6 de diciembre de 2026; confirma con él antes de crear o borrar recursos que cuestan dinero en DigitalOcean, R2 o B2.
 - No agregues gems fuera de la tabla de stack sin preguntar.
 - Dinero siempre en centavos `INTEGER`. Nunca float.
 - Todo modelo de negocio con `acts_as_tenant :empresa`, incluidas las tablas hijas (`existencias`,
@@ -53,5 +53,4 @@ usuarios con roles, y reportes de cierre diario, semanal y mensual.
 - Un criterio de aprobación se marca como cumplido solo cuando su prueba automatizada pasa.
 - Corre `bin/rails test:all` antes de decir que algo está listo.
 - Nunca subas secretos al repositorio (`.kamal/secrets`, `config/master.key`).
-- Crea `RUNBOOK.md` y `bin/provision` como dice la sección "Runbook" del plan.
 - Migraciones solo hacia adelante y compatibles con la versión anterior (deploys sin caída).
