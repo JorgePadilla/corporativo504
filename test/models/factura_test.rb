@@ -86,4 +86,26 @@ class FacturaTest < ActiveSupport::TestCase
     con_tenant(@empresa) { refute_predicate ajena, :valid? }
     sin_tenant { refute_predicate ajena, :valid? }
   end
+
+  test "al anular, documento pasa a la forma ANULADA de invoicehn; sin anular no cambia" do
+    factura = factura!
+    con_tenant(@empresa) do
+      anulado = Invoicehn::Invoice.from_h(factura.documento).annul(reason: "Error")
+      refute factura.update(documento: anulado.to_h), "documento solo cambia al anular"
+      factura.reload
+      assert factura.update(estado: "anulada", anulada_at: Time.current, motivo_anulacion: "Error",
+                            documento: anulado.to_h)
+      assert_equal "anulada", factura.reload.documento["status"]
+    end
+  end
+
+  test "revertir_emision! quita la factura con sus items y pagos (solo para el store de invoicehn)" do
+    factura = factura!
+    con_tenant(@empresa) do
+      factura.revertir_emision!
+      refute Factura.exists?(factura.id)
+      assert_equal 0, FacturaItem.where(factura_id: factura.id).count
+      assert_equal 0, Pago.where(factura_id: factura.id).count
+    end
+  end
 end

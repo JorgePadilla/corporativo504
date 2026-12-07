@@ -9,6 +9,7 @@ class Empresa < ApplicationRecord
   normalizes :rtn, with: ->(rtn) { rtn.to_s.gsub(/\D/, "").presence }
 
   validates :razon_social, presence: true
+  valida_booleano :activa
   validates :rtn, length: { is: 14 }, uniqueness: true, allow_nil: true
 
   scope :activas, -> { where(activa: true) }

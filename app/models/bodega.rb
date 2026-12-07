@@ -8,6 +8,7 @@ class Bodega < ApplicationRecord
   has_many :movimientos_inventario, class_name: "MovimientoInventario", dependent: :restrict_with_error
 
   validates :nombre, presence: true
+  valida_booleano :activa
 
   scope :activas, -> { where(activa: true) }
 end

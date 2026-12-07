@@ -10,6 +10,7 @@ class Tienda < ApplicationRecord
   enum :plan, { basico: "basico", pro: "pro", total: "total" }, prefix: :plan, validate: true
 
   validates :nombre, presence: true
+  valida_booleano :activa
   validates :establecimiento, format: { with: /\A\d{3}\z/ }
   validates_uniqueness_to_tenant :establecimiento
 

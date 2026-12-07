@@ -1,0 +1,4 @@
+<%= turbo_frame_tag "pos-productos" do %>
+  <%= render "pos/productos/lista", productos: @productos, existencias: @existencias, categorias: @categorias,
+                                     categoria: @categoria, q: @q, exacto: @exacto %>
+<% end %>

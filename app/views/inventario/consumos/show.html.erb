@@ -1,0 +1,84 @@
+<% content_for :title, "Orden de consumo #{@orden.referencia}" %>
+<% content_for :head do %>
+  <%# Al imprimir, solo la orden: sin el menú ni la barra de la empresa del layout. %>
+  <style media="print">
+    nav[aria-label="Principal"], body > div > div > header, #flash { display: none !important; }
+    body { background: #fff !important; }
+  </style>
+<% end %>
+
+<%= render PageHeaderComponent.new(titulo: "Orden de consumo #{@orden.referencia}", subtitulo: @orden.nota) do |c| %>
+  <% c.with_acciones do %>
+    <button type="button" class="boton-secundario print:hidden" data-controller="inventario--imprimir-consumo"
+            data-action="inventario--imprimir-consumo#imprimir">Imprimir</button>
+    <%= link_to "Ver órdenes", inventario_consumos_path, class: "boton-secundario print:hidden" %>
+    <%= link_to "+ Nueva orden", new_inventario_consumo_path, class: "boton-primario print:hidden" %>
+  <% end %>
+<% end %>
+
+<section class="tarjeta animate-entra grid gap-4 p-5 sm:grid-cols-4" id="encabezado-orden">
+  <div>
+    <p class="etiqueta">Fecha</p>
+    <p class="cifra"><%= @orden.created_at.strftime("%d/%m/%Y %H:%M") %></p>
+  </div>
+  <div>
+    <p class="etiqueta">Bodega</p>
+    <p><%= @orden.bodega.nombre_con_tienda %></p>
+  </div>
+  <div>
+    <p class="etiqueta">Registró</p>
+    <p><%= @orden.usuario&.nombre || "—" %></p>
+  </div>
+  <div>
+    <p class="etiqueta">Costo total</p>
+    <p class="font-display text-xl font-bold" id="costo-total"><%= lempiras(@costo_total) %></p>
+  </div>
+</section>
+
+<section class="tarjeta animate-entra overflow-x-auto" id="lineas-orden">
+  <table class="w-full text-sm">
+    <thead class="border-b border-borde bg-fondo/60 text-xs uppercase tracking-wide text-tenue">
+      <tr>
+        <th scope="col" class="px-4 py-3 text-left font-semibold">Código</th>
+        <th scope="col" class="px-4 py-3 text-left font-semibold">Producto</th>
+        <th scope="col" class="px-4 py-3 text-right font-semibold">Cantidad</th>
+        <th scope="col" class="px-4 py-3 text-right font-semibold">Costo unit.</th>
+        <th scope="col" class="px-4 py-3 text-right font-semibold">Costo</th>
+        <th scope="col" class="px-4 py-3 text-right font-semibold print:hidden">Existencia hoy</th>
+        <th scope="col" class="px-4 py-3 text-left font-semibold print:hidden">Estado</th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-borde">
+      <% @movimientos.each do |movimiento| %>
+        <% producto = movimiento.producto %>
+        <% existencia = @existencias.fetch(producto.id, 0) %>
+        <tr id="<%= dom_id(movimiento) %>">
+          <td class="px-4 py-3 cifra text-tenue"><%= producto.codigo %></td>
+          <td class="px-4 py-3 font-medium text-texto">
+            <% if policy(MovimientoInventario).index? %>
+              <%= link_to producto.nombre, inventario_producto_kardex_path(producto, bodega_id: @orden.bodega_id), class: "print:no-underline" %>
+            <% else %>
+              <%= producto.nombre %>
+            <% end %>
+          </td>
+          <td class="px-4 py-3 text-right cifra"><%= cantidad(-movimiento.cantidad_milesimas, unidad: producto.unidad) %></td>
+          <td class="px-4 py-3 text-right cifra"><%= lempiras(movimiento.costo_unit_centavos) %></td>
+          <td class="px-4 py-3 text-right cifra"><%= lempiras(consumo_costo_linea(movimiento)) %></td>
+          <td class="px-4 py-3 text-right cifra print:hidden"><%= cantidad(existencia, unidad: producto.unidad) %></td>
+          <td class="px-4 py-3 print:hidden"><%= consumo_estado_existencia(existencia, producto.stock_minimo_milesimas) %></td>
+        </tr>
+      <% end %>
+    </tbody>
+    <tfoot class="border-t border-borde">
+      <tr>
+        <th scope="row" colspan="4" class="px-4 py-3 text-right font-semibold">Total</th>
+        <td class="px-4 py-3 text-right cifra font-semibold"><%= lempiras(@costo_total) %></td>
+        <td colspan="2" class="print:hidden"></td>
+      </tr>
+    </tfoot>
+  </table>
+</section>
+<p class="text-sm text-tenue">
+  <%= pluralize(@movimientos.size, "línea", plural: "líneas") %> · referencia en el kardex: <span class="cifra"><%= @orden.referencia %></span>.
+  Costo al promedio del momento del consumo. Fechas y horas de Honduras.
+</p>

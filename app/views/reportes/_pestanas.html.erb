@@ -1,0 +1,13 @@
+<%# Pestañas del frente reportes. activa: :cierre | :diferencias | :sar %>
+<nav aria-label="Reportes" class="animate-entra flex flex-wrap gap-2" id="pestanas-reportes">
+  <% pestanas = [ [ "Cierres", reportes_cierre_path(parametros_filtro), :cierre ],
+                  [ "Diferencias de caja", reportes_diferencias_path(parametros_filtro), :diferencias ] ] %>
+  <% pestanas << [ "SAR", reportes_sar_root_path(parametros_filtro.except(:periodo)), :sar ] if policy([ :reportes, :sar ]).show? %>
+  <% pestanas.each do |texto, ruta, clave| %>
+    <% if clave == activa %>
+      <%= link_to texto, ruta, class: "rounded-full border border-primario bg-primario px-4 py-1.5 text-sm font-semibold text-white hover:text-white", aria: { current: "page" } %>
+    <% else %>
+      <%= link_to texto, ruta, class: "rounded-full border border-borde bg-superficie px-4 py-1.5 text-sm font-medium text-tenue hover:border-primario hover:text-primario" %>
+    <% end %>
+  <% end %>
+</nav>

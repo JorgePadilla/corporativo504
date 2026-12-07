@@ -1,0 +1,90 @@
+<% content_for :title, "Compra · #{@compra.proveedor}" %>
+<% ver_kardex = policy(MovimientoInventario).index? %>
+<%= render PageHeaderComponent.new(titulo: "Compra a #{@compra.proveedor}",
+                                   subtitulo: "Registrada el #{l(@compra.created_at, format: "%d/%m/%Y a las %H:%M")} (hora de Honduras)") do |c| %>
+  <% c.with_acciones do %>
+    <%= link_to "Ver compras", inventario_compras_path, class: "boton-secundario" %>
+    <%= link_to "+ Registrar otra", new_inventario_compra_path(bodega_id: @compra.bodega_id), class: "boton-primario" %>
+  <% end %>
+<% end %>
+
+<section class="tarjeta animate-entra grid gap-4 p-5 sm:grid-cols-2 lg:grid-cols-4" id="encabezado-compra" aria-label="Encabezado de la compra">
+  <div>
+    <p class="etiqueta">Proveedor</p>
+    <p class="font-medium text-texto"><%= @compra.proveedor %></p>
+  </div>
+  <div>
+    <p class="etiqueta">Número de factura</p>
+    <p class="cifra text-texto"><%= @compra.referencia.presence || "—" %></p>
+  </div>
+  <div>
+    <p class="etiqueta">Bodega</p>
+    <p class="text-texto"><%= @compra.bodega.nombre_con_tienda %></p>
+  </div>
+  <div>
+    <p class="etiqueta">Registró</p>
+    <p class="text-texto"><%= @compra.usuario&.nombre || "—" %></p>
+  </div>
+  <% if @compra.nota.present? %>
+    <div class="sm:col-span-2 lg:col-span-4">
+      <p class="etiqueta">Nota</p>
+      <p class="text-texto"><%= @compra.nota %></p>
+    </div>
+  <% end %>
+</section>
+
+<section class="flex flex-col gap-3" aria-label="Productos de la compra">
+  <div class="tarjeta overflow-x-auto" id="lineas-compra">
+    <table class="w-full text-sm">
+      <thead class="border-b border-borde bg-fondo/60 text-xs uppercase tracking-wide text-tenue">
+        <tr>
+          <th scope="col" class="px-4 py-3 text-left font-semibold">Producto</th>
+          <th scope="col" class="px-4 py-3 text-right font-semibold">Cantidad</th>
+          <th scope="col" class="px-4 py-3 text-right font-semibold">Costo unit.</th>
+          <th scope="col" class="px-4 py-3 text-right font-semibold">Subtotal</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-borde">
+        <% @movimientos.each do |movimiento| %>
+          <tr class="hover:bg-primario-suave/50" id="<%= dom_id(movimiento) %>">
+            <td class="px-4 py-3">
+              <% if ver_kardex %>
+                <%= link_to movimiento.producto.nombre, inventario_producto_kardex_path(movimiento.producto, bodega_id: @compra.bodega_id),
+                            class: "font-medium", title: "Ver el kardex de #{movimiento.producto.nombre}" %>
+              <% else %>
+                <span class="font-medium text-texto"><%= movimiento.producto.nombre %></span>
+              <% end %>
+              <span class="block text-xs text-tenue cifra"><%= movimiento.producto.codigo %></span>
+            </td>
+            <td class="px-4 py-3 text-right cifra"><%= cantidad(movimiento.cantidad_milesimas, unidad: movimiento.producto.unidad) %></td>
+            <td class="px-4 py-3 text-right cifra"><%= lempiras(movimiento.costo_unit_centavos) %></td>
+            <td class="px-4 py-3 text-right cifra"><%= lempiras(compras_subtotal(movimiento)) %></td>
+          </tr>
+        <% end %>
+      </tbody>
+      <tfoot class="border-t border-borde bg-fondo/60">
+        <tr>
+          <th scope="row" colspan="3" class="px-4 py-3 text-right font-semibold text-texto">Total</th>
+          <td class="px-4 py-3 text-right" id="total-compra"><%= render MoneyComponent.new(centavos: @compra.total_centavos) %></td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+</section>
+
+<section class="tarjeta animate-entra flex flex-col gap-3 p-5" id="foto-compra" aria-label="Foto de la factura">
+  <h2 class="font-display text-lg font-semibold text-texto">Foto de la factura</h2>
+  <% if @compra.foto_imagen? %>
+    <%= link_to foto_inventario_compra_path(@compra), target: "_blank", rel: "noopener", class: "block max-w-3xl" do %>
+      <%= image_tag foto_inventario_compra_path(@compra), alt: "Foto de la factura de #{@compra.proveedor}",
+                                                          class: "max-h-[48rem] w-auto rounded-xl border border-borde", id: "imagen-factura" %>
+    <% end %>
+  <% elsif @compra.foto.attached? %>
+    <p>
+      <%= link_to "Abrir la factura (#{@compra.foto_pdf? ? "PDF" : "archivo"})", foto_inventario_compra_path(@compra),
+                  target: "_blank", rel: "noopener", class: "boton-secundario", id: "enlace-factura" %>
+    </p>
+  <% else %>
+    <p class="text-sm text-tenue">Esta compra no tiene foto adjunta.</p>
+  <% end %>
+</section>

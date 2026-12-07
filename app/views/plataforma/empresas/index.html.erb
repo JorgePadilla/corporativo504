@@ -1,0 +1,24 @@
+<% content_for :title, "Plataforma" %>
+<%= render PageHeaderComponent.new(titulo: "Consola plataforma", subtitulo: "Empresas clientes, sus tiendas, planes y administradores") do |c| %>
+  <% c.with_acciones { link_to "+ Nueva empresa", new_plataforma_empresa_path, class: "boton-primario" } %>
+<% end %>
+
+<% if @empresas.empty? %>
+  <%= render EstadoVacioComponent.new(titulo: "Sin empresas", descripcion: "Cree la primera empresa cliente.") do |c| %>
+    <% c.with_accion { link_to "Nueva empresa", new_plataforma_empresa_path, class: "boton-primario" } %>
+  <% end %>
+<% else %>
+  <%= render TablaComponent.new(filas: @empresas, id: "empresas-plataforma") do |t| %>
+    <% t.columna("Empresa") do |empresa| %>
+      <%= link_to empresa.nombre_visible, plataforma_empresa_path(empresa), class: "font-semibold" %>
+      <span class="block text-xs text-tenue"><%= empresa.razon_social %></span>
+    <% end %>
+    <% t.columna("RTN") { |empresa| tag.span(empresa.rtn.presence || "—", class: "cifra") } %>
+    <% t.columna("Tiendas", alinear: :derecha) { |empresa| @tiendas_por_empresa.fetch(empresa.id, 0) } %>
+    <% t.columna("Admins activos", alinear: :derecha) do |empresa| %>
+      <% admins = @admins_por_empresa.fetch(empresa.id, 0) %>
+      <%= admins.zero? ? render(BadgeComponent.new(tono: :aviso).with_content("Sin admin")) : admins %>
+    <% end %>
+    <% t.columna("Estado") { |empresa| badge_activo(empresa.activa) } %>
+  <% end %>
+<% end %>

@@ -1,5 +1,11 @@
-# Frente: plataforma. Controladores en el módulo Plataforma:: (app/controllers/plataforma/), rutas bajo /plataforma.
-# Reemplace la ruta de relleno por las del frente; conserve el nombre plataforma_root (lo usan el menú y EmpresaActiva).
+# Frente: plataforma (lo construye el frente admin). Controladores en Plataforma:: (app/controllers/plataforma/),
+# rutas bajo /plataforma. plataforma_root lo usan el menú y EmpresaActiva: no cambie su nombre.
 scope "plataforma", module: "plataforma", as: "plataforma" do
-  get "/", to: "/en_construccion#show", defaults: { frente: "plataforma" }, as: :root
+  get "/", to: "empresas#index", as: :root
+
+  resources :empresas, only: %i[new create show edit update] do
+    patch :estado, on: :member
+    resources :tiendas, only: %i[new create edit update]
+    resources :admins, path: "administradores", controller: "administradores", only: %i[new create]
+  end
 end

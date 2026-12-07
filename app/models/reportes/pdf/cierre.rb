@@ -1,0 +1,54 @@
+# PDF del cierre diario, semanal o mensual (Reportes::Cierre).
+module Reportes
+  module Pdf
+    class Cierre < Documento
+      def initialize(cierre, **encabezado)
+        super(**encabezado)
+        @cierre = cierre
+      end
+
+      private
+        def cuerpo(pdf)
+          c = @cierre
+          seccion pdf, "Resumen"
+          tabla pdf, [ "Concepto", "Documentos", "Total" ], [
+            [ "Facturas emitidas", c.ventas.documentos, dinero(c.ventas.total) ],
+            [ "Notas de crédito (se restan)", c.notas_credito.documentos, dinero(-c.notas_credito.total) ],
+            [ "Neto del periodo", "", dinero(c.neto.total) ],
+            [ "Facturas anuladas (no suman)", c.anuladas.documentos, dinero(c.anuladas.total) ]
+          ], derecha: [ 1, 2 ]
+
+          seccion pdf, "Desglose por tarifa"
+          tabla pdf, [ "Tarifa", "Facturas", "Notas de crédito", "Neto" ],
+                Formato::TARIFAS.map { |etiqueta, campo|
+                  [ etiqueta, dinero(c.ventas.public_send(campo)), dinero(-c.notas_credito.public_send(campo)),
+                    dinero(c.neto.public_send(campo)) ]
+                }, derecha: [ 1, 2, 3 ], negrita_ultima: true
+
+          seccion pdf, "Formas de pago"
+          tabla pdf, [ "Forma", "Cobrado", "Devuelto", "Neto" ],
+                c.formas_de_pago.map { |f|
+                  [ Formato.forma_de_pago(f[:forma]), dinero(f[:cobrado]), dinero(-f[:devuelto]), dinero(f[:neto]) ]
+                }, derecha: [ 1, 2, 3 ]
+
+          if c.dias.size > 1
+            seccion pdf, "Por día"
+            tabla pdf, [ "Fecha", "Facturas", "Total facturas", "Notas de crédito", "Neto" ],
+                  c.dias.map { |d|
+                    [ Formato.fecha(d.fecha), d.ventas.documentos, dinero(d.ventas.total), dinero(-d.notas_credito.total),
+                      dinero(d.neto.total) ]
+                  }, derecha: [ 1, 2, 3, 4 ]
+          end
+
+          seccion pdf, "Turnos de caja"
+          tabla pdf, [ "Caja", "Cajero", "Apertura", "Cierre", "Esperado", "Contado", "Diferencia" ],
+                c.turnos.map { |t|
+                  [ t.caja.nombre, t.usuario.nombre, Formato.fecha_hora(t.abierta_at),
+                    t.cerrada_at ? Formato.fecha_hora(t.cerrada_at) : "Abierta",
+                    dinero(t.efectivo_esperado_guardado_centavos || t.efectivo_esperado_calculado_centavos),
+                    dinero(t.efectivo_contado_centavos), dinero(t.diferencia_centavos) ]
+                }, derecha: [ 4, 5, 6 ]
+        end
+    end
+  end
+end

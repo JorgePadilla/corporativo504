@@ -1,0 +1,79 @@
+<% content_for :title, "Nota de crédito sobre #{@factura.numero}" %>
+<%= render PageHeaderComponent.new(titulo: "Nota de crédito",
+      subtitulo: "Sobre la factura #{@factura.numero} · #{@factura.cliente_nombre}#{" · RTN #{@factura.cliente_rtn}" if @factura.cliente_rtn} · #{lempiras(@factura.total_centavos)}") do |c| %>
+  <% c.with_acciones { link_to "Ver factura", fiscal_factura_path(@factura), class: "boton-secundario" } %>
+<% end %>
+
+<% if @bloqueo %>
+  <div class="tarjeta animate-entra flex max-w-2xl flex-col gap-3 p-6" id="nota-bloqueada" role="alert">
+    <div class="flex items-center gap-2">
+      <%= render BadgeComponent.new(tono: :aviso, punto: true).with_content("No se puede emitir") %>
+    </div>
+    <p class="text-texto"><%= @bloqueo %></p>
+    <div class="flex flex-wrap gap-2">
+      <%= link_to "Escoger otra factura", fiscal_notas_credito_path, class: "boton-secundario" %>
+      <% if policy(@factura).anular? %>
+        <%= link_to "Anular la factura", fiscal_anular_factura_path(@factura), class: "boton-secundario" %>
+      <% end %>
+    </div>
+  </div>
+<% elsif @sesiones.empty? %>
+  <%= render EstadoVacioComponent.new(titulo: "No hay una caja abierta",
+        descripcion: "La nota de crédito se emite en una caja con turno abierto: ahí sale el efectivo devuelto y entra la mercadería a su bodega.") do |c| %>
+    <% c.with_accion { link_to "Ir a caja", (respond_to?(:caja_root_path) ? caja_root_path : root_path), class: "boton-primario" } %>
+  <% end %>
+<% else %>
+  <%= form_with url: fiscal_crear_nota_credito_path(@factura), method: :post, id: "form-nota-credito", class: "flex flex-col gap-5" do |f| %>
+    <section class="tarjeta animate-entra flex flex-col gap-3 p-5" aria-labelledby="lineas-titulo">
+      <h2 id="lineas-titulo" class="font-display text-lg font-semibold">¿Qué devuelve el cliente?</h2>
+      <p class="text-sm text-tenue">Escriba la cantidad de cada producto que regresa (puede ser parcial; con decimales en productos por peso, p. ej. 1.5). Deje vacío lo que no se devuelve.</p>
+      <%= render TablaComponent.new(filas: @nota_credito.lineas, id: "lineas-devolucion") do |t| %>
+        <% t.columna("Producto") { |linea| linea.descripcion } %>
+        <% t.columna("Precio", alinear: :derecha) { |linea| lempiras(linea.precio_unit_centavos) } %>
+        <% t.columna("Facturado", alinear: :derecha) { |linea| cantidad(linea.facturado_milesimas, unidad: linea.unidad) } %>
+        <% t.columna("Ya devuelto", alinear: :derecha) { |linea| cantidad(linea.devuelto_milesimas, unidad: linea.unidad) } %>
+        <% t.columna("Devolver", alinear: :derecha) do |linea| %>
+          <% if linea.agotada? %>
+            <span class="text-tenue">Devuelto todo</span>
+          <% else %>
+            <%= label_tag "cantidades_#{linea.clave}", "Devolver #{linea.descripcion}", class: "sr-only" %>
+            <%= text_field_tag "cantidades[#{linea.clave}]", cantidad_escrita(linea.clave),
+                  id: "cantidades_#{linea.clave}", inputmode: "decimal", autocomplete: "off",
+                  placeholder: "hasta #{cantidad(linea.disponible_milesimas)}", class: "campo ml-auto w-36 text-right cifra" %>
+          <% end %>
+        <% end %>
+      <% end %>
+    </section>
+
+    <section class="tarjeta animate-entra grid gap-4 p-5 md:grid-cols-3" aria-label="Datos de la nota">
+      <div class="md:col-span-3">
+        <%= f.label :motivo, "Motivo de la nota de crédito", class: "etiqueta" %>
+        <%= f.text_field :motivo, value: params[:motivo], required: true, maxlength: 200,
+              placeholder: "Ej.: devolución de producto dañado", class: "campo" %>
+      </div>
+      <div>
+        <%= f.label :sesion_caja_id, "Caja donde se emite", class: "etiqueta" %>
+        <%= f.select :sesion_caja_id,
+              options_for_select(@sesiones.map { |s| [ "#{s.caja.nombre} · #{s.caja.tienda.nombre} (turno de #{s.usuario.nombre})", s.id ] }, @sesion_sugerida),
+              {}, class: "campo" %>
+      </div>
+      <fieldset class="md:col-span-2">
+        <legend class="etiqueta">Cómo se paga lo devuelto</legend>
+        <div class="flex flex-wrap gap-2">
+          <% { "efectivo" => "Efectivo", "tarjeta" => "Tarjeta", "transferencia" => "Transferencia", "credito" => "Crédito" }.each do |forma, texto| %>
+            <label class="boton-secundario cursor-pointer has-[:checked]:border-primario has-[:checked]:bg-primario-suave has-[:checked]:text-primario">
+              <%= radio_button_tag :forma_pago, forma, (params[:forma_pago].presence || "efectivo") == forma, class: "sr-only" %>
+              <%= texto %>
+            </label>
+          <% end %>
+        </div>
+        <p class="mt-1 text-xs text-tenue">En efectivo, lo devuelto se resta del efectivo esperado del turno de esa caja.</p>
+      </fieldset>
+    </section>
+
+    <div class="flex flex-wrap gap-2">
+      <%= f.submit "Emitir nota de crédito", class: "boton-primario", data: { turbo_submits_with: "Emitiendo…" } %>
+      <%= link_to "Cancelar", fiscal_factura_path(@factura), class: "boton-secundario" %>
+    </div>
+  <% end %>
+<% end %>

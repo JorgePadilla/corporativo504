@@ -6,13 +6,30 @@
     <%= yield :head %>
   </head>
 
-  <body class="min-h-screen">
-    <div class="flex min-h-screen">
-      <nav aria-label="Principal" class="sticky top-0 hidden h-screen w-60 shrink-0 flex-col gap-1 border-r border-borde bg-superficie px-3 py-5 md:flex">
-        <%= link_to root_path, class: "mb-5 flex items-center gap-2.5 px-2 text-texto hover:text-texto" do %>
-          <span class="flex size-9 items-center justify-center rounded-xl bg-linear-135 from-primario to-acento font-display font-bold text-white">5</span>
-          <span class="font-display text-lg font-bold"><%= Rails.configuration.x.app_name %></span>
-        <% end %>
+  <body class="fondo-aurora min-h-screen">
+    <%# Un solo menú: en el teléfono es una barra arriba (los enlaces se acomodan en filas y "Salir" queda a la vista);
+        desde md es la barra lateral. Ahí arranca plegada (solo íconos, más ancho para las tablas), se abre encima del
+        contenido al pasar el mouse y se pliega al navegar; "Fijar menú" la deja abierta (cookie menu_fijo, ui--menu). %>
+    <% menu_fijo = cookies[:menu_fijo] == "1" %>
+    <div class="flex min-h-screen flex-col md:flex-row">
+      <nav aria-label="Principal" data-controller="ui--menu" data-ui--menu-fijo-value="<%= menu_fijo %>"
+           data-plegado="<%= !menu_fijo %>" data-fijo="<%= menu_fijo %>"
+           data-action="mousemove->ui--menu#mover mouseleave->ui--menu#cerrar focusin->ui--menu#abrir focusout->ui--menu#desenfocar click->ui--menu#navegar"
+           class="peer vidrio z-40 flex shrink-0 flex-wrap items-center gap-1 border-x-0 border-t-0 px-3 py-2 md:fixed md:inset-y-0 md:left-0 md:w-[4.5rem] md:flex-col md:flex-nowrap md:items-stretch md:overflow-x-hidden md:overflow-y-auto md:whitespace-nowrap md:border-b-0 md:border-r md:py-5 md:transition-[width,box-shadow] md:duration-200 md:data-[plegado=false]:w-60 md:data-[plegado=false]:data-[fijo=false]:shadow-2xl
+                                            max-md:[&_[id^=menu-]]:order-last max-md:[&_[id^=menu-]]:ml-0 max-md:[&_[id^=menu-]]:basis-full max-md:[&_[id^=menu-]]:flex-row max-md:[&_[id^=menu-]]:flex-wrap max-md:[&_[id^=menu-]]:border-l-0 max-md:[&_[id^=menu-]]:border-t max-md:[&_[id^=menu-]]:pl-0 max-md:[&_[id^=menu-]]:pt-1">
+        <div class="mr-1 flex items-center md:mb-5 md:mr-0">
+          <%= link_to root_path, class: "group flex items-center gap-2.5 px-1.5 text-texto hover:text-texto" do %>
+            <span class="marca-504 size-9 transition-transform group-hover:rotate-6">5</span>
+            <span class="hidden font-display text-lg font-bold tracking-tight sm:inline"><%= Rails.configuration.x.app_name %></span>
+          <% end %>
+          <button type="button" data-ui--menu-target="fijar" data-action="ui--menu#alternarFijo" aria-pressed="<%= menu_fijo %>"
+                  aria-label="<%= menu_fijo ? "Soltar menú" : "Fijar menú" %>"
+                  class="menu-texto ml-auto hidden cursor-pointer rounded-lg p-1.5 text-tenue transition-colors hover:bg-fondo hover:text-primario aria-pressed:text-primario md:inline-flex">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 17v5M9 3h6l-1 7 4 3v1H6v-1l4-3z" />
+            </svg>
+          </button>
+        </div>
 
         <% if policy(:navegacion).panel? %>
           <%= enlace_navegacion "Panel", root_path, icono: :panel, activo: current_page?(root_path) %>
@@ -22,28 +39,49 @@
           <%= render "navegacion/#{frente}" %>
         <% end %>
 
-        <div class="mt-auto border-t border-borde px-2 pt-4 text-sm">
-          <p class="font-medium text-texto" id="usuario-actual"><%= Current.usuario&.nombre %></p>
-          <% if Current.membresia %>
-            <p class="text-tenue"><%= Current.membresia.rol.capitalize %><%= " · #{Current.tienda.nombre}" if Current.tienda %></p>
+        <%# Desde md el avatar y el ícono de Salir quedan en la columna de los íconos: no se mueven al abrir o plegar. %>
+        <div class="ml-auto flex items-center gap-2.5 px-1.5 text-sm md:mt-auto md:ml-0 md:flex-col md:items-stretch md:gap-1.5 md:border-t md:border-borde md:pt-4">
+          <div class="flex min-w-0 items-center gap-2.5">
+            <% if Current.usuario %>
+              <span class="hidden size-9 shrink-0 items-center justify-center rounded-full bg-primario-suave font-display font-semibold text-primario ring-2 ring-white md:flex" aria-hidden="true">
+                <%= Current.usuario.nombre.to_s.split.first(2).map { |palabra| palabra[0] }.join.upcase %>
+              </span>
+            <% end %>
+            <div class="min-w-0">
+              <p class="menu-texto max-w-[9rem] truncate font-medium text-texto md:max-w-none" id="usuario-actual"><%= Current.usuario&.nombre %></p>
+              <% if Current.membresia %>
+                <p class="menu-texto hidden truncate text-tenue md:block"><%= Current.membresia.rol.capitalize %><%= " · #{Current.tienda.nombre}" if Current.tienda %></p>
+              <% end %>
+            </div>
+          </div>
+          <%= button_to session_path, method: :delete, aria: { label: "Salir" },
+                class: "flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-tenue transition-colors hover:text-error md:px-0 md:py-1" do %>
+            <span class="hidden w-9 shrink-0 justify-center md:flex">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9" />
+              </svg>
+            </span>
+            <span class="menu-texto">Salir</span>
           <% end %>
-          <%= button_to "Salir", session_path, method: :delete, class: "mt-2 text-tenue hover:text-error" %>
         </div>
       </nav>
+      <%# Reserva el ancho del menú (que desde md es fijo): el de los íconos, o el completo si está fijado. %>
+      <div class="hidden shrink-0 md:block md:w-[4.5rem] md:peer-data-[fijo=true]:w-60" aria-hidden="true"></div>
 
       <div class="flex min-w-0 flex-1 flex-col">
-        <header class="flex items-center justify-between gap-3 border-b border-borde bg-superficie/80 px-6 py-3 backdrop-blur">
+        <header class="vidrio sticky top-0 z-30 flex items-center justify-between gap-3 border-x-0 border-t-0 px-4 py-3 md:px-6">
           <div class="flex items-center gap-2">
             <% if Current.empresa %>
+              <span class="size-2 rounded-full bg-exito ring-3 ring-exito/20" aria-hidden="true"></span>
               <span class="font-display font-semibold text-texto" id="empresa-activa"><%= Current.empresa.nombre_visible %></span>
             <% end %>
           </div>
           <% if Current.usuario && Current.usuario.membresias_vigentes.size > 1 %>
-            <%= link_to "Cambiar empresa", seleccion_empresa_path, class: "text-sm" %>
+            <%= link_to "Cambiar empresa", seleccion_empresa_path, class: "rounded-lg px-2.5 py-1.5 text-sm font-medium transition-colors hover:bg-primario-suave" %>
           <% end %>
         </header>
 
-        <main class="fondo-puntos flex flex-1 flex-col gap-5 p-6">
+        <main class="flex flex-1 flex-col gap-5 p-4 md:p-6">
           <%= render FlashComponent.new(flash: flash) %>
           <%= yield %>
         </main>

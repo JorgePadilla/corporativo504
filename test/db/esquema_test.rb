@@ -99,7 +99,10 @@ class EsquemaTest < ActiveSupport::TestCase
   end
 
   test "todas las tablas de negocio llevan empresa_id" do
-    globales = %w[empresas usuarios sesiones_usuario schema_migrations ar_internal_metadata]
+    # Active Storage es de Rails: un archivo queda aislado por el registro al que se adjunta (p. ej. la foto de una
+    # Compra, que sí tiene empresa_id) y solo se sirve a través de él.
+    globales = %w[empresas usuarios sesiones_usuario schema_migrations ar_internal_metadata
+                  active_storage_blobs active_storage_attachments active_storage_variant_records]
     (ActiveRecord::Base.connection.tables - globales).each do |tabla|
       assert ActiveRecord::Base.connection.column_exists?(tabla, :empresa_id), "#{tabla} no tiene empresa_id"
     end

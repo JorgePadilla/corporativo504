@@ -1,0 +1,11 @@
+<%# Errores de un formulario. render "admin/errores", modelo: @tienda %>
+<% if modelo.errors.any? %>
+  <div class="animate-entra rounded-xl border border-red-200 bg-error-suave px-4 py-3 text-sm text-error" role="alert" id="errores">
+    <p class="font-semibold">Revise lo siguiente:</p>
+    <ul class="mt-1 list-disc pl-5">
+      <% modelo.errors.full_messages.each do |mensaje| %>
+        <li><%= mensaje %></li>
+      <% end %>
+    </ul>
+  </div>
+<% end %>

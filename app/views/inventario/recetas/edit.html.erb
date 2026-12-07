@@ -1,0 +1,66 @@
+<% content_for :title, "Receta de #{@servicio.nombre}" %>
+<%= render PageHeaderComponent.new(titulo: "Receta de #{@servicio.nombre}",
+                                   subtitulo: "Insumos que gasta cada servicio vendido. Al facturarlo se restan de la bodega de la caja.") do |c| %>
+  <% c.with_acciones do %>
+    <%= link_to "Editar el servicio", edit_inventario_producto_path(@servicio), class: "boton-secundario" %>
+  <% end %>
+<% end %>
+
+<%= form_with url: inventario_servicio_receta_path(@servicio), method: :patch, id: "form-receta",
+              class: "tarjeta animate-entra flex max-w-3xl flex-col gap-5 p-6", data: { controller: "inventario--lineas" } do %>
+  <%= inventario_errores(@receta) %>
+  <%# Siempre llega receta[...]: sin filas (todas quitadas) la receta queda vacía. %>
+  <%= hidden_field_tag "receta[enviada]", "1", id: nil %>
+
+  <% unless @servicio.activo? %>
+    <p class="rounded-xl border border-amber-300 bg-aviso-suave px-3 py-2 text-sm text-aviso" role="status">
+      <%= @servicio.nombre %> está inactivo: no se vende hasta que lo active.
+    </p>
+  <% end %>
+
+  <div class="flex flex-col gap-1">
+    <span class="etiqueta">Insumos por cada servicio</span>
+    <p class="text-xs text-tenue">
+      Escriba el código o el nombre del producto (solo productos con inventario) y cuánto se gasta en un servicio, en la
+      unidad del insumo. Decimales con punto: 0.5. Máximo <%= Producto::Servicio::RECETA_MAXIMA %> insumos.
+    </p>
+  </div>
+
+  <div class="flex flex-col gap-2" data-inventario--lineas-target="lista" id="filas-receta">
+    <% (@receta.filas.presence || [ nil ]).each_with_index do |fila, indice| %>
+      <%= render "inventario/recetas/fila", indice: indice, fila: fila %>
+    <% end %>
+  </div>
+  <template data-inventario--lineas-target="plantilla">
+    <%= render "inventario/recetas/fila", indice: "NUEVA", fila: nil %>
+  </template>
+
+  <datalist id="insumos">
+    <% @insumos.each do |insumo| %>
+      <%= tag.option("#{insumo.nombre} (#{insumo.unidad})", value: insumo.codigo) %>
+    <% end %>
+  </datalist>
+  <% if @total_insumos > @insumos.size %>
+    <p class="text-xs text-tenue" id="aviso-insumos">
+      La lista sugiere los primeros <%= @insumos.size %> de <%= number_with_delimiter(@total_insumos) %> productos:
+      escriba el código exacto si no aparece.
+    </p>
+  <% end %>
+
+  <div>
+    <button type="button" class="boton-secundario" data-action="inventario--lineas#agregar">+ Agregar insumo</button>
+  </div>
+
+  <% if policy(Producto).ver_costos? %>
+    <p class="text-sm text-tenue" id="costo-receta">
+      Costo de la receta guardada (al costo promedio de hoy):
+      <%= render MoneyComponent.new(centavos: @receta.costo_centavos, clase: "font-semibold text-texto") %>
+      · Precio del servicio: <%= render MoneyComponent.new(centavos: @servicio.precio_centavos, clase: "font-semibold text-texto") %>
+    </p>
+  <% end %>
+
+  <div class="flex flex-wrap gap-2">
+    <%= submit_tag "Guardar receta", name: nil, class: "boton-primario" %>
+    <%= link_to "Volver al catálogo", inventario_productos_path(q: @servicio.codigo), class: "boton-secundario" %>
+  </div>
+<% end %>

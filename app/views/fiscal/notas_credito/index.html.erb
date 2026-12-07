@@ -1,0 +1,33 @@
+<% content_for :title, "Nota de crédito" %>
+<%= render PageHeaderComponent.new(titulo: "Nota de crédito",
+      subtitulo: "Devoluciones sobre una factura con RTN. Escoja la factura original.") %>
+
+<%= form_with url: fiscal_notas_credito_path, method: :get, class: "tarjeta animate-entra flex flex-wrap items-end gap-3 p-4", id: "buscar-factura" do |f| %>
+  <div class="min-w-64 flex-1">
+    <%= f.label :q, "Buscar factura", class: "etiqueta" %>
+    <%= f.search_field :q, value: @q, placeholder: "Número (000-001-01-…), cliente o RTN", class: "campo", autofocus: true %>
+  </div>
+  <%= f.submit "Buscar", name: nil, class: "boton-primario" %>
+  <% if @q %><%= link_to "Limpiar", fiscal_notas_credito_path, class: "boton-secundario" %><% end %>
+<% end %>
+
+<p class="text-sm text-tenue">
+  <%= @q ? "Facturas emitidas que coinciden con “#{@q}”." : "Facturas emitidas con RTN, las más recientes." %>
+  A consumidor final sin RTN no se emite nota de crédito; si la factura tiene un error, anúlela.
+</p>
+
+<%= render TablaComponent.new(filas: @facturas, id: "facturas-para-nota",
+      vacio: "No se encontró ninguna factura emitida. Revise el número o el RTN.") do |t| %>
+  <% t.columna("Número") { |factura| link_to factura.numero, fiscal_factura_path(factura), class: "cifra whitespace-nowrap font-medium" } %>
+  <% t.columna("Fecha") { |factura| fecha_hora_fiscal(factura.created_at) } %>
+  <% t.columna("Tienda") { |factura| factura.tienda.nombre } %>
+  <% t.columna("Cliente") { |factura| safe_join([ factura.cliente_nombre, (tag.span(" RTN #{factura.cliente_rtn}", class: "text-tenue") if factura.cliente_rtn) ].compact) } %>
+  <% t.columna("Total", alinear: :derecha) { |factura| render MoneyComponent.new(centavos: factura.total_centavos) } %>
+  <% t.columna("") do |factura| %>
+    <% if factura.cliente_rtn.present? %>
+      <%= link_to "Devolver", fiscal_nueva_nota_credito_path(factura), class: "boton-secundario py-1.5 text-sm" %>
+    <% else %>
+      <%= render BadgeComponent.new(tono: :aviso).with_content("Sin RTN: bloqueada") %>
+    <% end %>
+  <% end %>
+<% end %>

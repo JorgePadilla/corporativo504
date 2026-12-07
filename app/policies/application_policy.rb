@@ -25,6 +25,10 @@ class ApplicationPolicy
     # La membresía está limitada a una tienda (tienda_id) o ve todas (nil).
     def tienda_permitida?(tienda_id) = membresia.present? && (membresia.tienda_id.nil? || membresia.tienda_id == tienda_id)
 
+    # Módulos por tienda (tiendas.modulos): venta, caja y facturación van en todos los planes; inventario y reportes
+    # solo si alguna de las tiendas que la membresía ve tiene el módulo activo.
+    def modulo?(nombre) = membresia.present? && membresia.tiendas_con_modulo(nombre).any?
+
   public
 
   # El aislamiento entre empresas lo hace acts_as_tenant; el Scope solo restringe dentro de la empresa.

@@ -29,17 +29,20 @@ Frentes: **fiscal**, **pos**, **caja**, **inventario**, **admin** (incluye la co
 
 | Frente | Rutas | Controladores | Vistas | Concerns de modelo | Otros archivos |
 |---|---|---|---|---|---|
-| fiscal | `config/routes/fiscal.rb` (`/fiscal`) | `app/controllers/fiscal/` (`Fiscal::`) | `app/views/fiscal/` | `Factura::Emision`, `FacturaItem::Linea`, `SerieDocumento::Numeracion` | `app/models/facturacion/` (adaptadores de invoicehn: `Facturacion::InvoicehnStore/Sequence/Ledger`), `FacturaPolicy`, factura de 80 mm (layout `print`), exportación SAR |
+| fiscal | `config/routes/fiscal.rb` (`/fiscal`) | `app/controllers/fiscal/` (`Fiscal::`) | `app/views/fiscal/` | `Factura::Emision`, `FacturaItem::Linea`, `SerieDocumento::Numeracion` | `app/models/facturacion/` (adaptadores de invoicehn: `Facturacion::InvoicehnStore/Sequence/Ledger`), `FacturaPolicy`, factura de 80 mm (layout `print`) y su ruta de impresión |
 | pos | `config/routes/pos.rb` (`/pos`) | `app/controllers/pos/` (`Pos::`) | `app/views/pos/` | `Pago::Cobro`, `Cliente::Facturable` | `PagoPolicy`, `ClientePolicy`, `app/javascript/controllers/pos/` |
 | caja | `config/routes/caja.rb` (`/caja`) | `app/controllers/cajas/` (**`Cajas::`**, no `Caja::`: `Caja` es un modelo) | `app/views/cajas/` | `SesionCaja::Cuadre`, `MovimientoCaja::Registro` | `SesionCajaPolicy`, `MovimientoCajaPolicy` |
 | inventario | `config/routes/inventario.rb` (`/inventario`) | `app/controllers/inventario/` (`Inventario::`) | `app/views/inventario/` | `Producto::Inventariable`, `Existencia::Stock`, `MovimientoInventario::Consulta`, `Bodega::Almacen` | `ProductoPolicy`, `BodegaPolicy`, `ExistenciaPolicy` |
 | admin | `config/routes/admin.rb` (`/admin`) y `config/routes/plataforma.rb` (`/plataforma`) | `app/controllers/admin/` (`Admin::`), `app/controllers/plataforma/` (`Plataforma::`) | `app/views/admin/`, `app/views/plataforma/` | `Empresa::`, `Tienda::`, `Usuario::`, `Membresia::`, `Caja::`, `CaiRango::Administracion` | Políticas de esos modelos |
-| reportes | `config/routes/reportes.rb` (`/reportes`) | `app/controllers/reportes/` (`Reportes::`), `PanelController` | `app/views/reportes/`, `app/views/panel/` | `CierreSesion::Reporte`, `VentaDiaria::Reporte`, `NotaCreditoDiaria::Reporte` | Excel (`caxlsx_rails`) y PDF (`prawn`) |
-| ui | — | — | `app/views/layouts/` (solo lo visual), `app/views/errores/`, vistas de `sessions/`, `passwords/`, `seleccion_empresa/`, `sin_acceso/` | — | `app/components/`, `app/assets/tailwind/application.css`, `test/components/`, ilustraciones |
+| reportes | `config/routes/reportes.rb` (`/reportes`) | `app/controllers/reportes/` (`Reportes::`), `PanelController` | `app/views/reportes/`, `app/views/panel/` | `CierreSesion::Reporte`, `VentaDiaria::Reporte`, `NotaCreditoDiaria::Reporte` | Excel (`caxlsx_rails`) y PDF (`prawn`); exportaciones al SAR: archivo de texto del Art. 53, aviso de documentos no usados (Art. 42) y resumen de ventas (Art. 38) |
+| ui | — | — | `app/views/layouts/` (solo lo visual), `app/views/errores/`, vistas de `sessions/`, `passwords/`, `seleccion_empresa/`, `sin_acceso/` | — | `app/components/`, `app/assets/tailwind/application.css`, `test/components/`, ilustraciones, páginas estáticas de error `public/*.html` (400, 404, 406, 422, 500) |
 
 Cada frente además es dueño de: `app/views/navegacion/_<frente>.html.erb` (su parte del menú),
-`config/locales/<frente>.es.yml`, sus pruebas en `test/{models,integration,system,controllers}/<frente>/`
-y, si las necesita, sus ayudantes de prueba en `test/support/<frente>/*.rb` (se cargan solos).
+`config/locales/<frente>.es.yml`, sus pruebas en `test/{models,integration,system,controllers,policies}/<frente>/`
+y, si las necesita, sus ayudantes de prueba en `test/support/<frente>/*.rb` (se cargan solos) y sus ayudantes de
+vista en `app/helpers/<frente>/` (`<Modulo>::NombreHelper`, p. ej. `Inventario::InventarioHelper`). Rails incluye
+todos los helpers en todas las vistas (`include_all_helpers`): los métodos de un helper de frente llevan nombres
+propios del frente para no pisar los de otro.
 
 **De la fundación** (orquestador): `Gemfile`, `config/` (menos lo de arriba), `config/routes.rb`, `config/routes/auth.rb`,
 `db/`, `app/models/*.rb`, `app/lib/`, `app/policies/{application_policy,permisos,navegacion_policy}.rb`,
@@ -128,7 +131,18 @@ Convenciones del esquema que los frentes deben respetar:
 - `facturas.factura_referencia_id` es NULL si la nota referencia un documento fuera del sistema (queda en `documento`).
 - `facturas.sesion_caja_id`, `usuario_id` y `tienda_id` son obligatorios: el store de invoicehn se construye con
   ese contexto (en la prueba de contrato, con `sesiones_caja(:abierta)`).
-- `cajas.bodega_id`: la bodega de la que la venta descuenta stock.
+- `cajas.bodega_id`: la bodega de la que la venta descuenta stock. Siempre una bodega activa: la administración de
+  cajas solo ofrece y acepta bodegas activas de la tienda, tenga o no el módulo inventario (`Caja::Administracion`,
+  contexto `:administracion`), e inventario no desactiva una bodega que usa una caja activa. Si la bodega guardada
+  quedó inactiva (datos anteriores, p. ej. una tienda que bajó de Pro a Básico), la edición de la caja lo avisa y
+  deja reactivarla sin el módulo (`PATCH /admin/cajas/:id/reactivar_bodega`, `gestionar_cajas`).
+- `pagos.token_cobro` (texto, opcional): token de la pantalla de venta (16 a 64 de `A-Z a-z 0-9 - _`,
+  `Pago::FORMATO_TOKEN_COBRO`; vacío → nil). Único por empresa: índice parcial
+  `idx_pagos_token_cobro (empresa_id, token_cobro) WHERE token_cobro IS NOT NULL`. Ver "Idempotencia del cobro".
+- `series_documento.ultimo_numero`: mientras una caja y tipo tenga un solo CAI y ningún documento de ese tipo, la
+  administración deja la serie en `rango_inicial - 1` (puede ser 0) al registrar ese CAI y también al corregirlo
+  (501..1000 → 1..1000 vuelve la serie a 0): la primera factura es la del inicio del rango. Es un UPDATE condicionado
+  al valor leído y a que no haya documentos. Una serie con documentos de ese tipo no se mueve.
 - Anular una factura devuelve stock con un movimiento `anulacion` (+); anular una nota de crédito, `anulacion` (−).
 
 ## Costuras entre frentes (quién llama a quién)
@@ -148,17 +162,46 @@ Facturacion::Emision.new(sesion_caja:, usuario:).emitir!(
 ) # => Factura (01/06) ya guardada con items y `documento`; lanza Facturacion::Error con mensaje para el usuario
 ```
 
+- **Claves de cada línea.** Obligatorias: `producto:` (de la empresa de la sesión) y `cantidad_milesimas:` (Integer).
+  Opcionales: `precio_unit_centavos:` (por omisión el del producto; en una nota, el facturado), `descuento_centavos:`
+  (por omisión 0; en una nota, la parte proporcional del descuento facturado), `descripcion:` (por omisión el nombre
+  del producto), `tipo_isv:` (`"g15" | "g18" | "exento" | "exonerado"`; por omisión la tarifa del producto) y
+  `costo_unit_centavos:` (por omisión el costo promedio del producto). Las tres últimas las usa la nota de crédito
+  para acreditar lo que se facturó, no lo que hoy dice el catálogo. Dinero y cantidades siempre Integer (un Float →
+  `ArgumentError`).
+- **`cliente_identidad`**: el número de identidad (String) o un Hash `{ nombre:, numero:, tipo: "DNI" }` (`tipo` por
+  omisión `"DNI"` si hay número; el DNI son 13 dígitos, con o sin guiones, y se guarda sin ellos). Sobre L 10,000 a
+  consumidor final el SAR pide nombre **y** número: el nombre sale del Hash o del `cliente` sin RTN (un String solo
+  no basta). pos manda `{ nombre:, numero: }` (sin `tipo`).
+- **Quién puede emitir** (respaldo de Pundit para quien llama directo): usuario activo, con membresía activa en la
+  empresa de la sesión y permiso `vender` (`emitir_notas_credito` en una nota de crédito), y solo en **su propia**
+  sesión de caja, salvo los roles con `operar_cajas_tienda` (admin y supervisor), que emiten en cualquier caja de su
+  tienda. Si no, `Facturacion::Error`.
+
 - `emitir!` **no abre su propia transacción de nivel superior**: corre dentro de la del llamador
   (`Factura.transaction(requires_new: true)` para la serie) y usa los adaptadores
   `Facturacion::InvoicehnStore/Sequence/Ledger` con `prices_include_isv: true`.
 - El **Ledger** de invoicehn no escribe nada: la tabla `facturas` es el libro.
+- La fecha fiscal de invoicehn (`Invoicehn.today`: emisión, vigencia del CAI, anulación) es la de Honduras:
+  `config/initializers/invoicehn.rb` la apunta a `Date.current` (`config.time_zone`), no a la zona del proceso.
 - Errores que la caja debe mostrar: CAI vencido o agotado (sin rango vigente), sin sesión abierta,
   identidad faltante sobre L 10,000, nota de crédito a consumidor final sin RTN (bloqueada), modo de precio distinto.
 - Mientras fiscal no se integra, pos programa contra esta firma y la prueba con un doble.
 
 **pos (venta) → kardex y pagos.** `Ventas::Cobrar` (pos) abre la transacción, llama a `Facturacion::Emision#emitir!`,
 crea los `pagos` (efectivo con recibido y vuelto) y llama a `Inventario::Kardex.registrar!(tipo: :venta, ...)` por
-línea con la bodega de la caja (`caja.bodega`). Todo o nada.
+línea con la bodega de la caja (`caja.bodega`). Todo o nada. Una caja con la bodega inactiva no cobra
+(`Ventas::Error` antes de emitir).
+
+**Idempotencia del cobro (`pagos.token_cobro`).** La pantalla de venta lleva un token por carga
+(`SecureRandom.urlsafe_base64(24)`, campo oculto `token_cobro`; uno nuevo también tras un rechazo) y
+`Ventas::Cobrar#cobrar!(token_cobro:)` lo guarda en el pago de la venta. Dentro de la transacción, si ya hay un pago
+con ese token en la empresa: si es de esta sesión de caja y este usuario y es la misma venta (líneas, adquirente,
+forma de pago y recibido o referencia), devuelve esa factura (`repetida?`) sin emitir otra; si no, `Ventas::Error`
+("Esta pantalla ya cobró la venta …"). Si dos envíos llegaran a insertar a la vez, el índice único rechaza el
+segundo (`ActiveRecord::RecordNotUnique`) y se devuelve la factura del primero. Con token no se mira `serie_vista`
+(dos pestañas de la misma caja cobran ventas distintas aunque el carrito sea igual); sin token (una pantalla cargada
+antes de este cambio) sigue la guardia anterior por `serie_vista`.
 
 **fiscal (anulación y nota de crédito) → kardex y pagos.** `Facturacion::Anulacion` registra `anulacion` (+) por línea
 con producto. La nota de crédito (pantalla de fiscal) registra `devolucion` (+) y crea el `pago` de lo devuelto.
@@ -169,6 +212,17 @@ con producto. La nota de crédito (pantalla de fiscal) registra `devolucion` (+)
 Los reportes de diferencias (por cajero, faltantes y sobrantes) usan **lo guardado**:
 `efectivo_esperado_guardado_centavos` y `diferencia_centavos`; lo que pase después del cierre (p. ej. una anulación)
 cambia el calculado pero no el cuadre de ese turno.
+
+**Rutas entre frentes (congeladas).** Además de `<frente>_root_path`:
+- fiscal: `fiscal_imprimir_factura_path(factura)` → `GET /fiscal/facturas/:id/imprimir` (factura o nota de crédito en 80 mm,
+  layout `print`, abre el diálogo de impresión). pos redirige ahí después de cobrar.
+- caja: `caja_abrir_path(caja)` → `GET /caja/cajas/:caja_id/abrir` (formulario de apertura). pos manda ahí si la caja no
+  tiene sesión abierta. Y `caja_cierre_path(sesion_caja)` → `GET /caja/sesiones/:id/cierre`.
+- pos: `pos_venta_path(caja)` → `GET /pos/cajas/:caja_id` (pantalla de venta de esa caja). caja redirige ahí al abrir.
+
+**Store de invoicehn y la factura inmutable.** El store usa `Factura#revertir_emision!` en `delete_document` (solo
+lo llama invoicehn para deshacer una emisión incompleta, y su contrato de pruebas). `save_document` de la forma
+anulada actualiza `estado`, `anulada_at`, `motivo_anulacion` y `documento` (lo único que el modelo deja cambiar).
 
 **Tienda en la caja.** `Current.tienda` es `nil` cuando la membresía cubre todas las tiendas. pos y caja toman la tienda
 de `caja.tienda`, y validan que la caja esté en `Current.tiendas_permitidas`.
@@ -198,6 +252,10 @@ resultado.stock_negativo?  # true => la UI avisa (vender sin stock se permite)
 - `compra` recalcula `productos.costo_centavos` (promedio ponderado por producto en toda la empresa; si el stock
   previo es ≤ 0 toma el costo de la compra; redondeo medio hacia arriba).
 - Bodega y producto de otra empresa (o de otra que el tenant) → `ArgumentError`. Necesita tenant fijado.
+- Bodega inactiva → `Inventario::Kardex::BodegaInactiva` (subclase de `ArgumentError`; `error.bodega`) con un mensaje
+  en español para el usuario ("La bodega X está inactiva: …"), para cualquier tipo de movimiento. Quien llama lo
+  muestra: pos lo evita antes de emitir (`Ventas::Error`), fiscal lo convierte en `Facturacion::Error` (anulación y
+  nota de crédito) e `Inventario::Formulario` lo deja en `errors` (rescata `ArgumentError`).
 - Dentro de la transacción de la venta corre en un savepoint propio (`transaction(requires_new: true)`): si falla,
   movimiento y existencia se deshacen juntos aunque el llamador rescate el error; si la venta se deshace, el kardex
   también. El kardex no se edita (`readonly?`).
@@ -219,6 +277,16 @@ Todo lo demás → `ArgumentError` con un mensaje en español para mostrar al us
 
 `Dinero.lempiras(8550) → "L 85.50"`, `lempiras(-1200) → "-L 12.00"`, `lempiras(nil) → "—"`; solo `Integer`.
 En vistas: helper `lempiras(centavos)` y `cantidad(milesimas, unidad:)` (`DineroHelper`), o `MoneyComponent`.
+
+`Dinero.parse(texto, maximo: Dinero::MAXIMO_CENTAVOS)` lee lempiras escritos → centavos `Integer` (sin Float):
+`parse("1,234.50") → 123450`, `parse("L 85.5") → 8550` (`L`, `L.` o `l` al inicio, opcional), `parse(".50") → 50`,
+`parse("12.300") → 1230` (decimales de más solo si son ceros), `parse("")`/`parse(nil)`/`parse("L") → nil`.
+Gramática de `Cantidad` (comas de miles bien puestas, punto decimal), con **máximo 2 decimales**, sin negativos y con
+tope `MAXIMO_CENTAVOS` = L 1,000,000,000.00 (`maximo: nil` lo quita, para quien aplica un tope propio más bajo).
+Lo demás → `Dinero::Error` (subclase de `ArgumentError`) con mensaje en español y `motivo`
+(`:formato | :negativo | :decimales | :maximo`): `"1,5"`, `"1.234"`, `"-5"`, `"abc"`, `"1,000,000,000.01"`. Solo texto:
+un `Float` o un `Integer` → `TypeError` (un Integer sería ambiguo: ¿lempiras o centavos?). `Pos::Monto` e
+`Inventario::Montos` leen con él y conservan sus mensajes; `Cajas::Monto` tiene su propio tope (L 99,999,999.99).
 
 ### `Reportes::Periodo`
 
@@ -252,6 +320,11 @@ de la empresa), `.rol`, `.tiendas_permitidas`. Lo llena `EmpresaActiva`; no se a
   `skip_after_action :verify_authorized` si aplica). Acceso denegado → 403 con `errores/acceso_denegado`.
 - `NavegacionPolicy`: `panel? pos? caja? inventario? fiscal? reportes? admin? plataforma?` decide qué parciales del
   menú se ven y protege las páginas de relleno.
+- Módulos por tienda: `modulo?(:inventario | :reportes)` en `ApplicationPolicy` (alguna tienda de la membresía lo tiene;
+  `Membresia#tiendas_con_modulo` da los ids). Lo que es de un módulo lo pide en su política además del permiso.
+- Formatos: un controlador responde solo HTML; una extensión que no sirve (`.json`) da 406 antes de la acción.
+  Para exportar: `permitir_formatos :xlsx, :pdf, :text` (Reportes::BaseController).
+- Booleanos NOT NULL: `valida_booleano :activa` en el modelo (un campo en blanco vuelve con 422, no 500).
 
 ### `EmpresaActiva` (concern de `ApplicationController`)
 
@@ -270,6 +343,8 @@ plataforma lo usa y autoriza con `plataforma?`; consulta con `ActsAsTenant.witho
   `font-display` (Space Grotesk), `animate-entra animate-linea animate-pulso animate-anillo`; clases `tarjeta`,
   `tarjeta-viva`, `boton-primario`, `boton-secundario`, `campo`, `etiqueta`, `cifra`, `fondo-puntos`.
   Escriba las clases completas (Tailwind no ve clases armadas con interpolación).
+  Contraste (`docs/DECISIONES.md`): `text-acento` y `text-exito` solo para texto grande o íconos; el texto pequeño
+  usa `text-cyan-800` / `text-emerald-700` (y `text-red-700` sobre fondos suaves de error).
 - Layouts: `application` (menú lateral + barra con la empresa activa), `sesion` (login y escoger empresa),
   `print` (80 mm, negro sobre blanco, `@page { size: 80mm auto }`). Movimiento solo con CSS, corto, y respeta
   `prefers-reduced-motion`.
@@ -277,7 +352,7 @@ plataforma lo usa y autoriza con `plataforma?`; consulta con `ActsAsTenant.witho
   Dentro, `enlace_navegacion "Texto", ruta, icono: :caja` (íconos en `NavegacionHelper::ICONOS`).
 - Componentes (`app/components/`, interfaz congelada; ver el comentario de cada uno):
   `BadgeComponent.new(tono:, punto:)`, `KpiCardComponent.new(titulo:, valor:, detalle:, tono:)`,
-  `MoneyComponent.new(centavos:, signo:)`, `TablaComponent.new(filas:, vacio:, id:)` con `t.columna("Título",
+  `MoneyComponent.new(centavos:, signo:)`, `TablaComponent.new(filas:, vacio:, id:, ilustracion: :carpetas)` con `t.columna("Título",
   alinear: :derecha) { |fila| ... }`, `ModalComponent.new(id:, titulo:)` con `with_pie` y
   `ModalComponent.disparador(id)`, `EstadoVacioComponent.new(titulo:, descripcion:)` con `with_accion`,
   `FlashComponent.new(flash:)`, `PageHeaderComponent.new(titulo:, subtitulo:)` con `with_acciones`.
@@ -310,7 +385,9 @@ plataforma lo usa y autoriza con `plataforma?`; consulta con `ActsAsTenant.witho
     CI corre `bin/qa --final` con `QA_SIN_RENDIMIENTO=1`: concurrencia y respaldo corren en cada PR; rendimiento
     (tiempos) solo en local.
 - System tests: `ApplicationSystemTestCase` (Chrome headless, 1400×1000, con el arreglo de Chrome 158 y la consola
-  del navegador disponible en `page.driver.browser.logs.get(:browser)`).
+  del navegador disponible en `page.driver.browser.logs.get(:browser)`). El `setup` vacía la consola (cada prueba ve
+  solo lo suyo; `consola_del_navegador` lee y vacía, `errores_de_consola_del_navegador` da los SEVERE) y
+  `Capybara.enable_aria_label = true` (`fill_in`, `click_on`... encuentran también por `aria-label`).
 - `bin/qa` = `bin/ci`: rubocop, bundler-audit, importmap audit, brakeman, zeitwerk, pruebas, system tests, seeds,
   `qa:criterios` y `qa:tenant`. CI de GitHub corre `bin/qa --final` (sin las de rendimiento).
 - `qa:criterios` (`Qa::Criterios`): cada fila del plan una sola vez en `test/criterios.yml`; un criterio `cumplido`
@@ -322,3 +399,28 @@ plataforma lo usa y autoriza con `plataforma?`; consulta con `ActsAsTenant.witho
 `bin/rails db:seed` (idempotente) imprime los usuarios demo; `bin/rails runner db/seeds/rendimiento.rb` carga 5,000
 productos con `insert_all`. Los seeds son de la fundación. En producción `db:seed` no carga los datos demo
 (usuarios con contraseña conocida) salvo con `SEED_DEMO=1` a propósito.
+
+## Clínica dental (diciembre 2026): compras, consumo y servicios
+
+La fundación ya trae el esquema (migración `20261206000017`, Active Storage instalado sin rutas públicas), los modelos
+`Compra`, `OrdenConsumo`, `RecetaItem`, `Producto#servicio`, el tipo de kardex `consumo` (salida), el permiso
+`registrar_consumo` (admin, bodeguero), `MovimientoInventarioPolicy#consumo?` y las rutas. Cada frente agrega su enlace en `app/views/navegacion/_inventario.html.erb` (compras cambia "Compras" a `inventario_compras_path`; consumo agrega "Consumo interno" con `policy(MovimientoInventario).consumo?`).
+`Inventario::Kardex.registrar!` acepta `compra:` y `orden_consumo:` y rechaza un servicio (`Inventario::Kardex::SinStock`).
+
+| Frente | Dueño de |
+|---|---|
+| compras | `Compra::Registro`, `Inventario::ComprasController` (index, new, create, show, foto), `app/views/inventario/compras/`, `app/models/inventario/compra*.rb`, (usa el Stimulus genérico `inventario--lineas` de la fundación), `CompraPolicy` |
+| consumo | `OrdenConsumo::Registro`, `Inventario::ConsumosController`, `app/views/inventario/consumos/`, `app/models/inventario/consumo*.rb`, `OrdenConsumoPolicy` |
+| servicios | `Producto::Servicio`, `RecetaItem::Receta`, `Inventario::RecetasController`, `app/views/inventario/recetas/`, el campo "servicio" del formulario de productos, y en pos/fiscal: no mover stock de servicios y registrar el `consumo` de su receta al vender (y revertirlo al anular) |
+
+Los tres pueden tocar `config/locales/inventario.es.yml` (agregar claves, no cambiar las que hay).
+
+### Costuras nuevas (clínica, ya integradas)
+- **pos → kardex (servicios):** `Ventas::Cobrar` no registra `venta` para un servicio. Por cada fila de su receta registra
+  `consumo` (−round(cantidad × receta / 1000)) con `referencia` = número de la factura y sin `orden_consumo_id`.
+  El costo de la línea de factura del servicio es el costo de su receta.
+- **fiscal → kardex:** `Facturacion::Anulacion` revierte esos consumos con `anulacion` (+), con la cantidad y el costo que
+  se registraron. Los reconoce por la referencia de la factura y `orden_consumo_id` nulo, así que **toda orden de consumo
+  manual debe llevar `orden_consumo_id`**. `Facturacion::NotaCredito` no devuelve stock de un servicio ni de sus insumos.
+- **Compras y consumo:** `Compra` y `OrdenConsumo` agrupan sus movimientos (`compra_id` y `orden_consumo_id`). El kardex
+  enlaza cada movimiento a su documento.

@@ -1,0 +1,44 @@
+<% content_for :title, "Traslado entre bodegas" %>
+<%= render PageHeaderComponent.new(titulo: "Traslado entre bodegas",
+                                   subtitulo: "Sale de una bodega y entra en otra, con la misma referencia en el kardex.") %>
+
+<% bodegas = @traslado.bodegas.ordenadas.includes(:tienda) %>
+<%= render "inventario/buscador_producto", url: new_inventario_traslado_path %>
+
+<%= form_with model: @traslado, url: inventario_traslados_path, class: "tarjeta animate-entra flex max-w-3xl flex-col gap-5 p-6",
+              id: "form-traslado" do |f| %>
+  <%= inventario_errores(@traslado) %>
+
+  <div class="grid gap-4 sm:grid-cols-2">
+    <div class="sm:col-span-2">
+      <%= f.label :producto_id, "Producto", class: "etiqueta" %>
+      <%= f.select :producto_id, inventario_opciones_productos(@traslado.producto_id), { include_blank: "Escoja el producto" },
+                   class: inventario_clase_campo(@traslado, :producto_id), required: true %>
+    </div>
+    <div>
+      <%= f.label :bodega_origen_id, "Bodega de origen", class: "etiqueta" %>
+      <%= f.select :bodega_origen_id, inventario_opciones_bodegas(bodegas, @traslado.bodega_origen_id), { include_blank: "Escoja la bodega" },
+                   class: inventario_clase_campo(@traslado, :bodega_origen_id), required: true %>
+    </div>
+    <div>
+      <%= f.label :bodega_destino_id, "Bodega de destino", class: "etiqueta" %>
+      <%= f.select :bodega_destino_id, inventario_opciones_bodegas(bodegas, @traslado.bodega_destino_id), { include_blank: "Escoja la bodega" },
+                   class: inventario_clase_campo(@traslado, :bodega_destino_id), required: true %>
+    </div>
+    <div>
+      <%= f.label :cantidad, "Cantidad", class: "etiqueta" %>
+      <%= f.text_field :cantidad, class: "#{inventario_clase_campo(@traslado, :cantidad)} cifra", required: true, inputmode: "decimal",
+                       placeholder: "12" %>
+      <p class="mt-1 text-xs text-tenue">No puede pasar de la existencia en la bodega de origen.</p>
+    </div>
+    <div>
+      <%= f.label :nota, "Nota", class: "etiqueta" %>
+      <%= f.text_field :nota, class: "campo", placeholder: "Opcional" %>
+    </div>
+  </div>
+
+  <div class="flex flex-wrap gap-2">
+    <%= f.submit "Registrar traslado", class: "boton-primario" %>
+    <%= link_to "Cancelar", inventario_existencias_path, class: "boton-secundario" %>
+  </div>
+<% end %>

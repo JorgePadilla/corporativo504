@@ -5,16 +5,45 @@
     <%= render "layouts/compartido/head" %>
   </head>
 
-  <body class="fondo-puntos flex min-h-screen items-center justify-center p-6">
-    <div class="w-full max-w-md">
-      <div class="mb-6 flex items-center justify-center gap-2.5">
-        <span class="flex size-10 items-center justify-center rounded-xl bg-linear-135 from-primario to-acento font-display text-lg font-bold text-white">5</span>
-        <span class="font-display text-xl font-bold"><%= Rails.configuration.x.app_name %></span>
-      </div>
-      <div class="tarjeta animate-entra p-7 shadow-xl shadow-indigo-900/5">
-        <div class="mb-4"><%= render FlashComponent.new(flash: flash) %></div>
-        <%= yield %>
-      </div>
+  <body class="fondo-aurora min-h-screen">
+    <div class="mx-auto grid min-h-screen w-full max-w-6xl items-center gap-12 p-6 lg:grid-cols-[1.15fr_1fr] lg:px-10">
+      <%# Panel de marca: solo en pantallas grandes. %>
+      <section class="hidden flex-col gap-7 lg:flex" id="marca-sesion">
+        <div class="animate-entra flex items-center gap-3">
+          <span class="marca-504 brillo size-12 text-xl">5</span>
+          <span class="font-display text-2xl font-bold tracking-tight"><%= Rails.configuration.x.app_name %></span>
+        </div>
+        <div class="animate-entra retraso-1">
+          <p class="font-display text-4xl font-bold leading-tight tracking-tight text-texto xl:text-5xl">
+            Venda, facture y <span class="texto-degradado">cuadre su caja</span> sin enredos.
+          </p>
+          <p class="mt-4 max-w-md text-lg text-tenue">
+            Punto de venta con factura del SAR, inventario por bodega y cierre de caja para negocios de Honduras.
+          </p>
+        </div>
+        <%= image_tag "ilustraciones/store-discount-open.svg", alt: "", "aria-hidden": true, class: "animate-flota retraso-2 w-full max-w-lg",
+                                                           data: { ilustracion: "store-discount-open" } %>
+        <ul class="animate-entra retraso-3 flex flex-wrap gap-2 text-sm font-medium text-texto">
+          <li class="vidrio rounded-full px-3.5 py-1.5">CAI y correlativo del SAR</li>
+          <li class="vidrio rounded-full px-3.5 py-1.5">Kardex por bodega</li>
+          <li class="vidrio rounded-full px-3.5 py-1.5">Cierre diario de caja</li>
+        </ul>
+      </section>
+
+      <main class="w-full max-w-md justify-self-center">
+        <div class="animate-entra mb-6 flex items-center justify-center gap-2.5 lg:hidden">
+          <span class="marca-504 brillo size-10 text-lg">5</span>
+          <span class="font-display text-xl font-bold"><%= Rails.configuration.x.app_name %></span>
+        </div>
+        <div class="tarjeta-vidrio animate-entra relative overflow-hidden p-7 sm:p-8">
+          <span class="absolute inset-x-0 top-0 h-1 bg-linear-90 from-primario via-indigo-400 to-acento" aria-hidden="true"></span>
+          <div class="mb-4 empty:hidden"><%= render FlashComponent.new(flash: flash) %></div>
+          <%= yield %>
+        </div>
+        <p class="animate-aparece retraso-4 mt-6 text-center text-xs text-tenue">
+          © <%= Date.current.year %> <%= Rails.configuration.x.app_name %> · Hecho en Honduras
+        </p>
+      </main>
     </div>
   </body>
 </html>

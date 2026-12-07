@@ -29,7 +29,7 @@ gem "prawn"
 gem "prawn-table"
 gem "litestream"
 gem "aws-sdk-s3", require: false
-gem "invoicehn", "~> 0.3"
+gem "invoicehn", "~> 0.4"
 
 # Windows does not include zoneinfo files, so bundle the tzinfo-data gem
 gem "tzinfo-data", platforms: %i[ windows jruby ]

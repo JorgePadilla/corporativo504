@@ -1,0 +1,45 @@
+<% content_for :title, "Venta · #{@caja.nombre}" %>
+<% content_for :head do %>
+  <style>
+    @keyframes pos-trazo { from { stroke-dashoffset: 48; } to { stroke-dashoffset: 0; } }
+    .pos-check { stroke-dasharray: 48; animation: pos-trazo 0.5s 0.15s ease-out both; }
+    .pos-cobrar { transition: transform 0.12s, box-shadow 0.2s; }
+    .pos-cobrar:not(:disabled):hover { transform: translateY(-2px); box-shadow: 0 16px 30px -12px rgb(79 70 229 / 0.75); }
+    .pos-tarjeta:active { transform: scale(0.97); }
+  </style>
+<% end %>
+
+<div class="flex flex-col gap-5" id="pos-venta"
+     data-controller="pos--venta"
+     data-pos--venta-lineas-value="<%= @lineas_iniciales.to_json %>"
+     data-pos--venta-umbral-identidad-value="1000000"
+     data-pos--venta-bloqueado-value="<%= @cai.bloqueado? %>"
+     data-pos--venta-clientes-url-value="<%= pos_clientes_path %>"
+     data-pos--venta-productos-url-value="<%= pos_productos_path(@caja) %>">
+  <%= render "pos/ventas/encabezado" %>
+
+  <div class="flex flex-wrap items-start gap-5">
+    <section aria-label="Productos" class="animate-entra flex min-w-0 flex-[3_1_460px] flex-col gap-3.5">
+      <%= form_with url: pos_productos_path(@caja), method: :get, id: "pos-busqueda", role: "search",
+                    data: { turbo_frame: "pos-productos", pos__venta_target: "busquedaForm" } do %>
+        <label class="flex h-12 items-center gap-2.5 rounded-2xl border border-borde bg-superficie px-3.5 focus-within:border-primario focus-within:ring-2 focus-within:ring-primario/30">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="text-tenue" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+          <input type="search" name="q" autocomplete="off" <%= "autofocus" unless @venta %> placeholder="Buscar producto o escanear código"
+                 aria-label="Buscar producto o escanear código"
+                 class="flex-1 border-0 bg-transparent text-[15px] text-texto outline-none placeholder:text-tenue focus:ring-0"
+                 data-pos--venta-target="busqueda"
+                 data-action="input->pos--venta#buscar keydown.enter->pos--venta#escanear">
+        </label>
+      <% end %>
+
+      <%= turbo_frame_tag "pos-productos", data: { pos__venta_target: "frame", action: "turbo:frame-load->pos--venta#productosCargados" } do %>
+        <%= render "pos/productos/lista", productos: @productos, existencias: @existencias, categorias: @categorias,
+                                           categoria: nil, q: "", exacto: nil %>
+      <% end %>
+    </section>
+
+    <%= render "pos/ventas/carrito" %>
+  </div>
+
+  <%= render "pos/ventas/venta_lista", venta: @venta if @venta %>
+</div>

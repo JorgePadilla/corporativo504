@@ -1,0 +1,117 @@
+<%# Venta actual: carrito (Stimulus pos--venta), cliente, forma de pago y COBRAR. Las líneas las pinta el controlador
+    de Stimulus a partir de la plantilla; el servidor recalcula todo (precios del catálogo, invoicehn). %>
+<% datos = @datos || {} %>
+<% forma_actual = datos[:forma].presence_in(Pago::Cobro::FORMAS_COBRO.keys) || "efectivo" %>
+<aside aria-label="Venta actual" class="animate-entra flex min-w-0 flex-[2_1_360px] flex-col gap-3.5 rounded-[20px] border border-borde bg-superficie/90 p-5 shadow-[0_24px_48px_-28px_rgb(15_23_42/0.35)] backdrop-blur">
+  <%= form_with url: pos_cobros_path(@caja), id: "pos-cobro", class: "flex flex-col gap-3.5",
+                data: { pos__venta_target: "formulario", action: "submit->pos--venta#cobrar turbo:submit-end->pos--venta#terminado" } do %>
+    <%= hidden_field_tag :token_cobro, @token_cobro, id: "pos-token-cobro" %>
+    <%= hidden_field_tag :serie_vista, @cai.ultimo_numero, id: "pos-serie-vista" %>
+
+    <div class="flex items-baseline justify-between">
+      <h2 class="font-display text-lg font-bold">Venta actual</h2>
+      <span class="text-xs text-tenue">Precios con ISV incluido</span>
+    </div>
+
+    <fieldset class="flex flex-col gap-2">
+      <legend class="sr-only">Cliente</legend>
+      <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        <label class="flex flex-col gap-1 text-[13px] text-tenue">RTN o identidad
+          <input type="text" name="cliente_documento" value="<%= datos[:cliente_documento] %>" placeholder="CONSUMIDOR FINAL"
+                 inputmode="numeric" autocomplete="off" class="campo py-2 text-sm"
+                 data-pos--venta-target="clienteDocumento" data-action="change->pos--venta#buscarCliente">
+        </label>
+        <label class="flex flex-col gap-1 text-[13px] text-tenue">Nombre del cliente
+          <input type="text" name="cliente_nombre" value="<%= datos[:cliente_nombre] %>" placeholder="Opcional" autocomplete="off"
+                 class="campo py-2 text-sm" data-pos--venta-target="clienteNombre">
+        </label>
+      </div>
+      <p class="text-xs text-tenue" data-pos--venta-target="clienteAviso" aria-live="polite">RTN (14 dígitos) o identidad (13). Opcional hasta L 10,000.00.</p>
+    </fieldset>
+
+    <p class="py-7 text-center text-tenue" data-pos--venta-target="vacio">Toca un producto o escanea su código para agregarlo.</p>
+    <div class="flex flex-col" data-pos--venta-target="lineas" id="pos-lineas" aria-live="polite"></div>
+
+    <template data-pos--venta-target="plantilla">
+      <div class="animate-linea grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2.5 border-b border-borde/70 py-2.5" data-linea>
+        <input type="hidden" name="lineas[][producto_id]" data-campo="producto_id">
+        <div class="min-w-0">
+          <div class="font-semibold leading-snug" data-campo="nombre"></div>
+          <div class="cifra text-xs text-tenue" data-campo="detalle"></div>
+          <div class="hidden text-xs font-medium text-acento" data-campo="descuento_texto"></div>
+          <label class="mt-1 hidden items-center gap-1.5 text-xs text-tenue" data-campo="descuento_caja">Descuento L
+            <input type="text" name="lineas[][descuento]" inputmode="decimal" autocomplete="off" placeholder="0.00"
+                   class="cifra w-20 rounded-lg border border-borde px-2 py-1 text-right text-sm text-texto focus:border-primario focus:outline-none"
+                   data-campo="descuento" data-action="change->pos--venta#cambiarDescuento">
+          </label>
+          <div class="hidden text-xs font-medium text-error" data-campo="error" role="alert"></div>
+        </div>
+        <div class="flex items-center gap-1">
+          <button type="button" class="size-8 rounded-lg border border-borde bg-superficie text-base text-texto hover:border-primario"
+                  data-campo="menos" data-action="pos--venta#menos">−</button>
+          <input type="text" name="lineas[][cantidad]" inputmode="decimal" autocomplete="off"
+                 class="cifra w-16 rounded-lg border border-borde px-1.5 py-1 text-center text-sm text-texto focus:border-primario focus:outline-none"
+                 data-campo="cantidad" data-action="change->pos--venta#cambiarCantidad keydown.enter->pos--venta#confirmarCantidad">
+          <button type="button" class="size-8 rounded-lg border border-borde bg-superficie text-base text-texto hover:border-primario"
+                  data-campo="mas" data-action="pos--venta#mas">+</button>
+        </div>
+        <div class="flex min-w-[84px] flex-col items-end gap-0.5">
+          <strong class="cifra" data-campo="valor"></strong>
+          <button type="button" class="text-[11px] font-medium text-primario hover:text-primario-oscuro"
+                  data-campo="boton_descuento" data-action="pos--venta#mostrarDescuento">Descuento</button>
+        </div>
+      </div>
+    </template>
+
+    <dl class="cifra grid grid-cols-[1fr_auto] gap-x-3 gap-y-1.5 text-[13px] text-tenue">
+      <dt>Artículos</dt><dd class="text-right" data-pos--venta-target="articulos">0</dd>
+      <dt>Descuentos</dt><dd class="text-right" data-pos--venta-target="descuentos">L 0.00</dd>
+      <dt class="col-span-2 text-xs">El desglose de ISV por tarifa lo calcula la factura al cobrar.</dt>
+    </dl>
+
+    <div class="flex items-baseline justify-between border-t border-dashed border-borde pt-2.5">
+      <span class="font-semibold tracking-widest text-tenue">TOTAL</span>
+      <strong class="cifra font-display text-4xl text-primario [text-shadow:0_0_28px_rgb(79_70_229/0.3)]" data-pos--venta-target="total" id="pos-total">L 0.00</strong>
+    </div>
+
+    <div role="radiogroup" aria-label="Forma de pago" class="grid grid-cols-4 gap-1.5">
+      <% Pago::Cobro::FORMAS_COBRO.each do |valor, etiqueta| %>
+        <label class="flex min-h-11 cursor-pointer items-center justify-center rounded-xl border border-borde bg-superficie text-[13px] font-semibold text-texto transition-colors has-checked:border-primario has-checked:bg-primario-suave has-checked:text-primario has-focus-visible:ring-2 has-focus-visible:ring-primario/30">
+          <input type="radio" name="forma" value="<%= valor %>" class="sr-only" <%= "checked" if valor == forma_actual %>
+                 data-pos--venta-target="forma" data-action="change->pos--venta#cambiarForma">
+          <%= etiqueta %>
+        </label>
+      <% end %>
+    </div>
+
+    <div class="flex flex-col gap-2 rounded-xl bg-fondo/70 p-3" data-pos--venta-target="panelEfectivo">
+      <div class="flex flex-wrap gap-1.5">
+        <button type="button" class="rounded-lg border border-borde bg-superficie px-3 py-2 text-[13px] font-medium hover:border-primario"
+                data-action="pos--venta#exacto">Exacto</button>
+        <% [ 10_000, 20_000, 50_000, 100_000 ].each do |billete| %>
+          <button type="button" class="cifra rounded-lg border border-borde bg-superficie px-3 py-2 text-[13px] font-medium hover:border-primario"
+                  data-action="pos--venta#billete" data-pos--venta-centavos-param="<%= billete %>"><%= lempiras(billete).sub(".00", "") %></button>
+        <% end %>
+      </div>
+      <label class="flex items-center justify-between gap-3 text-sm text-tenue">Efectivo recibido
+        <input type="text" name="efectivo_recibido" value="<%= datos[:efectivo_recibido] %>" inputmode="decimal" autocomplete="off"
+               placeholder="Exacto" class="cifra w-32 rounded-lg border border-borde bg-superficie px-2.5 py-1.5 text-right text-texto focus:border-primario focus:outline-none"
+               data-pos--venta-target="recibido" data-action="input->pos--venta#actualizar">
+      </label>
+      <div class="cifra flex justify-between">
+        <span class="text-tenue">Vuelto</span>
+        <strong class="text-exito" data-pos--venta-target="vuelto" id="pos-vuelto">L 0.00</strong>
+      </div>
+    </div>
+
+    <label class="hidden flex-col gap-1 text-[13px] text-tenue" data-pos--venta-target="panelReferencia">Referencia (voucher o número de transferencia, opcional)
+      <input type="text" name="referencia" value="<%= datos[:referencia] %>" autocomplete="off" class="campo py-2 text-sm">
+    </label>
+
+    <button type="submit" id="pos-cobrar" disabled
+            class="pos-cobrar min-h-14 rounded-2xl bg-linear-135 from-primario to-indigo-700 font-display text-lg font-bold tracking-wide text-white disabled:cursor-not-allowed disabled:from-indigo-300 disabled:to-indigo-300"
+            data-pos--venta-target="cobrar" data-turbo-submits-with="Cobrando…">
+      COBRAR <span class="cifra" data-pos--venta-target="totalBoton">L 0.00</span>
+    </button>
+  <% end %>
+</aside>

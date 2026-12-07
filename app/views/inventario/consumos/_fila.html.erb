@@ -1,0 +1,28 @@
+<%# Una línea de la orden de consumo. Locales: linea (Inventario::ConsumoLinea), indice (número o NUEVA en la plantilla),
+    opciones (productos ya calculados para todas las filas). Los errores van debajo de su campo. %>
+<% base = "inventario_consumo[lineas][#{indice}]" %>
+<% id = "consumo_linea_#{indice}" %>
+<div class="grid gap-3 rounded-xl border border-borde bg-superficie/60 p-3 sm:grid-cols-[minmax(0,1fr)_10rem_auto] sm:items-start"
+     data-inventario--lineas-target="fila">
+  <div>
+    <%= label_tag "#{id}_producto_id", "Producto", class: "etiqueta" %>
+    <%= select_tag "#{base}[producto_id]", options_for_select(opciones, linea.producto_id.to_s),
+                   include_blank: "Escoja el insumo", id: "#{id}_producto_id", class: consumo_clase_campo(linea, :producto_id),
+                   aria: { invalid: linea.errors[:producto_id].any? || nil } %>
+    <% linea.errors.full_messages_for(:producto_id).each do |mensaje| %>
+      <p class="mt-1 text-xs text-red-700" data-error="producto"><%= mensaje %></p>
+    <% end %>
+  </div>
+  <div>
+    <%= label_tag "#{id}_cantidad", "Cantidad", class: "etiqueta" %>
+    <%= text_field_tag "#{base}[cantidad]", linea.cantidad, id: "#{id}_cantidad", inputmode: "decimal", placeholder: "1",
+                       autocomplete: "off", class: "#{consumo_clase_campo(linea, :cantidad)} cifra",
+                       aria: { invalid: linea.errors[:cantidad].any? || nil } %>
+    <% linea.errors.full_messages_for(:cantidad).each do |mensaje| %>
+      <p class="mt-1 text-xs text-red-700" data-error="cantidad"><%= mensaje %></p>
+    <% end %>
+  </div>
+  <div class="sm:pt-7">
+    <button type="button" class="boton-secundario px-3 py-2 text-sm" data-action="inventario--lineas#quitar">Quitar</button>
+  </div>
+</div>
