@@ -17,7 +17,7 @@ class ComprasPantallasTest < ActionDispatch::IntegrationTest
     iniciar_sesion(usuarios(:bodeguero))
     get new_inventario_compra_path
     assert_response :success
-    assert_select "#form-compra[data-controller='inventario--lineas']"
+    assert_select "#form-compra[data-controller~='inventario--lineas'][data-controller~='inventario--escaner']"
     assert_select "#lineas-compra .fila-compra", 3
     assert_select "template[data-inventario--lineas-target=plantilla] select[name='inventario_compra[lineas][NUEVA][producto_id]']"
 

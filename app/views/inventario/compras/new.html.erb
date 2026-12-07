@@ -7,11 +7,11 @@
 <% end %>
 
 <% if @catalogo_grande %>
-  <%= render "inventario/buscador_producto", url: new_inventario_compra_path %>
+  <%= render "inventario/buscador_producto", url: new_inventario_compra_path, enfocar: false %>
 <% end %>
 
 <%= form_with model: @compra, url: inventario_compras_path, class: "tarjeta animate-entra flex max-w-5xl flex-col gap-6 p-6",
-              id: "form-compra", data: { controller: "inventario--lineas" } do |f| %>
+              id: "form-compra", data: inventario_datos_escaner("lineas", controladores: [ "inventario--lineas" ]) do |f| %>
   <%= inventario_errores(@compra) %>
 
   <fieldset class="grid gap-4 sm:grid-cols-2">
@@ -49,6 +49,7 @@
 
   <fieldset class="flex flex-col gap-3">
     <legend class="mb-1 font-display text-lg font-semibold text-texto">Productos de la factura</legend>
+    <%= render "inventario/escaner", ayuda: "Cada lectura suma 1: si entraron 8 llantas iguales, escanee 8 veces o escriba la cantidad. El costo se llena con el promedio; cámbielo al de la factura." %>
     <p class="text-sm text-tenue">
       Cantidad en la unidad del producto: entera si es UND, con punto si es LB (2.5). Las filas vacías no se toman en cuenta.
     </p>

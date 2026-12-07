@@ -25,12 +25,23 @@ module Inventario::InventarioHelper
     texto = buscar.is_a?(String) ? buscar.strip : ""
     activos = Producto.activos.con_stock # un servicio no se compra, ni se ajusta, ni se traslada
     productos = activos.buscar(texto).ordenados.limit(LIMITE_OPCIONES_PRODUCTOS).to_a
-    seleccionado = seleccionado.presence || (activos.find_by(codigo: texto)&.id if texto.present?)
+    seleccionado = seleccionado.presence || Producto.por_codigo(texto)&.id
     if seleccionado.present? && productos.none? { |producto| producto.id == seleccionado.to_s.to_i }
       productos.unshift(*activos.where(id: seleccionado.to_s.to_i))
     end
-    opciones = productos.map { |p| [ "#{p.nombre} · #{p.codigo} (#{p.unidad})", p.id ] }
+    opciones = productos.map { |p| [ p.opcion_movimiento, p.id ] }
     options_for_select(opciones, seleccionado)
+  end
+
+  # data-* del formulario con el escáner (Stimulus inventario--escaner, junto a los controladores que ya tenga).
+  # modo: "lineas" (compras, consumos) o "una" (ajustes, traslados). El enlace para crear un código desconocido
+  # solo a quien puede crear productos.
+  def inventario_datos_escaner(modo, controladores: [])
+    datos = { controller: [ *controladores, "inventario--escaner" ].join(" "),
+              "inventario--escaner-url-value": por_codigo_inventario_productos_path,
+              "inventario--escaner-modo-value": modo }
+    datos["inventario--escaner-crear-url-value"] = new_inventario_producto_path if policy(Producto).create?
+    datos
   end
 
   def inventario_opciones_bodegas(bodegas, seleccionada)

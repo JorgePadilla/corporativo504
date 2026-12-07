@@ -21,7 +21,22 @@ module Inventario
     end
 
     def new
-      @producto = authorize Producto.new(unidad: "UND", tipo_isv: "g15")
+      # ?codigo= viene del escáner cuando el código no existe ("Crear producto con este código").
+      codigo = params[:codigo].is_a?(String) ? params[:codigo].squish.presence : nil
+      @producto = authorize Producto.new(unidad: "UND", tipo_isv: "g15", codigo: codigo)
+    end
+
+    # El escáner de compras, consumos, ajustes y traslados (Stimulus inventario--escaner) busca el código leído:
+    #   { encontrado: true, id:, codigo:, nombre:, unidad:, opcion:, costo: "17.00" | nil } o { encontrado: false }
+    # El costo promedio solo va a quien puede verlo; los servicios no se encuentran (no llevan stock).
+    def por_codigo
+      authorize Producto, :index?
+      producto = Producto.por_codigo(params[:codigo])
+      return render json: { encontrado: false } unless producto
+
+      costo = Inventario::Montos.texto(producto.costo_centavos) if policy(Producto).ver_costos? && producto.costo_centavos.positive?
+      render json: { encontrado: true, id: producto.id, codigo: producto.codigo, nombre: producto.nombre, unidad: producto.unidad,
+                     opcion: producto.opcion_movimiento, costo: costo }
     end
 
     def create

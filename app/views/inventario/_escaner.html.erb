@@ -1,0 +1,10 @@
+<%# Campo de la pistola (Stimulus inventario--escaner, en el formulario que lo contiene). Locales: ayuda (texto bajo el campo). %>
+<div class="rounded-xl border border-primario/30 bg-primario-suave/50 p-4" id="escaner">
+  <%= label_tag :escanear, "Escanear", class: "etiqueta" %>
+  <%= text_field_tag :escanear, nil, name: nil, id: "escanear", class: "campo", autofocus: true, autocomplete: "off",
+                     placeholder: "Apunte la pistola a la etiqueta", aria: { describedby: "ayuda-escaner mensaje-escaner" },
+                     data: { inventario__escaner_target: "campo", action: "keydown.enter->inventario--escaner#leer" } %>
+  <p class="mt-1 text-xs text-tenue" id="ayuda-escaner"><%= ayuda %></p>
+  <p class="mt-2 min-h-5 text-sm font-medium data-[tono=error]:text-red-700 data-[tono=exito]:text-exito" id="mensaje-escaner"
+     aria-live="polite" data-inventario--escaner-target="mensaje"></p>
+</div>

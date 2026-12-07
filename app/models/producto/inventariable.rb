@@ -28,6 +28,16 @@ module Producto::Inventariable
   end
 
   class_methods do
+    # El producto de un código escaneado: activo y con stock (un servicio no entra ni sale de bodega). Si el código
+    # exacto no existe, prueba sin distinguir mayúsculas (la pistola con Bloq Mayús teclea "ll2055516mi").
+    def por_codigo(texto)
+      texto = texto.is_a?(String) ? texto.strip : ""
+      return if texto.empty?
+
+      candidatos = activos.con_stock
+      candidatos.find_by(codigo: texto) || candidatos.where("lower(productos.codigo) = lower(?)", texto).order(:id).first
+    end
+
     def categorias = where.not(categoria: nil).distinct.order(:categoria).pluck(:categoria)
 
     # { producto_id => milésimas } sumando las existencias de esas bodegas (sin fila = sin entrada en el hash).
@@ -51,6 +61,9 @@ module Producto::Inventariable
       Rational(milesimas_por_centavo, Cantidad::ESCALA).round(half: :up)
     end
   end
+
+  # Texto del producto en los selectores de compras, ajustes, traslados y consumos.
+  def opcion_movimiento = "#{nombre} · #{codigo} (#{unidad})"
 
   # Precio con ISV en lempiras, como lo escribe la persona ("85.50"). Se guarda en precio_centavos.
   def precio_lempiras = @precio_lempiras || Inventario::Montos.texto(precio_centavos)
