@@ -36,3 +36,43 @@ un distribuidor (en Honduras o en EE. UU.) que emita la certificación.
 
 **Decisión (5 de diciembre de 2026):** se estandariza la **Rongta RP326** con PC. La Star TSP143IV queda como opción
 para un cliente que necesite imprimir desde tabletas (requeriría CloudPRNT).
+
+## Etiquetas y escáner (investigación del 6 de diciembre de 2026, prospecto llantera)
+
+Precios vistos ese día en resultados de búsqueda, en USD, **sin courier ni impuestos**. Varios son de listados con cupón
+o sin fecha clara: hay que confirmarlos antes de cotizar.
+
+### Pistola
+
+- **Tiene que ser 2D (imager)** para leer QR, que es el formato por defecto. Una 2D también lee las barras 1D (Code 128).
+- Con cable USB es la más simple: se conecta como un teclado, sin driver ni app. La inalámbrica (2.4G o Bluetooth con base) sirve si el bodeguero escanea lejos de la PC.
+- Referencias:
+  - Inateck 2D con cable USB ([B0H1FTBM7G](https://www.amazon.com/dp/B0H1FTBM7G)) y con base ([B0H33H4B5Q](https://www.amazon.com/dp/B0H33H4B5Q)): no salió el precio.
+  - Inateck 2D Bluetooth/2.4G/USB: unos $36 con cupón.
+  - Tera y NETUM: tienen modelos 2D en el mismo rango; no salió un precio confiable.
+- **Distribución de teclado:** la pistola teclea como un teclado de EE. UU. Si la PC tiene teclado latinoamericano, `/`, `-` o `'` salen cambiados.
+  - Por eso los códigos recomendados son solo letras y números, y la app avisa cuando un código no lo es.
+  - Muchas pistolas se pueden configurar con la distribución "Latin America" escaneando un código del manual. Se prueba con la primera que se compre.
+- El sufijo debe ser **Enter (CR)**, que es lo normal de fábrica: la app agrega el producto al recibir el Enter.
+
+### Impresora de etiquetas
+
+- **Para llantas, transferencia térmica (con cinta), no térmica directa:**
+  - La etiqueta térmica directa se borra con el sol y el calor de la bodega.
+  - Las etiquetas de adhesivo fuerte de 4"×2" que se consiguen son casi todas de transferencia térmica.
+  - Cinta de cera-resina o resina para que no se corra.
+- Zebra ZD220t (4", 203 dpi, transferencia térmica, USB, modelo base ZD22042-T01G00EZ): entre $360 y $510. Walmart la tenía en $359.89 y Barcode Factory en $394.88.
+- Zebra ZD421 (4", USB): hay versiones de térmica directa y de transferencia; no salió el precio.
+- Para productos de góndola (no llantas), basta una térmica directa de 2" o 4" con etiquetas de 50×25 mm.
+- Se imprime con `window.print()` y el driver de la marca, con el tamaño de papel igual al configurado en Administración > Etiquetas:
+  - 100×50 mm equivale a 4"×2" (101.6×50.8 mm);
+  - 50×25 mm equivale a 2"×1".
+
+### Etiquetas para llanta
+
+- Hacen falta **adhesivo agresivo o permanente para caucho**: el hule y el polvo de la llanta despegan el adhesivo común.
+- Compulabel 640691 (4"×2", adhesivo agresivo, transferencia térmica, 2,900 por rollo, core de 3"): [Thermal Label HQ](https://thermallabelhq.com/product/4-x-2-thermal-transfer-labels-with-aggressive-adhesive/) y [Continental Datalabel](https://datalabel.com/product/4-x-2-thermal-transfer-labels-with-aggressive-adhesive/).
+- Etiquetas hechas para llanta de [IndustriTAG](https://www.industritag.com/tire-labels/), para banda de rodamiento rugosa. Vienen de 4"×2.875" (500 o 1,000 por rollo), no de 4"×2".
+- Falta comprobar que el core del rollo y el ancho calcen con la impresora que se escoja.
+
+**Pendiente:** cotizar para el prospecto de la llantera una pistola 2D con cable, una ZD220t con cinta de resina y un rollo de prueba de adhesivo agresivo. Antes de comprar en volumen, probar una etiqueta pegada en una llanta durante una semana.

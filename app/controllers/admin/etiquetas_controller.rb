@@ -18,7 +18,7 @@ class Admin::EtiquetasController < ApplicationController
     def cargar_empresa
       @empresa = Current.empresa
       authorize @empresa, (action_name == "show" ? :show? : :update?)
-      @ejemplo = Producto.activos.ordenados.first || Producto.new(codigo: "LL2055516MI", nombre: "Llanta 205/55R16 (ejemplo)",
+      @ejemplo = Producto.activos.con_stock.ordenados.first || Producto.new(codigo: "LL2055516MI", nombre: "Llanta 205/55R16 (ejemplo)",
                                                                   precio_centavos: 245_000)
     end
 end
