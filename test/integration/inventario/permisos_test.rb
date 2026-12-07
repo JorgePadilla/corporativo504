@@ -21,6 +21,7 @@ class Inventario::PermisosTest < ActionDispatch::IntegrationTest
       [ :get, edit_inventario_producto_path(arroz), %i[admin bodeguero] ],
       [ :patch, inventario_producto_path(arroz), %i[admin bodeguero], { producto: { nombre: "Arroz cambiado" } } ],
       [ :get, inventario_producto_kardex_path(arroz), %i[admin supervisor bodeguero] ],
+      [ :get, inventario_producto_etiquetas_path(arroz), %i[admin supervisor bodeguero] ],
       [ :get, inventario_existencias_path, %i[admin supervisor bodeguero] ],
       [ :get, inventario_bodegas_path, %i[admin supervisor bodeguero] ],
       [ :get, new_inventario_bodega_path, %i[admin] ],

@@ -1,0 +1,18 @@
+<%# Todas las etiquetas seguidas: en pantalla, una cuadrícula; al imprimir, una por página del rollo. %>
+<% if @excedido %>
+  <p class="aviso no-imprimir" role="alert" id="aviso-excedido">
+    Son <%= @total %> etiquetas: el máximo por impresión es <%= Inventario::EtiquetasController::MAXIMO_TOTAL %>.
+    Baje las cantidades e imprima en varias tandas.
+  </p>
+<% elsif @total.zero? %>
+  <p class="aviso no-imprimir" id="aviso-vacio">No hay etiquetas que imprimir: todas las cantidades están en 0.</p>
+<% else %>
+  <div class="hoja" id="etiquetas" aria-label="Vista previa de las etiquetas">
+    <% @cantidades.each do |producto, cantidad| %>
+      <% cantidad.times do %>
+        <%= render "inventario/etiquetas/etiqueta", empresa: @empresa, producto: producto, simbolo: @simbolos[producto],
+                                                    con_precio: @con_precio %>
+      <% end %>
+    <% end %>
+  </div>
+<% end %>

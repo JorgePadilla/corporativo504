@@ -18,6 +18,10 @@ module Producto::Inventariable
     }
     scope :ordenados, -> { order(:nombre, :id) }
 
+    # Sin código, el producto nuevo recibe uno interno (P000001, P000002…): solo letras y números, que la pistola
+    # teclea igual con cualquier distribución de teclado (docs/DECISIONES.md, "Etiquetas y escaneo").
+    before_validation :asignar_codigo_interno, if: -> { new_record? && codigo.blank? }
+
     validates :unidad, inclusion: { in: UNIDADES }, on: :inventario
     validates :stock_minimo_milesimas, numericality: { greater_than_or_equal_to: 0 }, on: :inventario
     validate :textos_del_formulario, on: :inventario
@@ -78,6 +82,11 @@ module Producto::Inventariable
   end
 
   private
+    def asignar_codigo_interno
+      ultimo = Producto.where("productos.codigo GLOB 'P[0-9][0-9][0-9][0-9][0-9][0-9]'").maximum(:codigo)
+      self.codigo = format("P%06d", ultimo.to_s.delete_prefix("P").to_i + 1)
+    end
+
     def textos_del_formulario
       errors.add(:precio_centavos, @error_precio) if @error_precio
       errors.add(:stock_minimo_milesimas, @error_stock_minimo) if @error_stock_minimo

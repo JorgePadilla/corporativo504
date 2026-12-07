@@ -1,0 +1,17 @@
+<%# Formato configurado y códigos que la pistola puede teclear mal. %>
+<p class="nota">
+  Formato: <strong><%= @empresa.etiqueta_qr? ? "QR (pistola 2D)" : "Code 128 (pistola 1D)" %></strong>,
+  etiqueta de <strong><%= @empresa.tamano_etiqueta.sub("x", " × ") %> mm</strong>.
+  Configure la impresora con ese mismo tamaño de papel.
+  <% if policy(@empresa).update? %><%= link_to "Cambiar", admin_etiquetas_path %><% end %>
+</p>
+<% riesgosos = @cantidades.keys.reject { |p| Etiquetas::Simbolo.seguro_para_pistola?(p.codigo) } %>
+<% if riesgosos.any? %>
+  <div class="aviso" id="aviso-codigos">
+    <p>
+      Estos códigos llevan signos o espacios: <%= safe_join(riesgosos.map { |p| tag.code(p.codigo) }, ", ") %>.
+      Con el teclado de la PC en español, la pistola puede teclearlos cambiados y no encontrar el producto.
+      Lo más seguro es un código de solo letras y números.
+    </p>
+  </div>
+<% end %>

@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<%# Etiquetas de productos: negro sobre blanco, una etiqueta por página del tamaño del rollo (empresas.tamano_etiqueta).
+    Se imprime con window.print() en la impresora de etiquetas. En pantalla, los controles y una vista previa. %>
+<% ancho, alto = Current.empresa.tamano_etiqueta.split("x") %>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title><%= content_for(:title) || "Etiquetas" %></title>
+    <%= csrf_meta_tags %>
+    <%= csp_meta_tag %>
+    <%= render "inventario/etiquetas/estilos" %>
+    <style>
+      @page { size: <%= ancho %>mm <%= alto %>mm; margin: 0; }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; background: #fff; color: #000; }
+      @media screen {
+        body { padding: 16px; background: #f1f5f9; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+        .controles { max-width: 60rem; margin-bottom: 16px; padding: 16px; border-radius: 12px; background: #fff;
+                     box-shadow: 0 1px 3px rgb(0 0 0 / 0.1); }
+        .controles h1 { margin: 4px 0 8px; font-size: 20px; }
+        .controles table { margin: 8px 0; border-collapse: collapse; }
+        .controles th, .controles td { padding: 4px 12px 4px 0; text-align: left; }
+        .fila { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 8px; }
+        .numero { width: 6rem; padding: 4px 6px; }
+        .nota { margin: 4px 0; color: #475569; }
+        .aviso { margin: 8px 0; padding: 8px 12px; border-radius: 8px; background: #fef3c7; color: #78350f; }
+        button, input[type=submit] { padding: 6px 12px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; cursor: pointer; font: inherit; }
+        button.primario { border-color: #4f46e5; background: #4f46e5; color: #fff; }
+        button:disabled { opacity: 0.5; cursor: not-allowed; }
+        .hoja { display: flex; flex-wrap: wrap; gap: 4mm; }
+        .hoja .etiqueta { outline: 1px dashed #94a3b8; }
+      }
+      @media print {
+        .no-imprimir { display: none !important; }
+        .etiqueta { break-after: page; }
+        .etiqueta:last-child { break-after: auto; }
+      }
+    </style>
+  </head>
+  <body>
+    <%= yield %>
+    <%# La CSP no permite onclick en línea: los botones con data-imprimir abren el diálogo de impresión. %>
+    <%= javascript_tag nonce: true do %>
+      document.addEventListener("click", function (evento) {
+        if (evento.target.closest("[data-imprimir]")) window.print();
+      });
+    <% end %>
+  </body>
+</html>

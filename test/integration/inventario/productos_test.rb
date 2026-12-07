@@ -25,6 +25,17 @@ class Inventario::ProductosTest < ActionDispatch::IntegrationTest
     assert_select "#productos", text: /L 115\.50/
   end
 
+  test "sin código recibe uno interno de solo letras y números (P000001, P000002…)" do
+    post inventario_productos_path, params: { producto: producto_nuevo(codigo: "") }
+    post inventario_productos_path, params: { producto: producto_nuevo(codigo: " ", nombre: "Café molido 200 g") }
+    codigos = sin_tenant { Producto.where(empresa: empresas(:principal), nombre: [ "Café molido 400 g", "Café molido 200 g" ]).order(:id).pluck(:codigo) }
+    assert_equal %w[P000001 P000002], codigos
+
+    sin_tenant { Producto.create!(empresa: empresas(:principal), codigo: "P000041", nombre: "Otro", precio_centavos: 100) }
+    post inventario_productos_path, params: { producto: producto_nuevo(codigo: "", nombre: "Café de palo") }
+    assert_equal "P000042", sin_tenant { Producto.find_by!(nombre: "Café de palo").codigo }
+  end
+
   test "acepta precios con L y comas de miles; libras con decimales" do
     post inventario_productos_path, params: { producto: producto_nuevo(precio_lempiras: "L 1,250.5", unidad: "LB",
                                                                        stock_minimo: "2.5", tipo_isv: "exento") }

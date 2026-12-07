@@ -4,6 +4,9 @@
     <% if @producto.servicio_was && policy(RecetaItem).update? %>
       <%= link_to "Receta de insumos", edit_inventario_servicio_receta_path(@producto), class: "boton-secundario" %>
     <% end %>
+    <% if policy(:etiqueta).imprimir? && !@producto.servicio_was %>
+      <%= link_to "Imprimir etiquetas", inventario_producto_etiquetas_path(@producto), class: "boton-secundario" %>
+    <% end %>
     <% if policy(MovimientoInventario).index? && !@producto.servicio_was %>
       <%= link_to "Ver kardex", inventario_producto_kardex_path(@producto), class: "boton-secundario" %>
     <% end %>
