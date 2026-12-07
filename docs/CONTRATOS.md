@@ -113,6 +113,10 @@ El frente la reemplaza por las suyas **dentro del mismo `scope`** y conserva el 
 
 Convenciones del esquema que los frentes deben respetar:
 
+- `empresas.formato_etiqueta` (`qr` | `code128`, por defecto `qr`) y `empresas.tamano_etiqueta` (`50x25` | `100x50`)
+  dicen cómo se imprimen las etiquetas de productos (`Empresa#etiqueta_qr?`, `#etiqueta_code128?`). El QR usa la gem
+  `rqrcode`; el Code 128 es código propio. El permiso es `imprimir_etiquetas`.
+
 - `pagos.monto_centavos` = lo aplicado al documento, **siempre > 0**. En una nota de crédito (06) es lo devuelto
   al cliente (una fila de `pagos` sobre la NC). `efectivo_recibido_centavos` y `vuelto_centavos` solo en efectivo,
   los dos o ninguno, y recibido = monto + vuelto.

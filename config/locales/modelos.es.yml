@@ -33,6 +33,8 @@ es:
         telefono: Teléfono
         email: Correo
         activa: Activa
+        formato_etiqueta: Formato de etiqueta
+        tamano_etiqueta: Tamaño de etiqueta
       tienda:
         empresa: Empresa
         nombre: Nombre

@@ -143,3 +143,13 @@
 - **Correo:** sin SMTP por ahora. Bloquea dar de alta usuarios de clientes (crean su contraseña por correo). Pendiente escoger proveedor.
 - **Paginación:** páginas numeradas, selector de 25/50/100 por página, solo se recarga la tabla (Turbo Frame), con código propio (sin gem). Va a Inventario, Facturas, Notas de crédito y Cierres. Pendiente de planear.
 
+
+## Etiquetas y escaneo (6 de diciembre de 2026, prospecto llantera)
+- **Etiqueta por modelo:** todas las unidades del mismo producto (por ejemplo, la llanta 205/55R16 de una marca) llevan el mismo código. No se rastrea cada unidad por serie.
+- **El símbolo guarda solo `productos.codigo`.** La pistola lo teclea y manda Enter; la app busca por código exacto, como ya hacía el POS.
+- **Formato por empresa** (`empresas.formato_etiqueta`):
+  - **QR** es el formato por defecto, con la gem `rqrcode`, aprobada por Jorge. Necesita pistola 2D.
+  - **Code 128** se genera con código propio, para clientes con pistolas 1D viejas.
+- **Tamaño del rollo por empresa** (`empresas.tamano_etiqueta`): 50×25 mm o 100×50 mm.
+- **Permiso `imprimir_etiquetas`:** admin, supervisor y bodeguero.
+- **Códigos recomendados:** solo letras A–Z y números. La pistola USB se comporta como un teclado de EE. UU., y con la PC en teclado latinoamericano caracteres como `/`, `-` o `'` salen cambiados.
