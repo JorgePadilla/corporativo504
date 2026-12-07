@@ -1,0 +1,31 @@
+<% content_for :title, "Etiquetas · compra a #{@compra.proveedor}" %>
+<div class="controles no-imprimir">
+  <p><%= link_to "← Volver a la compra", inventario_compra_path(@compra) %></p>
+  <h1>Etiquetas de la compra a <%= @compra.proveedor %></h1>
+  <p class="nota">Una etiqueta por unidad recibida (en libras, una por producto). Cambie las cantidades si hace falta; 0 no imprime ese producto.</p>
+  <%= render "inventario/etiquetas/avisos" %>
+  <%= form_with url: inventario_compra_etiquetas_path(@compra), method: :get, id: "form-etiquetas" do |f| %>
+    <table id="cantidades-etiquetas">
+      <thead><tr><th>Producto</th><th>Código</th><th>Etiquetas</th></tr></thead>
+      <tbody>
+        <% @cantidades.each do |producto, cantidad| %>
+          <tr>
+            <td><%= label_tag "cantidades_#{producto.id}", producto.nombre %></td>
+            <td><code><%= producto.codigo %></code></td>
+            <td><%= number_field_tag "cantidades[#{producto.id}]", cantidad, min: 0, id: "cantidades_#{producto.id}",
+                                     max: Inventario::EtiquetasController::MAXIMO_POR_PRODUCTO, class: "numero" %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+    <div class="fila">
+      <%= hidden_field_tag :precio, "0", id: nil %>
+      <label><%= check_box_tag :precio, "1", @con_precio, id: "con-precio" %> Con precio</label>
+      <%= f.submit "Actualizar vista previa", name: nil %>
+      <button type="button" data-imprimir id="boton-imprimir" class="primario" <%= "disabled" if @excedido || @total.zero? %>>
+        Imprimir <%= pluralize(@total, "etiqueta", plural: "etiquetas") %>
+      </button>
+    </div>
+  <% end %>
+</div>
+<%= render "inventario/etiquetas/hoja" %>

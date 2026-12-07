@@ -18,4 +18,6 @@ scope "admin", module: "admin", as: "admin" do
     patch :ajustar_numeracion, on: :member
   end
   resource :emisor, only: %i[show edit update], controller: "emisor"
+  # Formato (QR o Code 128) y tamaño de las etiquetas de productos.
+  resource :etiquetas, only: %i[show update], controller: "etiquetas"
 end

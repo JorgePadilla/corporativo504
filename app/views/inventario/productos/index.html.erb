@@ -67,7 +67,8 @@
           <% t.columna("Existencia", alinear: :derecha) { |p| p.servicio? ? tag.span("—", class: "text-tenue") : tag.span(cantidad(@existencias.fetch(p.id, 0), unidad: p.unidad), class: "font-semibold") } %>
           <% t.columna("Estado") { |p| p.servicio? ? tag.span("—", class: "text-tenue") : inventario_estado_existencia(@existencias.fetch(p.id, 0), p.stock_minimo_milesimas) } %>
         <% end %>
-        <% if politica.update? || policy(MovimientoInventario).index? %>
+        <% puede_etiquetas = policy(:etiqueta).imprimir? %>
+        <% if politica.update? || policy(MovimientoInventario).index? || puede_etiquetas %>
           <% puede_receta = policy(RecetaItem).update? %>
           <% t.columna(tag.span("Acciones", class: "sr-only")) do |p| %>
             <span class="flex justify-end gap-3 whitespace-nowrap">
@@ -76,6 +77,9 @@
               <% end %>
               <% if policy(MovimientoInventario).index? && !p.servicio? %>
                 <%= link_to "Kardex", inventario_producto_kardex_path(p), aria: { label: "Kardex de #{p.nombre}" } %>
+              <% end %>
+              <% if puede_etiquetas && !p.servicio? %>
+                <%= link_to "Etiquetas", inventario_producto_etiquetas_path(p), aria: { label: "Etiquetas de #{p.nombre}" } %>
               <% end %>
               <% if politica.update? %>
                 <%= link_to "Editar", edit_inventario_producto_path(p), aria: { label: "Editar #{p.nombre}" } %>

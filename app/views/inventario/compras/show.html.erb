@@ -4,6 +4,9 @@
                                    subtitulo: "Registrada el #{l(@compra.created_at, format: "%d/%m/%Y a las %H:%M")} (hora de Honduras)") do |c| %>
   <% c.with_acciones do %>
     <%= link_to "Ver compras", inventario_compras_path, class: "boton-secundario" %>
+    <% if policy(:etiqueta).imprimir? %>
+      <%= link_to "Imprimir etiquetas", inventario_compra_etiquetas_path(@compra), class: "boton-secundario" %>
+    <% end %>
     <%= link_to "+ Registrar otra", new_inventario_compra_path(bodega_id: @compra.bodega_id), class: "boton-primario" %>
   <% end %>
 <% end %>

@@ -16,5 +16,8 @@ scope "inventario", module: "inventario", as: "inventario" do
     resource :receta, only: %i[ edit update ], controller: "recetas"
   end
   resources :traslados, only: %i[ new create ]
+  # Etiquetas con QR o Code 128 (según la empresa): de un producto, o de lo que entró en una compra.
+  get "productos/:producto_id/etiquetas", to: "etiquetas#producto", as: :producto_etiquetas
+  get "compras/:compra_id/etiquetas", to: "etiquetas#compra", as: :compra_etiquetas
   resources :ajustes, only: %i[ new create ]
 end

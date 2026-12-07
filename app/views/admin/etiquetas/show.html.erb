@@ -1,0 +1,60 @@
+<% content_for :title, "Etiquetas de productos" %>
+<%= render PageHeaderComponent.new(titulo: "Etiquetas de productos",
+                                   subtitulo: "El código que se pega en el producto y que la pistola lee para vender, recibir o sacar mercadería") %>
+<%= render "admin/pestanas" %>
+<%= render "inventario/etiquetas/estilos" %>
+
+<div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_auto]">
+  <%= form_with model: @empresa, scope: :empresa, url: admin_etiquetas_path, method: :patch,
+        class: "tarjeta animate-entra flex flex-col gap-6 p-6", id: "form-etiquetas" do |f| %>
+    <%= render "admin/errores", modelo: @empresa %>
+
+    <fieldset class="flex flex-col gap-3">
+      <legend class="mb-2 font-display text-lg font-semibold text-texto">Formato</legend>
+      <label class="flex gap-3 rounded-xl border border-borde p-3 has-[:checked]:border-primario has-[:checked]:bg-primario-suave">
+        <%= f.radio_button :formato_etiqueta, "qr", class: "mt-1" %>
+        <span><span class="font-medium text-texto">QR</span> <span class="text-sm text-tenue">(recomendado)</span><br>
+          <span class="text-sm text-tenue">Lo lee una pistola 2D, aunque la etiqueta esté rayada o sucia. Cabe en una etiqueta chica.</span></span>
+      </label>
+      <label class="flex gap-3 rounded-xl border border-borde p-3 has-[:checked]:border-primario has-[:checked]:bg-primario-suave">
+        <%= f.radio_button :formato_etiqueta, "code128", class: "mt-1" %>
+        <span><span class="font-medium text-texto">Code 128</span><br>
+          <span class="text-sm text-tenue">Código de barras de líneas, para pistolas 1D viejas que no leen QR. Solo letras sin tilde, números y signos simples.</span></span>
+      </label>
+    </fieldset>
+
+    <fieldset class="flex flex-col gap-3">
+      <legend class="mb-2 font-display text-lg font-semibold text-texto">Tamaño de la etiqueta</legend>
+      <label class="flex gap-3 rounded-xl border border-borde p-3 has-[:checked]:border-primario has-[:checked]:bg-primario-suave">
+        <%= f.radio_button :tamano_etiqueta, "50x25", class: "mt-1" %>
+        <span><span class="font-medium text-texto">50 × 25 mm</span><br>
+          <span class="text-sm text-tenue">El rollo chico de 2 × 1 pulgadas, para productos de góndola.</span></span>
+      </label>
+      <label class="flex gap-3 rounded-xl border border-borde p-3 has-[:checked]:border-primario has-[:checked]:bg-primario-suave">
+        <%= f.radio_button :tamano_etiqueta, "100x50", class: "mt-1" %>
+        <span><span class="font-medium text-texto">100 × 50 mm</span><br>
+          <span class="text-sm text-tenue">De 4 × 2 pulgadas, para llantas y piezas grandes: se lee de lejos.</span></span>
+      </label>
+    </fieldset>
+
+    <p class="text-sm text-tenue">
+      Para las pistolas: los códigos de solo letras y números son los más seguros. Con el teclado de la PC en español,
+      signos como / o - pueden salir cambiados.
+    </p>
+    <div><%= f.submit "Guardar", class: "boton-primario cursor-pointer" %></div>
+  <% end %>
+
+  <section class="tarjeta animate-entra flex flex-col gap-3 p-6" aria-labelledby="titulo-vista-previa" id="vista-previa-etiqueta">
+    <h2 class="font-display text-lg font-semibold text-texto" id="titulo-vista-previa">Así se ve</h2>
+    <p class="text-sm text-tenue">Con lo guardado: <%= @empresa.formato_etiqueta_in_database == "code128" ? "Code 128" : "QR" %>,
+      <%= @empresa.tamano_etiqueta_in_database.sub("x", " × ") %> mm.</p>
+    <% guardada = Empresa.new(formato_etiqueta: @empresa.formato_etiqueta_in_database, tamano_etiqueta: @empresa.tamano_etiqueta_in_database,
+                              razon_social: @empresa.razon_social_in_database, nombre_comercial: @empresa.nombre_comercial_in_database) %>
+    <div class="overflow-x-auto rounded-xl border border-borde bg-white p-4">
+      <div class="w-fit outline outline-1 outline-dashed outline-slate-400" style="zoom: 1.5">
+        <%= render "inventario/etiquetas/etiqueta", empresa: guardada, producto: @ejemplo,
+                                                    simbolo: etiqueta_simbolo(guardada, @ejemplo.codigo), con_precio: true %>
+      </div>
+    </div>
+  </section>
+</div>

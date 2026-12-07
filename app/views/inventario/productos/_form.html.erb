@@ -5,8 +5,10 @@
   <div class="grid gap-4 sm:grid-cols-2">
     <div>
       <%= f.label :codigo, "Código", class: "etiqueta" %>
-      <%= f.text_field :codigo, class: inventario_clase_campo(producto, :codigo), required: true, autocomplete: "off",
-                       placeholder: "Código de barras o interno", autofocus: producto.new_record? %>
+      <%= f.text_field :codigo, class: inventario_clase_campo(producto, :codigo), required: producto.persisted?, autocomplete: "off",
+                       placeholder: (producto.new_record? ? "Vacío: se asigna uno (P000001)" : "Código de barras o interno"),
+                       autofocus: producto.new_record?, aria: { describedby: "ayuda-codigo" } %>
+      <p class="mt-1 text-xs text-tenue" id="ayuda-codigo">Para etiquetas: solo letras sin tilde y números.</p>
     </div>
     <div>
       <%= f.label :nombre, "Nombre", class: "etiqueta" %>

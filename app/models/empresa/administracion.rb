@@ -6,6 +6,9 @@ module Empresa::Administracion
   # Campos del emisor (Art. 10 num. 1) que edita el admin de la empresa.
   CAMPOS_EMISOR = %i[razon_social nombre_comercial rtn direccion telefono email].freeze
 
+  # Configuración de las etiquetas de productos (Admin::EtiquetasController).
+  CAMPOS_ETIQUETAS = %i[formato_etiqueta tamano_etiqueta].freeze
+
   # Datos del Art. 10 num. 1 que faltan para facturar, según invoicehn (Issuer#missing_fields).
   # El RTN se revisa con Invoicehn::Rtn: sin él, invoicehn ni siquiera arma el emisor.
   def faltantes_emisor(tienda: nil)

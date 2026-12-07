@@ -1,0 +1,16 @@
+<%# Una etiqueta. Locales: empresa, producto, simbolo (SVG o el error del formato), con_precio. %>
+<div class="etiqueta etiqueta--<%= empresa.tamano_etiqueta %> etiqueta--<%= empresa.formato_etiqueta %>" data-codigo="<%= producto.codigo %>">
+  <div class="etiqueta__simbolo">
+    <% if simbolo.is_a?(Exception) %>
+      <p class="etiqueta__aviso">Sin código de barras: <%= simbolo.message %></p>
+    <% else %>
+      <%= simbolo %>
+    <% end %>
+  </div>
+  <div class="etiqueta__texto">
+    <p class="etiqueta__empresa"><%= empresa.nombre_visible %></p>
+    <p class="etiqueta__nombre"><%= producto.nombre %></p>
+    <p class="etiqueta__codigo"><%= producto.codigo %></p>
+    <% if con_precio && producto.precio_centavos.to_i.positive? %><p class="etiqueta__precio"><%= lempiras(producto.precio_centavos) %></p><% end %>
+  </div>
+</div>

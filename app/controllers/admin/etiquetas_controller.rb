@@ -1,0 +1,24 @@
+# Configuración de las etiquetas de productos de la empresa activa: QR (pistola 2D) o Code 128 (pistolas 1D viejas)
+# y el tamaño del rollo. Solo admin (configurar_empresa), como los datos del emisor.
+class Admin::EtiquetasController < ApplicationController
+  helper Admin::AyudantesDeVista
+  before_action :cargar_empresa
+
+  def show; end
+
+  def update
+    if @empresa.update(params.expect(empresa: Empresa::Administracion::CAMPOS_ETIQUETAS))
+      redirect_to admin_etiquetas_path, notice: "Configuración de etiquetas guardada."
+    else
+      render :show, status: :unprocessable_content
+    end
+  end
+
+  private
+    def cargar_empresa
+      @empresa = Current.empresa
+      authorize @empresa, (action_name == "show" ? :show? : :update?)
+      @ejemplo = Producto.activos.ordenados.first || Producto.new(codigo: "LL2055516MI", nombre: "Llanta 205/55R16 (ejemplo)",
+                                                                  precio_centavos: 245_000)
+    end
+end

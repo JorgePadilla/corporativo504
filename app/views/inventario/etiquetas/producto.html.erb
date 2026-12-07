@@ -1,0 +1,15 @@
+<% content_for :title, "Etiquetas · #{@producto.nombre}" %>
+<div class="controles no-imprimir">
+  <p><%= link_to "← Volver", policy(@producto).update? ? edit_inventario_producto_path(@producto) : inventario_productos_path(q: @producto.codigo) %></p>
+  <h1>Etiquetas de <%= @producto.nombre %></h1>
+  <%= render "inventario/etiquetas/avisos" %>
+  <%= form_with url: inventario_producto_etiquetas_path(@producto), method: :get, class: "fila", id: "form-etiquetas" do |f| %>
+    <label>Cantidad <%= f.number_field :cantidad, value: @cantidades[@producto], min: 1,
+                                                  max: Inventario::EtiquetasController::MAXIMO_POR_PRODUCTO, class: "numero" %></label>
+    <%= hidden_field_tag :precio, "0", id: nil %>
+    <label><%= check_box_tag :precio, "1", @con_precio, id: "con-precio" %> Con precio</label>
+    <%= f.submit "Actualizar vista previa", name: nil %>
+    <button type="button" data-imprimir id="boton-imprimir" class="primario">Imprimir <%= pluralize(@total, "etiqueta", plural: "etiquetas") %></button>
+  <% end %>
+</div>
+<%= render "inventario/etiquetas/hoja" %>
