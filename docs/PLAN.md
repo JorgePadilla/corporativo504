@@ -182,7 +182,7 @@ La Fase 1 se aprueba cuando se cumplen dos condiciones: todas las pruebas automa
 
 La app aprobada se despliega con Kamal en un droplet. La base de datos vive en un volumen persistente y los respaldos salen hacia otros proveedores.
 
-1. Crear un droplet Ubuntu 24.04 de 2 GB en Atlanta (`atl1`), con llave SSH, usando `doctl`. Asignarle una **Reserved IP** de DigitalOcean. Comandos en `RUNBOOK.md`.
+1. Crear un droplet Ubuntu 24.04 de 2 GB en Nueva York (`nyc3`; Atlanta no ofrece ese tamaño), con llave SSH, usando `doctl`. Asignarle una **Reserved IP** de DigitalOcean. Comandos en `RUNBOOK.md`.
 2. El DNS se queda en Namecheap (decisión del 6 de diciembre de 2026): registro A de `app.corporativo504.com` a la Reserved IP.
 3. Crear un token de GitHub con permiso `write:packages` para usar `ghcr.io` como registro de imágenes.
 4. En `config/deploy.yml`, poner la Reserved IP. El usuario de GitHub (`jorgepadilla`) y el host ya están.

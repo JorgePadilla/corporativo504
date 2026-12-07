@@ -13,8 +13,10 @@ ssh -o StrictHostKeyChecking=accept-new "root@${IP}" 'bash -s' <<'REMOTO'
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
 
-apt-get update -qq
-apt-get install -y -qq unattended-upgrades fail2ban sqlite3 curl ca-certificates
+# Un droplet recién creado corre cloud-init (con apt) unos minutos: esperar a que termine.
+cloud-init status --wait >/dev/null || true
+apt-get -o DPkg::Lock::Timeout=300 update -qq
+apt-get -o DPkg::Lock::Timeout=300 install -y -qq unattended-upgrades fail2ban sqlite3 curl ca-certificates
 
 # Parches de seguridad automáticos, sin reinicio automático.
 cat > /etc/apt/apt.conf.d/20auto-upgrades <<'CONF'

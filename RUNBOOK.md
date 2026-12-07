@@ -1,6 +1,6 @@
 # RUNBOOK — operación de producción
 
-App: `https://app.corporativo504.com`. Un droplet de DigitalOcean (2 GB, Atlanta `atl1`) con Kamal 2. SQLite vive en el
+App: `https://app.corporativo504.com`. Un droplet de DigitalOcean (2 GB, Nueva York `nyc3`: en Atlanta no hay ese tamaño) con Kamal 2. SQLite vive en el
 volumen `corporativo504_storage`. Respaldos fuera de DO: Litestream continuo a Cloudflare R2, y cada noche
 (`RespaldoNocturnoJob`) las bases y los archivos subidos van a Backblaze B2.
 
@@ -38,7 +38,7 @@ Para comprobar que Kamal los lee todos: `bin/kamal secrets print`. Imprime los v
 1. **Droplet, IP y firewall**, con `doctl` ya autenticado:
    ```
    doctl compute ssh-key list                     # id de tu llave
-   doctl compute droplet create corporativo504-1 --region atl1 --size s-1vcpu-2gb \
+   doctl compute droplet create corporativo504-1 --region nyc3 --size s-1vcpu-2gb \
      --image ubuntu-24-04-x64 --ssh-keys <ID> --enable-monitoring --tag-name corporativo504 --wait
    doctl compute reserved-ip create --droplet-id <DROPLET_ID>
    doctl compute firewall create --name corporativo504 --tag-names corporativo504 \

@@ -4,7 +4,7 @@ image: jorgepadilla/corporativo504   # → ghcr.io/jorgepadilla/corporativo504 (
 
 servers:
   web:
-    - 0.0.0.0              # ← Reserved IP de DigitalOcean (nunca la IP propia del droplet). Ver RUNBOOK.md
+    - 45.55.122.200        # ← Reserved IP de DigitalOcean (nunca la IP propia del droplet). Ver RUNBOOK.md
 
 # kamal-proxy saca el certificado SSL de Let's Encrypt automáticamente
 proxy:
