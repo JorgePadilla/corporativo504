@@ -11,7 +11,7 @@ module Inventario::ConsumosHelper
     productos = con_stock.ordenados.limit(LIMITE_PRODUCTOS_CONSUMO).to_a
     ids = escogidos.map(&:to_s).grep(/\A\d{1,18}\z/).map(&:to_i) - productos.map(&:id)
     productos.concat(con_stock.where(id: ids).to_a) if ids.any?
-    productos.map { |producto| [ "#{producto.nombre} · #{producto.codigo} (#{producto.unidad})", producto.id ] }
+    productos.map { |producto| [ producto.opcion_movimiento, producto.id ] }
   end
 
   def consumo_hay_mas_productos? = Producto.activos.con_stock.count > LIMITE_PRODUCTOS_CONSUMO

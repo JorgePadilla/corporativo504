@@ -3,11 +3,12 @@
                                    subtitulo: "Sale de una bodega y entra en otra, con la misma referencia en el kardex.") %>
 
 <% bodegas = @traslado.bodegas.ordenadas.includes(:tienda) %>
-<%= render "inventario/buscador_producto", url: new_inventario_traslado_path %>
+<%= render "inventario/buscador_producto", url: new_inventario_traslado_path, enfocar: false %>
 
 <%= form_with model: @traslado, url: inventario_traslados_path, class: "tarjeta animate-entra flex max-w-3xl flex-col gap-5 p-6",
-              id: "form-traslado" do |f| %>
+              id: "form-traslado", data: inventario_datos_escaner("una") do |f| %>
   <%= inventario_errores(@traslado) %>
+  <%= render "inventario/escaner", ayuda: "Escoge el producto; si escanea otra vez el mismo, suma 1 a la cantidad." %>
 
   <div class="grid gap-4 sm:grid-cols-2">
     <div class="sm:col-span-2">

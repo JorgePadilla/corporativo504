@@ -76,15 +76,12 @@ module Inventario
         escogidos = @compra.filas.filter_map { |fila| fila.producto&.id }
         faltan = escogidos - productos.map(&:id)
         productos += comprables.where(id: faltan).ordenados.to_a if faltan.any?
-        @opciones_productos = productos.map { |p| [ "#{p.nombre} · #{p.codigo} (#{p.unidad})", p.id.to_s ] }
+        @opciones_productos = productos.map { |p| [ p.opcion_movimiento, p.id.to_s ] }
         @bodegas_opciones = @compra.bodegas.ordenadas.includes(:tienda).to_a
       end
 
       # El escáner manda el código exacto en ?buscar=: esa fila queda escogida.
-      def producto_escaneado
-        texto = params[:buscar]
-        Producto.activos.con_stock.find_by(codigo: texto.strip) if texto.is_a?(String) && texto.strip.present?
-      end
+      def producto_escaneado = Producto.por_codigo(params[:buscar])
 
       def bodega_unica
         bodegas = policy_scope(Bodega).activas.limit(2).to_a

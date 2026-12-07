@@ -10,7 +10,8 @@
 <% opciones = consumo_productos(filas.map(&:producto_id)) %>
 
 <%= form_with model: @consumo, scope: :inventario_consumo, url: inventario_consumos_path, method: :post,
-              class: "tarjeta animate-entra flex max-w-4xl flex-col gap-5 p-6", id: "form-consumo" do |f| %>
+              class: "tarjeta animate-entra flex max-w-4xl flex-col gap-5 p-6", id: "form-consumo",
+              data: inventario_datos_escaner("lineas") do |f| %>
   <%= hidden_field_tag "inventario_consumo[token]", @token, id: nil %>
 
   <% if @consumo.errors.any? %>
@@ -39,6 +40,7 @@
 
   <fieldset class="flex flex-col gap-3" data-controller="inventario--lineas" id="lineas">
     <legend class="mb-2 font-display text-base font-semibold text-texto">Insumos</legend>
+    <%= render "inventario/escaner", ayuda: "Cada lectura suma 1 a la línea de ese insumo." %>
     <% if consumo_hay_mas_productos? %>
       <p class="text-xs text-tenue" id="aviso-catalogo">
         La lista muestra los primeros <%= Inventario::ConsumosHelper::LIMITE_PRODUCTOS_CONSUMO %> productos por nombre.

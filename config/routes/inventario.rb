@@ -5,6 +5,7 @@ scope "inventario", module: "inventario", as: "inventario" do
 
   resources :productos, except: %i[ show destroy ] do
     resource :kardex, only: :show, controller: "kardex"
+    get :por_codigo, on: :collection # JSON para el escáner (inventario--escaner)
   end
   resources :bodegas, except: %i[ show destroy ]
   resources :existencias, only: :index
