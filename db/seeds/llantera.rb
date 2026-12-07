@@ -1,0 +1,164 @@
+# Demo de una llantera: llantas por medida y marca con su etiqueta QR, accesorios y servicios de taller.
+#   bin/rails runner db/seeds/llantera.rb
+#
+# Idempotente: se puede correr varias veces. Corre sobre la base de desarrollo; no en producción salvo SEED_DEMO=1.
+# Datos inventados (empresa, RTN, CAI y personas). Contraseña: SEED_PASSWORD (por defecto "demo-504-demo").
+#
+# Qué muestra:
+#   - Etiquetas QR de 100×50 mm (docs/DECISIONES.md, "Etiquetas y escaneo"): una por modelo de llanta. Los códigos son
+#     solo letras y números (LL + medida + marca), para que la pistola los teclee bien con cualquier teclado.
+#   - Llantas de carro, de camioneta y de moto, accesorios (válvulas, pesas, parches, sensores, rines) y
+#     servicios con receta: montaje y balanceo gasta una válvula y media tira de pesas; el pinchazo, un parche.
+#   - Una compra al distribuidor, ventas en caja (llantas con su montaje) y dos medidas bajo el mínimo.
+#   - ISV: llantas, accesorios y servicios de taller al 15 % (no están en el Anexo I de la Ley del ISV).
+if Rails.env.production? && ENV["SEED_DEMO"] != "1"
+  puts "llantera: en producción no se carga (para cargarlo a propósito: SEED_DEMO=1)."
+  return
+end
+
+clave = ENV.fetch("SEED_PASSWORD", "demo-504-demo")
+hoy = Time.now.in_time_zone("America/Tegucigalpa").to_date
+
+usuario = lambda do |email, nombre|
+  Usuario.find_or_initialize_by(email: email).tap do |u|
+    u.nombre = nombre
+    u.activo = true
+    u.password = clave if u.new_record?
+    u.save!
+  end
+end
+
+ActsAsTenant.without_tenant do
+  empresa = Empresa.find_or_initialize_by(rtn: "05019026000031")
+  empresa.update!(razon_social: "Llantas y Servicios del Valle, S. de R.L.", nombre_comercial: "Llantera Demo 504",
+                  direccion: "Bulevar del Norte, frente a la gasolinera, San Pedro Sula", telefono: "2551-5040",
+                  email: "ventas@llantera-demo.hn", activa: true, formato_etiqueta: "qr", tamano_etiqueta: "100x50")
+
+  ActsAsTenant.with_tenant(empresa) do
+    tienda = Tienda.find_or_initialize_by(establecimiento: "000")
+    tienda.update!(nombre: "Llantera Bulevar del Norte", direccion: "Bulevar del Norte, San Pedro Sula", telefono: "2551-5040",
+                   plan: "total", modulos: { "inventario" => true, "reportes" => true })
+    bodega = Bodega.find_or_create_by!(tienda: tienda, nombre: "Bodega de llantas")
+    caja = Caja.find_or_initialize_by(tienda: tienda, punto_emision: "001")
+    caja.update!(nombre: "Mostrador", bodega: bodega)
+
+    { "01" => 3_000, "06" => 1_000 }.each do |tipo, final|
+      cai = Digest::SHA256.hexdigest("llantera-#{empresa.rtn}-#{tipo}").upcase
+      cai = [ cai[0, 6], cai[6, 6], cai[12, 6], cai[18, 6], cai[24, 6], cai[30, 2] ].join("-")
+      CaiRango.find_or_initialize_by(caja: caja, tipo_documento: tipo, cai: cai)
+              .update!(rango_inicial: 1, rango_final: final, fecha_limite: hoy + 300, activo: true)
+      SerieDocumento.find_or_create_by!(caja: caja, tipo_documento: tipo)
+    end
+
+    dueno = usuario.("dueno@llantera.test", "Rafael Ruedas")
+    mostrador = usuario.("mostrador@llantera.test", "Carla Caja")
+    bodeguero = usuario.("bodega@llantera.test", "Beto Bodega")
+    { dueno => "admin", mostrador => "cajero", bodeguero => "bodeguero" }.each do |u, rol|
+      Membresia.find_or_initialize_by(usuario: u, empresa: empresa).update!(rol: rol, tienda_id: nil, activa: true)
+    end
+
+    # codigo, nombre, categoria, precio (con ISV), costo, stock mínimo, existencia inicial (unidades)
+    carro = "Llantas de carro"
+    camioneta = "Llantas de camioneta"
+    moto = "Llantas de moto"
+    accesorio = "Accesorios"
+    catalogo = [
+      [ "LL1757013HK", "Llanta 175/70R13 Hankook Kinergy", carro, 165_000, 112_000, 8, 24 ],
+      [ "LL1857014HK", "Llanta 185/70R14 Hankook Kinergy", carro, 189_000, 128_000, 8, 20 ],
+      [ "LL1856515BS", "Llanta 185/65R15 Bridgestone Ecopia", carro, 215_000, 149_000, 8, 16 ],
+      [ "LL1956515MI", "Llanta 195/65R15 Michelin Energy", carro, 245_000, 172_000, 8, 16 ],
+      [ "LL1956515WL", "Llanta 195/65R15 Westlake RP18", carro, 168_000, 109_000, 8, 20 ],
+      [ "LL2055516MI", "Llanta 205/55R16 Michelin Primacy", carro, 285_000, 201_000, 8, 12 ],
+      [ "LL2055516HK", "Llanta 205/55R16 Hankook Ventus", carro, 239_000, 162_000, 8, 4 ],
+      [ "LL2156016FS", "Llanta 215/60R16 Firestone Firehawk", carro, 262_000, 180_000, 4, 12 ],
+      [ "LL2256517GY", "Llanta 225/65R17 Goodyear Assurance", camioneta, 375_000, 262_000, 4, 12 ],
+      [ "LL2357016BS", "Llanta 235/70R16 Bridgestone Dueler", camioneta, 395_000, 276_000, 4, 8 ],
+      [ "LL2457016KU", "Llanta 245/70R16 Kumho Road Venture", camioneta, 412_000, 285_000, 4, 8 ],
+      [ "LL2657016GY", "Llanta 265/70R16 Goodyear Wrangler A/T", camioneta, 520_000, 368_000, 4, 3 ],
+      [ "LL2657516BF", "Llanta 265/75R16 BFGoodrich All-Terrain", camioneta, 610_000, 435_000, 4, 8 ],
+      [ "LL2656517MI", "Llanta 265/65R17 Michelin LTX", camioneta, 585_000, 412_000, 4, 8 ],
+      [ "LL7R16LTFS", "Llanta 7.50R16 LT Firestone (camión liviano)", camioneta, 465_000, 330_000, 2, 6 ],
+      [ "LM909018PI", "Llanta de moto 90/90-18 Pirelli", moto, 89_000, 58_000, 6, 18 ],
+      [ "LM1009018PI", "Llanta de moto 100/90-18 Pirelli", moto, 98_000, 64_000, 6, 14 ],
+      [ "LM2751800CS", "Llanta de moto 2.75-18 CST", moto, 62_000, 39_000, 6, 20 ],
+      [ "ACVALVULA", "Válvula de hule TR413", accesorio, 2_500, 900, 50, 200 ],
+      [ "ACVALVTPMS", "Válvula con sensor de presión (TPMS)", accesorio, 145_000, 98_000, 4, 8 ],
+      [ "ACPESAS60", "Tira de pesas adhesivas 60 g", accesorio, 6_000, 2_800, 20, 80 ],
+      [ "ACPARCHE", "Parche para pinchazo radial", accesorio, 3_500, 1_200, 30, 120 ],
+      [ "ACRIN15", "Rin de acero 15 pulgadas", accesorio, 185_000, 128_000, 2, 6 ],
+      [ "ACRIN16", "Rin de aluminio 16 pulgadas", accesorio, 420_000, 295_000, 2, 4 ],
+      [ "ACTUERCAS", "Juego de tuercas de seguridad", accesorio, 65_000, 38_000, 4, 10 ],
+      [ "ACTAPON", "Tapones de válvula cromados (4)", accesorio, 12_000, 4_500, 10, 40 ]
+    ]
+
+    productos = catalogo.to_h do |codigo, nombre, categoria, precio, costo, minimo, inicial|
+      producto = Producto.find_or_initialize_by(codigo: codigo)
+      producto.update!(nombre: nombre, categoria: categoria, unidad: "UND", precio_centavos: precio, tipo_isv: "g15",
+                       stock_minimo_milesimas: minimo * 1_000)
+      unless Existencia.exists?(producto: producto)
+        Inventario::Kardex.registrar!(bodega: bodega, producto: producto, tipo: :compra,
+                                      cantidad_milesimas: inicial * 1_000, costo_unit_centavos: costo,
+                                      referencia: "INVENTARIO-INICIAL", usuario: bodeguero,
+                                      proveedor: "Inventario inicial")
+      end
+      [ codigo, producto ]
+    end
+
+    # Servicios del taller (sin stock) y lo que gasta cada uno, en milésimas de la unidad del accesorio.
+    servicios = {
+      "SVMONTAJE" => [ "Montaje y balanceo (por llanta)", 15_000, { "ACVALVULA" => 1_000, "ACPESAS60" => 500 } ],
+      "SVPINCHAZO" => [ "Reparación de pinchazo", 12_000, { "ACPARCHE" => 1_000 } ],
+      "SVALINEACION" => [ "Alineación computarizada", 45_000, {} ],
+      "SVROTACION" => [ "Rotación de llantas (juego de 4)", 20_000, {} ]
+    }.to_h do |codigo, (nombre, precio, receta)|
+      servicio = Producto.find_or_initialize_by(codigo: codigo)
+      servicio.update!(nombre: nombre, categoria: "Servicios de taller", unidad: "UND", precio_centavos: precio,
+                       tipo_isv: "g15", servicio: true, stock_minimo_milesimas: 0)
+      RecetaItem.reemplazar!(servicio, receta.map { |insumo, milesimas| { insumo: productos.fetch(insumo), cantidad_milesimas: milesimas } })
+      [ codigo, servicio ]
+    end
+
+    # La compra de la semana al distribuidor (una sola vez).
+    unless Compra.exists?
+      compra = Inventario::Compra.new(
+        bodegas: Bodega.where(id: bodega.id), usuario: bodeguero, bodega_id: bodega.id,
+        proveedor: "Distribuidora de Llantas del Norte (demo)", referencia: "000-001-01-00012870",
+        nota: "Pedido semanal",
+        lineas: [ [ "LL2055516MI", "8", "2010.00" ], [ "LL1956515WL", "8", "1090.00" ],
+                  [ "LL2657516BF", "4", "4350.00" ], [ "ACVALVULA", "100", "9.00" ] ]
+                  .each_with_index.to_h { |(codigo, cantidad, costo), i| [ i.to_s, { producto_id: productos.fetch(codigo).id.to_s, cantidad:, costo: } ] }
+      )
+      compra.guardar or raise "No se pudo registrar la compra demo: #{compra.errors.full_messages.to_sentence}"
+    end
+
+    # Ventas en el mostrador: llantas con su montaje, que gasta válvulas y pesas.
+    unless Factura.exists?
+      sesion = caja.sesion_abierta || SesionCaja.abrir!(caja: caja, usuario: mostrador, fondo_inicial_centavos: 200_000)
+      cobro = Ventas::Cobrar.new(sesion_caja: sesion, usuario: mostrador)
+      todos = productos.merge(servicios)
+      # Las ventas de más de L 10,000 llevan los datos del cliente (Art. 11 num. 2): aquí, una empresa con RTN.
+      transportes = [ "08019019123456", "Transportes del Valle, S. de R.L. (demo)" ]
+      [ [ [ [ "LL2055516MI", 4 ], [ "SVMONTAJE", 4 ], [ "SVALINEACION", 1 ] ], transportes ],
+        [ [ [ "LL1956515WL", 2 ], [ "SVMONTAJE", 2 ] ] ],
+        [ [ [ "SVPINCHAZO", 1 ] ] ],
+        [ [ [ "LM909018PI", 1 ], [ "ACTAPON", 1 ] ] ],
+        [ [ [ "LL2657516BF", 4 ], [ "SVMONTAJE", 4 ], [ "ACTUERCAS", 1 ] ], transportes ] ].each_with_index do |(venta_lineas, cliente), i|
+        lineas = venta_lineas.map do |codigo, unidades|
+          { producto: todos.fetch(codigo), cantidad_milesimas: unidades * 1_000, descuento_centavos: 0 }
+        end
+        cobro.cobrar!(lineas: lineas, forma: i.even? ? :efectivo : :tarjeta,
+                      cliente_documento: cliente&.first, cliente_nombre: cliente&.last,
+                      efectivo_recibido_centavos: (3_000_000 if i.even?), referencia: ("POS-#{2000 + i}" if i.odd?),
+                      token_cobro: SecureRandom.hex(16))
+      end
+    end
+  end
+
+  puts <<~TEXTO
+
+    Llantera demo (contraseña: #{clave})
+      dueno@llantera.test       admin      · todo: catálogo, etiquetas, compras, reportes, usuarios
+      mostrador@llantera.test   cajero     · vende llantas y servicios en la caja Mostrador
+      bodega@llantera.test      bodeguero  · recibe mercadería escaneando, imprime etiquetas, ajustes
+  TEXTO
+end
