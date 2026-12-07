@@ -9,7 +9,12 @@ servers:
 # kamal-proxy saca el certificado SSL de Let's Encrypt automáticamente
 proxy:
   ssl: true
-  host: app.corporativo504.com  # ← registro A en Namecheap hacia la Reserved IP, antes del primer deploy
+  # Registros A en Namecheap hacia la Reserved IP. kamal-proxy saca un certificado por nombre; la raíz y www
+  # se redirigen a app (Middleware::DominioCanonico) hasta que exista la página de ventas.
+  hosts:
+    - app.corporativo504.com
+    - corporativo504.com
+    - www.corporativo504.com
 
 # GitHub Container Registry (gratis). Token clásico con permiso write:packages
 registry:
