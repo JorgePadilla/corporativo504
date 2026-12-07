@@ -1,0 +1,38 @@
+<% content_for :title, "Administración" %>
+<%= render PageHeaderComponent.new(titulo: "Administración", subtitulo: "#{Current.empresa.nombre_visible}#{" · #{Current.tienda.nombre}" if Current.tienda}") %>
+<%= render "admin/pestanas" %>
+
+<% activos = @membresias.count { |m| m.activa } %>
+<% alertas_cai = @estados_cai.fetch(:por_vencer, 0) + @estados_cai.fetch(:agotado, 0) + @estados_cai.fetch(:vencido, 0) %>
+<div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" id="resumen-admin">
+  <%= link_to admin_membresias_path, class: "block text-texto hover:text-texto" do %>
+    <%= render KpiCardComponent.new(titulo: "Usuarios", valor: activos, detalle: "#{@membresias.size - activos} inactivos", tono: :primario) %>
+  <% end %>
+  <%= link_to admin_tiendas_path, class: "block text-texto hover:text-texto" do %>
+    <%= render KpiCardComponent.new(titulo: "Tiendas", valor: @tiendas.count, detalle: pluralize(@cajas.count, "caja", plural: "cajas"), tono: :acento) %>
+  <% end %>
+  <%= link_to admin_cai_rangos_path, class: "block text-texto hover:text-texto" do %>
+    <%= render KpiCardComponent.new(titulo: "Rangos CAI vigentes", valor: @estados_cai.fetch(:vigente, 0) + @estados_cai.fetch(:por_vencer, 0),
+                                    detalle: alertas_cai.zero? ? "Sin avisos" : "#{alertas_cai} con aviso", tono: alertas_cai.zero? ? :exito : :aviso) %>
+  <% end %>
+  <%= link_to admin_emisor_path, class: "block text-texto hover:text-texto" do %>
+    <%= render KpiCardComponent.new(titulo: "Datos del emisor", valor: @faltantes_emisor.empty? ? "Completos" : "Incompletos",
+                                    detalle: @faltantes_emisor.empty? ? "Listos para facturar (Art. 10)" : "Faltan #{@faltantes_emisor.size} dato(s)",
+                                    tono: @faltantes_emisor.empty? ? :exito : :error) %>
+  <% end %>
+</div>
+
+<% if alertas_cai.positive? || @faltantes_emisor.any? %>
+  <section class="tarjeta animate-entra flex flex-col gap-2 border-amber-300 bg-aviso-suave p-5 text-aviso" role="status" id="avisos-admin">
+    <h2 class="text-base font-semibold">Avisos</h2>
+    <% if @estados_cai.fetch(:vencido, 0).positive? || @estados_cai.fetch(:agotado, 0).positive? %>
+      <p>Hay rangos CAI vencidos o agotados: esas cajas no pueden facturar. <%= link_to "Registre un rango nuevo", new_admin_cai_rango_path %>.</p>
+    <% end %>
+    <% if @estados_cai.fetch(:por_vencer, 0).positive? %>
+      <p><%= @estados_cai[:por_vencer] %> rango(s) CAI por vencer (menos de <%= CaiRango::DIAS_AVISO %> días o de <%= CaiRango::DISPONIBLES_AVISO %> números). Solicite el siguiente al SAR.</p>
+    <% end %>
+    <% if @faltantes_emisor.any? %>
+      <p>Faltan datos del emisor para facturar: <%= @faltantes_emisor.join("; ") %>. <%= link_to "Complételos", edit_admin_emisor_path %>.</p>
+    <% end %>
+  </section>
+<% end %>

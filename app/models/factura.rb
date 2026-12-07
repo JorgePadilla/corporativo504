@@ -8,7 +8,8 @@
 class Factura < ApplicationRecord
   include Factura::Emision
 
-  CAMPOS_ANULACION = %w[estado anulada_at motivo_anulacion].freeze
+  # Al anular cambian estado, fecha y motivo, y `documento` pasa a la forma ANULADA de invoicehn (Art. 41).
+  CAMPOS_ANULACION = %w[estado anulada_at motivo_anulacion documento].freeze
 
   acts_as_tenant :empresa
 
@@ -38,6 +39,17 @@ class Factura < ApplicationRecord
   def isv_centavos = isv15_centavos + isv18_centavos
 
   def delete = raise(ActiveRecord::ReadOnlyRecord, "Una factura no se borra; se anula")
+
+  # Solo para el store de invoicehn (`delete_document`): deshace una emisión que no llegó a completarse
+  # (el asiento contable falló dentro de la misma transacción) y la limpieza de sus pruebas de contrato.
+  # Nunca para "borrar" una factura emitida: esa se anula.
+  def revertir_emision!
+    self.class.transaction(requires_new: true) do
+      FacturaItem.where(factura_id: id).delete_all
+      Pago.where(factura_id: id).delete_all
+      self.class.where(id: id).delete_all
+    end
+  end
 
   private
     def impedir_borrado

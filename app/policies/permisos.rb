@@ -33,6 +33,7 @@ module Permisos
     gestionar_productos:        %w[admin bodeguero],
     registrar_compras:          %w[admin bodeguero],
     ajustar_inventario:         %w[admin bodeguero],
+    registrar_consumo:          %w[admin bodeguero],                   # órdenes de consumo interno (insumos)
     trasladar_inventario:       %w[admin bodeguero],
     ver_kardex:                 %w[admin supervisor bodeguero],
     # Reportes

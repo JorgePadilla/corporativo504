@@ -35,6 +35,7 @@ production:
     <<: *default
     database: storage/production_queue.sqlite3
     migrations_paths: db/queue_migrate
+    max_connections: 5 # Solid Queue: hilos del worker (3, config/queue.yml) + 2
     schema_format: ruby # db/queue_schema.rb (Solid Queue); solo primary usa structure.sql
   cable:
     <<: *default

@@ -1,0 +1,20 @@
+<%# Busca el producto del movimiento (compra, ajuste o traslado) por código, nombre o escáner. Recarga el formulario
+    con ?buscar=: el selector de abajo trae solo lo encontrado (hasta Inventario::InventarioHelper::LIMITE_OPCIONES_PRODUCTOS)
+    y, si el texto es el código exacto (el escáner), ya queda escogido. %>
+<% total = Producto.activos.con_stock.count %>
+<%= form_with url: url, method: :get, class: "tarjeta animate-entra flex max-w-3xl flex-wrap items-end gap-3 p-4",
+              id: "buscar-producto", role: "search" do |f| %>
+  <%= hidden_field_tag :bodega_id, params[:bodega_id], id: nil if params[:bodega_id].present? %>
+  <div class="min-w-[16rem] flex-1">
+    <%= f.label :buscar, "Buscar producto", class: "etiqueta" %>
+    <%= f.search_field :buscar, value: params[:buscar].to_s, class: "campo", autofocus: params[:producto_id].blank?,
+                                placeholder: "Código, nombre o escanee el código de barras", autocomplete: "off" %>
+  </div>
+  <%= f.submit "Buscar", name: nil, class: "boton-secundario" %>
+  <% if total > Inventario::InventarioHelper::LIMITE_OPCIONES_PRODUCTOS %>
+    <p class="w-full text-xs text-tenue" id="aviso-catalogo">
+      El catálogo tiene <%= number_with_delimiter(total) %> productos: la lista muestra los primeros
+      <%= Inventario::InventarioHelper::LIMITE_OPCIONES_PRODUCTOS %> de lo que busque.
+    </p>
+  <% end %>
+<% end %>

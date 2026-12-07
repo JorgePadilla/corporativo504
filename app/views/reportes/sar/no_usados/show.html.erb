@@ -1,0 +1,28 @@
+<% content_for :title, "Documentos no usados (Art. 42)" %>
+<% filtro = parametros_filtro.except(:periodo, :fecha) %>
+<%= render PageHeaderComponent.new(titulo: "Aviso de documentos no usados", subtitulo: "Art. 42 · rangos CAI vencidos o dados de baja con números sin usar · al #{Reportes::Formato.fecha(@aviso.hoy)}") do |h| %>
+  <% h.with_acciones do %>
+    <%= link_to "Archivo .txt", reportes_sar_no_usados_path(filtro.merge(format: :txt)), class: "boton-primario", data: { turbo: false } %>
+    <%= link_to "Excel", reportes_sar_no_usados_path(filtro.merge(format: :xlsx)), class: "boton-secundario", data: { turbo: false } %>
+  <% end %>
+<% end %>
+
+<%= render "reportes/pestanas", activa: :sar %>
+
+<div class="tarjeta animate-entra flex items-start gap-3 border-aviso/40 bg-aviso-suave p-4 text-sm text-aviso" role="note">
+  <svg class="mt-0.5 size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 9v4M12 17h.01M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/></svg>
+  <p>Notifique al SAR los rangos de abajo dentro de los primeros 10 días hábiles del mes siguiente al vencimiento o la baja.</p>
+</div>
+
+<% if @aviso.filas.empty? %>
+  <%= render EstadoVacioComponent.new(titulo: "Sin documentos no usados", descripcion: "Ningún rango CAI vencido o dado de baja dejó números sin usar.") %>
+<% else %>
+  <%= render TablaComponent.new(filas: @aviso.filas, id: "documentos-no-usados") do |t| %>
+    <% t.columna("Documento") { |f| safe_join([ tag.span(f.tipo_documento, class: "font-medium"), tag.br, tag.span("#{f.caja.nombre} · #{f.caja.tienda.nombre}", class: "whitespace-nowrap text-xs text-tenue") ]) } %>
+    <% t.columna("CAI") { |f| tag.span(f.cai_rango.cai, class: "whitespace-nowrap font-mono text-xs") } %>
+    <% t.columna("Rango autorizado") { |f| tag.span(safe_join([ f.numero(f.cai_rango.rango_inicial), " ", tag.br, "al #{f.numero(f.cai_rango.rango_final)}" ]), class: "cifra whitespace-nowrap text-xs") } %>
+    <% t.columna("Motivo") { |f| render BadgeComponent.new(tono: (f.cai_rango.activo? ? :aviso : :neutro)).with_content(f.motivo) } %>
+    <% t.columna("Rango sin usar") { |f| tag.strong(safe_join([ f.numero(f.desde), " ", tag.br, "al #{f.numero(f.hasta)}" ]), class: "cifra whitespace-nowrap", title: f.rango_sin_usar) } %>
+    <% t.columna("Cantidad", alinear: :derecha) { |f| number_with_delimiter(f.cantidad) } %>
+  <% end %>
+<% end %>

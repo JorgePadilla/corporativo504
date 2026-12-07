@@ -27,7 +27,7 @@ class ModelosTest < ActiveSupport::TestCase
   test "enums con los valores del CHECK" do
     assert_equal({ "factura" => "01", "nota_credito" => "06", "nota_debito" => "07" }, CaiRango.tipo_documentos)
     assert_equal %w[admin supervisor cajero bodeguero], Membresia.roles.values
-    assert_equal %w[compra venta ajuste traslado_salida traslado_entrada devolucion anulacion], MovimientoInventario.tipos.values
+    assert_equal %w[compra venta ajuste traslado_salida traslado_entrada devolucion anulacion consumo], MovimientoInventario.tipos.values
     assert_predicate cai_rangos(:caja1_nota_credito), :nota_credito?
     assert_predicate productos(:frijol), :isv_exento?
     refute Membresia.new(rol: "gerente").valid?

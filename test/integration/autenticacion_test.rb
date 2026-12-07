@@ -71,6 +71,16 @@ class AutenticacionTest < ActionDispatch::IntegrationTest
     assert_redirected_to new_session_path
   end
 
+  test "al cerrar sesión, un aviso pendiente no le aparece al siguiente usuario del navegador" do
+    iniciar_sesion(usuarios(:dueno))
+    patch seleccion_empresa_path, params: { empresa_id: empresas(:secundaria).id } # deja un aviso sin mostrar
+    assert_predicate flash[:notice], :present?
+    delete session_path
+    follow_redirect!
+
+    assert_no_match(/Trabajando en/, response.body, "el aviso del usuario anterior no debe verse en el login")
+  end
+
   test "pide instrucciones para cambiar la contraseña" do
     assert_enqueued_email_with PasswordsMailer, :reset, args: [ usuarios(:admin) ] do
       post passwords_path, params: { email: usuarios(:admin).email }

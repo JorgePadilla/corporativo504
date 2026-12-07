@@ -1,0 +1,28 @@
+r = @resumen
+excel = Reportes::Excel.new(xlsx_package)
+titulo = [ Current.empresa.nombre_visible, "Resumen de ventas (Art. 38)", "#{@descripcion} · #{nombre_tiendas}" ]
+
+excel.hoja("Resumen", titulo: titulo) do |hoja|
+  excel.encabezado(hoja, [ "Concepto", "Documentos", "Total" ])
+  excel.fila(hoja, [ "Facturas emitidas", r.emitidas.documentos, excel.monto(r.emitidas.total) ])
+  excel.fila(hoja, [ "Facturas anuladas", r.anuladas.documentos, excel.monto(r.anuladas.total) ])
+  excel.fila(hoja, [ "Notas de crédito emitidas", r.notas_credito.documentos, excel.monto(r.notas_credito.total) ])
+  excel.fila(hoja, [ "Notas de crédito anuladas", r.notas_credito_anuladas.documentos, excel.monto(r.notas_credito_anuladas.total) ])
+  excel.fila(hoja, [ "Ventas netas (emitidas menos notas de crédito)", nil, excel.monto(r.neto.total) ], negrita: true)
+
+  excel.seccion(hoja, "Totales por tarifa")
+  excel.encabezado(hoja, [ "Tarifa", "Facturas emitidas", "Notas de crédito", "Neto" ])
+  Reportes::Formato::TARIFAS.each do |etiqueta, campo|
+    excel.fila(hoja, [ etiqueta, excel.monto(r.emitidas.public_send(campo)), excel.monto(r.notas_credito.public_send(campo)),
+                       excel.monto(r.neto.public_send(campo)) ], negrita: campo == :total)
+  end
+end
+
+excel.hoja("Numeración", titulo: titulo) do |hoja|
+  excel.encabezado(hoja, [ "Serie", "Primer número", "Último número", "Documentos", "Anulados", "Total emitido" ])
+  r.series.each do |s|
+    excel.fila(hoja, [ s.identificador, s.primero, s.ultimo, s.documentos, s.anulados, excel.monto(s.total_emitido) ])
+  end
+  excel.seccion(hoja, "Números anulados")
+  r.numeros_anulados.each { |numero| excel.fila(hoja, [ numero ]) }
+end

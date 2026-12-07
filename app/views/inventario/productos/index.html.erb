@@ -1,0 +1,97 @@
+<% content_for :title, "Productos" %>
+<% politica = policy(Producto) %>
+<% filtros = @filtros.compact_blank %>
+
+<%= render PageHeaderComponent.new(titulo: "Productos",
+                                   subtitulo: "#{@total} #{@total == 1 ? "producto" : "productos"} · precios con ISV incluido") do |c| %>
+  <% c.with_acciones do %>
+    <%= render "inventario/acciones" %>
+    <% if politica.create? %>
+      <%= link_to "+ Nuevo producto", new_inventario_producto_path, class: "boton-primario" %>
+    <% end %>
+  <% end %>
+<% end %>
+
+<% if !@hay_productos %>
+  <%= render EstadoVacioComponent.new(titulo: "Todavía no hay productos",
+                                      descripcion: "Agregue el primero para empezar a vender y llevar el inventario.") do |c| %>
+    <% if politica.create? %>
+      <% c.with_accion { link_to "+ Nuevo producto", new_inventario_producto_path, class: "boton-primario" } %>
+    <% end %>
+  <% end %>
+<% else %>
+  <section class="tarjeta animate-entra flex flex-col gap-4 p-4">
+    <%= form_with url: inventario_productos_path, method: :get, id: "filtros",
+                  class: "flex flex-wrap items-end gap-3",
+                  data: { controller: "inventario--filtros", turbo_frame: "resultados", turbo_action: "advance" } do |f| %>
+      <div class="min-w-56 flex-1">
+        <%= f.label :q, "Buscar", class: "etiqueta" %>
+        <%= f.search_field :q, value: @filtros[:q], placeholder: "Código o nombre", class: "campo", autocomplete: "off",
+                           data: { action: "input->inventario--filtros#escribir" } %>
+      </div>
+      <div>
+        <%= f.label :categoria, "Categoría", class: "etiqueta" %>
+        <%= f.select :categoria, options_for_select(@categorias, @filtros[:categoria]), { include_blank: "Todas" },
+                     class: "campo", data: { action: "change->inventario--filtros#enviar" } %>
+      </div>
+      <div>
+        <%= f.label :isv, "Impuesto", class: "etiqueta" %>
+        <%= f.select :isv, options_for_select(inventario_opciones_isv, @filtros[:isv]), { include_blank: "Todos" },
+                     class: "campo", data: { action: "change->inventario--filtros#enviar" } %>
+      </div>
+      <div>
+        <%= f.label :estado, "Estado", class: "etiqueta" %>
+        <%= f.select :estado, options_for_select([ %w[Activos activos], %w[Inactivos inactivos], %w[Todos todos] ], @filtros[:estado]),
+                     {}, class: "campo", data: { action: "change->inventario--filtros#enviar" } %>
+      </div>
+      <%= f.submit "Buscar", name: nil, class: "boton-secundario" %>
+    <% end %>
+
+    <%= turbo_frame_tag "resultados", target: "_top", class: "flex flex-col gap-4" do %>
+      <%= render TablaComponent.new(filas: @productos, vacio: "No hay productos con ese filtro.", id: "productos") do |t| %>
+        <% t.columna("Código") { |p| tag.span(p.codigo, class: "cifra text-tenue") } %>
+        <% t.columna("Producto") do |p| %>
+          <span class="font-medium text-texto"><%= p.nombre %></span>
+          <% if p.servicio? %><%= render BadgeComponent.new(tono: :acento).with_content("Servicio") %><% end %>
+          <% unless p.activo? %><%= render BadgeComponent.new(tono: :neutro).with_content("Inactivo") %><% end %>
+        <% end %>
+        <% t.columna("Categoría") { |p| p.categoria || "—" } %>
+        <% t.columna("Unidad") { |p| p.unidad } %>
+        <% t.columna("Impuesto") { |p| inventario_etiqueta_isv(p.tipo_isv) } %>
+        <% if politica.ver_costos? %>
+          <% t.columna("Costo", alinear: :derecha) { |p| render MoneyComponent.new(centavos: p.costo_centavos) } %>
+        <% end %>
+        <% t.columna("Precio", alinear: :derecha) { |p| render MoneyComponent.new(centavos: p.precio_centavos, clase: "font-semibold") } %>
+        <% if politica.ver_existencias? %>
+          <%# Un servicio no lleva existencias: "—". %>
+          <% t.columna("Existencia", alinear: :derecha) { |p| p.servicio? ? tag.span("—", class: "text-tenue") : tag.span(cantidad(@existencias.fetch(p.id, 0), unidad: p.unidad), class: "font-semibold") } %>
+          <% t.columna("Estado") { |p| p.servicio? ? tag.span("—", class: "text-tenue") : inventario_estado_existencia(@existencias.fetch(p.id, 0), p.stock_minimo_milesimas) } %>
+        <% end %>
+        <% if politica.update? || policy(MovimientoInventario).index? %>
+          <% puede_receta = policy(RecetaItem).update? %>
+          <% t.columna(tag.span("Acciones", class: "sr-only")) do |p| %>
+            <span class="flex justify-end gap-3 whitespace-nowrap">
+              <% if p.servicio? && puede_receta %>
+                <%= link_to "Receta", edit_inventario_servicio_receta_path(p), aria: { label: "Receta de #{p.nombre}" } %>
+              <% end %>
+              <% if policy(MovimientoInventario).index? && !p.servicio? %>
+                <%= link_to "Kardex", inventario_producto_kardex_path(p), aria: { label: "Kardex de #{p.nombre}" } %>
+              <% end %>
+              <% if politica.update? %>
+                <%= link_to "Editar", edit_inventario_producto_path(p), aria: { label: "Editar #{p.nombre}" } %>
+              <% end %>
+            </span>
+          <% end %>
+        <% end %>
+      <% end %>
+
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <%= render "inventario/paginacion", mostrando: @productos.size, filtros: filtros %>
+        <% if politica.ver_costos? %>
+          <span class="text-sm text-tenue" id="valor-inventario">Valor del inventario:
+            <%= render MoneyComponent.new(centavos: @valor_inventario, clase: "font-semibold text-texto") %></span>
+        <% end %>
+      </div>
+    <% end %>
+  </section>
+<% end %>

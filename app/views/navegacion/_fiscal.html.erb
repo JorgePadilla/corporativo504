@@ -1,2 +1,9 @@
-<%# Menú del frente fiscal: lo edita ese frente. Se muestra si NavegacionPolicy#fiscal? lo permite. %>
-<%= enlace_navegacion "Facturas y CAI", fiscal_root_path, icono: :factura %>
+<%# Menú del frente fiscal: lo edita ese frente. Se muestra si NavegacionPolicy#fiscal? lo permite (ver_facturas). %>
+<%= enlace_navegacion "Facturas", fiscal_facturas_path, icono: :factura,
+      activo: request.path == fiscal_root_path || request.path.start_with?(fiscal_facturas_path) %>
+<% if policy(Factura).notas_credito? %>
+  <%= enlace_navegacion "Notas de crédito", fiscal_notas_credito_path, icono: :nota_credito %>
+<% end %>
+<% if policy(%i[fiscal cai]).index? %>
+  <%= enlace_navegacion "CAI", fiscal_cai_path, icono: :cai %>
+<% end %>

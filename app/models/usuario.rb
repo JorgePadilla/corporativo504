@@ -13,6 +13,7 @@ class Usuario < ApplicationRecord
   normalizes :email, with: ->(email) { email.strip.downcase }
 
   validates :nombre, presence: true
+  valida_booleano :activo, :plataforma
   validates :email, presence: true, uniqueness: { case_sensitive: false },
                     format: { with: URI::MailTo::EMAIL_REGEXP }
   # allow_nil: guardar otros campos no exige escribir la contraseña de nuevo.

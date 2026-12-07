@@ -9,7 +9,7 @@ class PermisosTest < ActiveSupport::TestCase
                        emitir_notas_credito ver_inventario ver_kardex ver_reportes ver_ventas],
     "cajero" => %i[ver_panel ver_productos vender operar_caja_propia registrar_movimientos_caja
                    reimprimir_facturas_propias],
-    "bodeguero" => %i[ver_panel ver_productos ver_inventario gestionar_productos registrar_compras ajustar_inventario
+    "bodeguero" => %i[ver_panel ver_productos ver_inventario gestionar_productos registrar_compras registrar_consumo ajustar_inventario
                       trasladar_inventario ver_kardex]
   }.freeze
 

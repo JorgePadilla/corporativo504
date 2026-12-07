@@ -1,0 +1,79 @@
+<% content_for :title, "Registrar compra" %>
+<%= render PageHeaderComponent.new(titulo: "Registrar compra",
+                                   subtitulo: "La factura del proveedor completa, con su foto. El costo promedio de cada producto se recalcula solo.") do |c| %>
+  <% c.with_acciones do %>
+    <%= link_to "Ver compras", inventario_compras_path, class: "boton-secundario" %>
+  <% end %>
+<% end %>
+
+<% if @catalogo_grande %>
+  <%= render "inventario/buscador_producto", url: new_inventario_compra_path %>
+<% end %>
+
+<%= form_with model: @compra, url: inventario_compras_path, class: "tarjeta animate-entra flex max-w-5xl flex-col gap-6 p-6",
+              id: "form-compra", data: { controller: "inventario--lineas" } do |f| %>
+  <%= inventario_errores(@compra) %>
+
+  <fieldset class="grid gap-4 sm:grid-cols-2">
+    <legend class="mb-3 font-display text-lg font-semibold text-texto">Factura del proveedor</legend>
+    <div>
+      <%= f.label :proveedor, "Proveedor", class: "etiqueta" %>
+      <%= f.text_field :proveedor, class: inventario_clase_campo(@compra, :proveedor), required: true, maxlength: 120,
+                                   placeholder: "Dental Depot Honduras" %>
+    </div>
+    <div>
+      <%= f.label :referencia, "Número de factura del proveedor", class: "etiqueta" %>
+      <%= f.text_field :referencia, class: inventario_clase_campo(@compra, :referencia), maxlength: 120,
+                                    placeholder: "000-001-01-00001234 (opcional)" %>
+    </div>
+    <div>
+      <%= f.label :bodega_id, "Bodega", class: "etiqueta" %>
+      <%= f.select :bodega_id, inventario_opciones_bodegas(@bodegas_opciones, @compra.bodega_id),
+                   { include_blank: "Escoja la bodega" }, class: inventario_clase_campo(@compra, :bodega_id), required: true %>
+      <p class="mt-1 text-xs text-tenue">Donde entra la mercadería. Solo bodegas activas.</p>
+    </div>
+    <div>
+      <%= f.label :foto, "Foto de la factura", class: "etiqueta" %>
+      <%= f.file_field :foto, accept: "image/jpeg,image/png,image/webp,application/pdf",
+                              class: "#{inventario_clase_campo(@compra, :foto)} file:mr-3 file:rounded-lg file:border-0 file:bg-primario-suave file:px-3 file:py-1 file:text-sm file:font-medium file:text-primario" %>
+      <p class="mt-1 text-xs text-tenue" id="ayuda-foto">
+        Opcional. JPG, PNG, WEBP o PDF de hasta 10 MB.
+        <% if @compra.foto %><strong class="text-red-700">Vuelva a escoger la foto: el navegador no la conserva al corregir.</strong><% end %>
+      </p>
+    </div>
+    <div class="sm:col-span-2">
+      <%= f.label :nota, "Nota", class: "etiqueta" %>
+      <%= f.text_field :nota, class: inventario_clase_campo(@compra, :nota), maxlength: 1000, placeholder: "Opcional" %>
+    </div>
+  </fieldset>
+
+  <fieldset class="flex flex-col gap-3">
+    <legend class="mb-1 font-display text-lg font-semibold text-texto">Productos de la factura</legend>
+    <p class="text-sm text-tenue">
+      Cantidad en la unidad del producto: entera si es UND, con punto si es LB (2.5). Las filas vacías no se toman en cuenta.
+    </p>
+    <div class="hidden gap-3 px-0 text-xs font-semibold uppercase tracking-wide text-tenue md:grid md:grid-cols-[minmax(0,1fr)_8rem_9rem_auto]" aria-hidden="true">
+      <span>Producto</span><span>Cantidad</span><span>Costo unitario (L)</span><span class="w-[4.5rem]"></span>
+    </div>
+    <div class="flex flex-col gap-3" id="lineas-compra" data-inventario--lineas-target="lista">
+      <% filas = @compra.errors.any? ? @compra.filas_para_mostrar : @compra.filas %>
+      <% filas.each_with_index do |linea, i| %>
+        <%= render "inventario/compras/linea", linea: linea, indice: i, numero: i + 1, opciones: @opciones_productos %>
+      <% end %>
+    </div>
+    <template data-inventario--lineas-target="plantilla">
+      <%= render "inventario/compras/linea", linea: Inventario::CompraLinea.new, indice: "NUEVA", numero: nil, opciones: @opciones_productos %>
+    </template>
+    <div>
+      <button type="button" class="boton-secundario" data-action="inventario--lineas#agregar">+ Agregar línea</button>
+    </div>
+    <% if @opciones_productos.empty? %>
+      <p class="text-sm text-tenue">No hay productos para comprar: registre primero los productos (los servicios no llevan inventario).</p>
+    <% end %>
+  </fieldset>
+
+  <div class="flex flex-wrap gap-2 border-t border-borde pt-5">
+    <%= f.submit "Registrar compra", class: "boton-primario", data: { turbo_submits_with: "Registrando…" } %>
+    <%= link_to "Cancelar", inventario_compras_path, class: "boton-secundario" %>
+  </div>
+<% end %>

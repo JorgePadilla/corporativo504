@@ -1,0 +1,3 @@
+<% content_for :title, "Nuevo producto" %>
+<%= render PageHeaderComponent.new(titulo: "Nuevo producto", subtitulo: "El costo lo calculan las compras.") %>
+<%= render "form", producto: @producto %>

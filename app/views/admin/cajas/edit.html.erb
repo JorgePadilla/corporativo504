@@ -1,0 +1,14 @@
+<% content_for :title, "Editar caja" %>
+<%= render PageHeaderComponent.new(titulo: @caja.nombre_was.presence || @caja.nombre, subtitulo: "Punto de emisión #{@caja.punto_emision_was}") %>
+<%= render "admin/pestanas" %>
+<% if @bodega_inactiva %>
+  <div class="tarjeta flex max-w-3xl flex-col gap-3 border-l-4 border-aviso p-4 sm:flex-row sm:items-center sm:justify-between" id="bodega-inactiva" role="alert">
+    <p class="text-sm">
+      La bodega <strong><%= @bodega_inactiva.nombre %></strong> de esta caja está inactiva: la caja no puede cobrar, anular
+      facturas ni emitir notas de crédito. Escoja otra bodega activa de la tienda o reactívela.
+    </p>
+    <%= button_to "Reactivar bodega #{@bodega_inactiva.nombre}", reactivar_bodega_admin_caja_path(@caja), method: :patch,
+          class: "boton-secundario cursor-pointer whitespace-nowrap" %>
+  </div>
+<% end %>
+<%= render "admin/cajas/form", caja: @caja, url: admin_caja_path(@caja) %>

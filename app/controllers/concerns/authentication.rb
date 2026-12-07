@@ -57,5 +57,6 @@ module Authentication
     def terminate_session
       Current.sesion_usuario&.destroy
       cookies.delete(:session_id)
+      reset_session # ningún aviso (flash) ni dato de sesión pasa al siguiente usuario del navegador
     end
 end

@@ -11,7 +11,9 @@ class SessionsController < ApplicationController
   end
 
   def create
-    usuario = Usuario.authenticate_by(email: params[:email], password: params[:password])
+    # BCrypt lanza ArgumentError con un byte nulo: esa contraseña nunca puede ser correcta.
+    clave = params[:password].to_s
+    usuario = Usuario.authenticate_by(email: params[:email].to_s, password: clave) unless clave.include?("\0")
     if usuario&.activo?
       start_new_session_for usuario
       redirect_to destino_despues_del_login(usuario)

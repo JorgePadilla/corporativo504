@@ -1,0 +1,12 @@
+excel = Reportes::Excel.new(xlsx_package)
+titulo = [ Current.empresa.nombre_visible, "Aviso de documentos no usados (Art. 42)", "Al #{Reportes::Formato.fecha(@aviso.hoy)}" ]
+
+excel.hoja("Documentos no usados", titulo: titulo) do |hoja|
+  excel.encabezado(hoja, [ "Documento", "CAI", "Establecimiento", "Punto de emisión", "Rango autorizado", "Fecha límite",
+                           "Motivo", "No usado desde", "No usado hasta", "Cantidad" ])
+  @aviso.filas.each do |f|
+    excel.fila(hoja, [ f.tipo_documento, f.cai_rango.cai, f.caja.tienda.establecimiento, f.caja.punto_emision,
+                       f.rango_autorizado, Reportes::Formato.fecha(f.cai_rango.fecha_limite), f.motivo,
+                       f.numero(f.desde), f.numero(f.hasta), f.cantidad ])
+  end
+end

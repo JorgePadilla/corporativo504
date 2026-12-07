@@ -1,5 +1,17 @@
 <% content_for :title, "Panel" %>
-<%= render PageHeaderComponent.new(titulo: "Panel", subtitulo: Current.empresa.nombre_visible) %>
+<%# Frente reportes. Toda cifra de ventas se pinta solo con permite?(:ver_ventas) (admin y supervisor). %>
+<% p = @panel %>
+<% subtitulo = [ l(p.fecha, format: "%A %-d de %B").upcase_first, Current.tienda&.nombre || Current.empresa.nombre_visible ].join(" · ") %>
+<%= render PageHeaderComponent.new(titulo: "Panel", subtitulo: subtitulo) do |h| %>
+  <% h.with_acciones do %>
+    <% if policy([ :reportes, :cierre ]).show? %>
+      <%= link_to "Ver reportes", reportes_root_path, class: "boton-secundario" %>
+    <% end %>
+    <% if policy(:navegacion).caja? %>
+      <%= link_to "Abrir caja", caja_root_path, class: "boton-primario" %>
+    <% end %>
+  <% end %>
+<% end %>
 
 <section aria-label="Tiendas" class="flex flex-wrap gap-2" id="tiendas">
   <% Current.tiendas_permitidas.activas.order(:establecimiento).each do |tienda| %>
@@ -7,5 +19,143 @@
   <% end %>
 </section>
 
-<%# Toda cifra de ventas del panel se muestra solo con Permisos.permite?(Current.rol, :ver_ventas) (frente reportes). %>
-<%= render EstadoVacioComponent.new(titulo: "En construcción", descripcion: "El panel de su empresa llegará con los reportes.") %>
+<% if permite?(:ver_facturas) && p.cai_por_vencer.any? %>
+  <div class="flex flex-col gap-2" id="avisos-cai">
+    <% p.cai_por_vencer.each do |aviso| %>
+      <% rango = aviso[:cai_rango] %>
+      <div class="animate-entra flex items-center gap-3 rounded-xl border border-amber-300 bg-aviso-suave px-4 py-3 text-sm text-aviso" role="alert">
+        <svg class="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 9v4M12 17h.01M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/></svg>
+        <span>
+          <strong>CAI de <%= rango.caja.nombre %> (<%= rango.caja.tienda.nombre %>) vence en <%= pluralize(aviso[:dias], "día", plural: "días") %></strong>
+          y le quedan <%= number_with_delimiter(aviso[:disponibles]) %> números del rango. Solicite uno nuevo al SAR.
+        </span>
+      </div>
+    <% end %>
+  </div>
+<% end %>
+
+<% if permite?(:ver_ventas) %>
+  <% hoy = p.hoy %>
+  <section aria-label="Indicadores del día" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" id="kpis-panel">
+    <% variacion = p.variacion %>
+    <div id="kpi-ventas-hoy">
+      <%= render KpiCardComponent.new(titulo: "Ventas de hoy", valor: lempiras(hoy.neto.total),
+                                      detalle: (variacion ? "#{"+" if variacion >= 0}#{variacion} % vs. el #{p.nombre_dia_pasado} pasado" : "Neto de notas de crédito"),
+                                      tono: (variacion.to_i.negative? ? :aviso : :primario)) %>
+    </div>
+    <div id="kpi-facturas-hoy">
+      <%= render KpiCardComponent.new(titulo: "Facturas emitidas", valor: hoy.ventas.documentos.to_s,
+                                      detalle: "#{pluralize(hoy.anuladas.documentos, "anulada", plural: "anuladas")} · #{pluralize(hoy.notas_credito.documentos, "nota de crédito", plural: "notas de crédito")}",
+                                      tono: :acento) %>
+    </div>
+    <div id="kpi-ticket">
+      <%= render KpiCardComponent.new(titulo: "Ticket promedio", valor: lempiras(hoy.ticket_promedio),
+                                      detalle: "Por factura emitida hoy", tono: :exito) %>
+    </div>
+    <div id="kpi-diferencias">
+      <% dif = p.diferencias_mes %>
+      <% peor = dif.mayor_faltante %>
+      <%= render KpiCardComponent.new(titulo: "Faltante en cajas (mes)", valor: lempiras(dif.faltante),
+                                      detalle: (peor ? "Mayor: #{peor.caja.nombre} · #{peor.usuario.nombre}" : "Sin faltantes este mes"),
+                                      tono: (dif.faltante.negative? ? :error : :exito)) %>
+    </div>
+  </section>
+<% end %>
+
+<div class="grid gap-4 xl:grid-cols-5">
+  <% if permite?(:ver_ventas) %>
+    <% serie = p.semana.map { |dia, centavos| { fecha: dia.iso8601, etiqueta: l(dia, format: "%a %-d"), centavos: centavos } } %>
+    <section aria-labelledby="titulo-grafica" class="tarjeta animate-entra flex flex-col gap-3 p-5 xl:col-span-3" id="grafica-semana">
+      <div class="flex items-baseline justify-between gap-3">
+        <h2 class="font-semibold" id="titulo-grafica">Ventas últimos 7 días</h2>
+        <span class="cifra text-sm text-tenue" id="total-semana"><%= lempiras(p.total_semana) %></span>
+      </div>
+      <div class="min-h-[220px]" data-controller="reportes--grafica" data-reportes--grafica-serie-value="<%= serie.to_json %>" id="grafica-ventas" role="img"
+           aria-label="Gráfica de barras de las ventas netas de los últimos 7 días"></div>
+      <table class="sr-only" id="datos-grafica">
+        <caption>Ventas netas por día</caption>
+        <thead><tr><th scope="col">Día</th><th scope="col">Neto</th></tr></thead>
+        <tbody>
+          <% serie.each do |punto| %>
+            <tr data-fecha="<%= punto[:fecha] %>"><td><%= punto[:etiqueta] %></td><td><%= lempiras(punto[:centavos]) %></td></tr>
+          <% end %>
+        </tbody>
+      </table>
+    </section>
+  <% end %>
+
+  <% if permite?(:operar_cajas_tienda) %>
+    <section aria-labelledby="titulo-cajas" class="tarjeta animate-entra flex flex-col p-5 xl:col-span-2" id="cajas-panel">
+      <h2 class="mb-2 font-semibold" id="titulo-cajas">Cajas</h2>
+      <% if p.cajas.empty? %>
+        <p class="py-3 text-sm text-tenue">No hay cajas activas.</p>
+      <% end %>
+      <ul class="divide-y divide-borde">
+        <% p.cajas.each do |fila| %>
+          <% caja, sesion = fila[:caja], fila[:sesion] %>
+          <li class="flex items-center justify-between gap-3 py-3">
+            <div>
+              <p class="font-semibold"><%= caja.nombre %> <span class="text-xs font-normal text-tenue">· <%= caja.tienda.nombre %></span></p>
+              <p class="text-sm text-tenue">
+                <% if sesion %>
+                  <%= sesion.usuario.nombre %> · abierta <%= Reportes::Formato.hora(sesion.abierta_at) %>
+                <% elsif fila[:ultimo_cierre] %>
+                  Cerrada el <%= Reportes::Formato.fecha_hora(fila[:ultimo_cierre]) %>
+                <% else %>
+                  Sin turnos todavía
+                <% end %>
+              </p>
+            </div>
+            <% if sesion %>
+              <%= render BadgeComponent.new(tono: :exito, punto: true).with_content("Abierta") %>
+            <% else %>
+              <%= render BadgeComponent.new(tono: :neutro).with_content("Cerrada") %>
+            <% end %>
+          </li>
+        <% end %>
+      </ul>
+    </section>
+  <% elsif permite?(:operar_caja_propia) %>
+    <section aria-labelledby="titulo-mi-caja" class="tarjeta animate-entra flex flex-col gap-3 p-5 xl:col-span-2" id="mi-caja">
+      <h2 class="font-semibold" id="titulo-mi-caja">Mi caja</h2>
+      <% if p.mis_turnos.empty? %>
+        <p class="text-sm text-tenue">No tiene un turno abierto.</p>
+        <div><%= link_to "Abrir caja", caja_root_path, class: "boton-primario" %></div>
+      <% else %>
+        <% p.mis_turnos.each do |sesion| %>
+          <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-borde p-3">
+            <div>
+              <p class="font-semibold"><%= sesion.caja.nombre %> <span class="text-xs font-normal text-tenue">· <%= sesion.caja.tienda.nombre %></span></p>
+              <p class="text-sm text-tenue">Turno abierto <%= Reportes::Formato.fecha_hora(sesion.abierta_at) %></p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <%= render BadgeComponent.new(tono: :exito, punto: true).with_content("Abierta") %>
+              <% if respond_to?(:pos_venta_path) %>
+                <%= link_to "Ir a la caja", pos_venta_path(sesion.caja), class: "boton-primario" %>
+              <% end %>
+              <% if respond_to?(:caja_cierre_path) %>
+                <%= link_to "Cerrar turno", caja_cierre_path(sesion), class: "boton-secundario" %>
+              <% end %>
+            </div>
+          </div>
+        <% end %>
+      <% end %>
+    </section>
+  <% end %>
+</div>
+
+<% if policy(Existencia).index? %>
+  <section aria-labelledby="titulo-bajo-minimo" class="flex flex-col gap-3" id="bajo-minimo">
+    <div class="flex items-center justify-between gap-3">
+      <h2 class="font-semibold" id="titulo-bajo-minimo">Productos bajo el mínimo</h2>
+      <%= link_to "Ver inventario", inventario_root_path, class: "text-sm font-medium" %>
+    </div>
+    <%= render TablaComponent.new(filas: p.bajo_minimo, vacio: "Ningún producto está bajo su mínimo.", id: "tabla-bajo-minimo") do |t| %>
+      <% t.columna("Código") { |e| tag.span(e.producto.codigo, class: "text-tenue") } %>
+      <% t.columna("Producto") { |e| tag.span(e.producto.nombre, class: "font-medium") } %>
+      <% t.columna("Bodega") { |e| e.bodega.nombre } %>
+      <% t.columna("Existencia", alinear: :derecha) { |e| tag.span(cantidad(e.cantidad_milesimas, unidad: e.producto.unidad), class: "font-semibold text-error") } %>
+      <% t.columna("Mínimo", alinear: :derecha) { |e| cantidad(e.producto.stock_minimo_milesimas, unidad: e.producto.unidad) } %>
+    <% end %>
+  </section>
+<% end %>

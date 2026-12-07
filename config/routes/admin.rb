@@ -1,5 +1,21 @@
 # Frente: admin. Controladores en el módulo Admin:: (app/controllers/admin/), rutas bajo /admin.
-# Reemplace la ruta de relleno por las del frente; conserve el nombre admin_root (lo usan el menú y EmpresaActiva).
+# admin_root lo usan el menú y EmpresaActiva: no cambie su nombre.
 scope "admin", module: "admin", as: "admin" do
-  get "/", to: "/en_construccion#show", defaults: { frente: "admin" }, as: :root
+  get "/", to: "inicio#show", as: :root
+
+  # Usuarios = membresías de la empresa activa (el usuario es global; aquí solo se maneja su membresía).
+  resources :membresias, path: "usuarios", only: %i[index new create edit update] do
+    patch :estado, on: :member
+  end
+  resources :tiendas, only: %i[index new create edit update]
+  resources :cajas, only: %i[index new create edit update] do
+    # La bodega asignada se desactivó (p. ej. al bajar de plan Pro a Básico): reactivarla sin el módulo inventario.
+    patch :reactivar_bodega, on: :member
+  end
+  resources :cai_rangos, path: "cai", only: %i[index new create edit update] do
+    patch :estado, on: :member
+    # Mover la serie de la caja a rango_inicial - 1 de un CAI vigente que no continúa su numeración.
+    patch :ajustar_numeracion, on: :member
+  end
+  resource :emisor, only: %i[show edit update], controller: "emisor"
 end

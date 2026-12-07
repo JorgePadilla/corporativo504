@@ -1,0 +1,79 @@
+<% content_for :title, "Existencias" %>
+<% filtros = @filtros.compact_blank %>
+<% ver_kardex = policy(MovimientoInventario).index? %>
+
+<%= render PageHeaderComponent.new(titulo: "Existencias por bodega",
+                                   subtitulo: "#{@bodegas.size} #{@bodegas.size == 1 ? "bodega" : "bodegas"} · #{pluralize(@total, "producto", plural: "productos")}") do |c| %>
+  <% c.with_acciones do %>
+    <%= render "inventario/acciones", bodega: @bodega %>
+  <% end %>
+<% end %>
+
+<% if @bodegas.empty? %>
+  <%= render EstadoVacioComponent.new(titulo: "No hay bodegas", descripcion: "Cree una bodega para registrar existencias.") do |c| %>
+    <% if policy(Bodega).create? %>
+      <% c.with_accion { link_to "+ Nueva bodega", new_inventario_bodega_path, class: "boton-primario" } %>
+    <% end %>
+  <% end %>
+<% else %>
+  <section class="tarjeta animate-entra flex flex-col gap-4 p-4">
+    <div role="tablist" aria-label="Bodega" class="flex flex-wrap gap-1" id="pestanas-bodega">
+      <% pestanas = [ [ "Todas", nil ] ] + @bodegas.map { |bodega| [ bodega.activa? ? bodega.nombre : "#{bodega.nombre} (inactiva)", bodega.id ] } %>
+      <% pestanas.each do |nombre, id| %>
+        <% activa = @bodega&.id == id %>
+        <%= link_to nombre, inventario_existencias_path(filtros.except(:bodega_id).merge(bodega_id: id).compact),
+                    role: "tab", aria: { selected: activa },
+                    class: "rounded-xl px-3.5 py-2 text-sm font-medium transition-colors #{activa ? "bg-primario-suave text-primario" : "text-tenue hover:bg-fondo hover:text-texto"}" %>
+      <% end %>
+    </div>
+
+    <%= form_with url: inventario_existencias_path, method: :get, id: "filtros", class: "flex flex-wrap items-end gap-3",
+                  data: { controller: "inventario--filtros", turbo_frame: "resultados", turbo_action: "advance" } do |f| %>
+      <%= f.hidden_field :bodega_id, value: @bodega&.id, id: nil %>
+      <div class="min-w-56 flex-1">
+        <%= f.label :q, "Buscar", class: "etiqueta" %>
+        <%= f.search_field :q, value: @filtros[:q], placeholder: "Código o nombre", class: "campo", autocomplete: "off",
+                           data: { action: "input->inventario--filtros#escribir" } %>
+      </div>
+      <div>
+        <%= f.label :categoria, "Categoría", class: "etiqueta" %>
+        <%= f.select :categoria, options_for_select(@categorias, @filtros[:categoria]), { include_blank: "Todas" },
+                     class: "campo", data: { action: "change->inventario--filtros#enviar" } %>
+      </div>
+      <label class="flex h-11 items-center gap-2 text-sm whitespace-nowrap">
+        <%= f.check_box :bajo_minimo, { checked: @filtros[:bajo_minimo] == "1", class: "size-4 rounded border-borde text-primario",
+                                        data: { action: "change->inventario--filtros#enviar" } }, "1", nil %>
+        Solo bajo mínimo
+      </label>
+      <%= f.submit "Buscar", name: nil, class: "boton-secundario" %>
+    <% end %>
+
+    <%= turbo_frame_tag "resultados", target: "_top", class: "flex flex-col gap-4" do %>
+      <%= render TablaComponent.new(filas: @productos, vacio: "No hay productos con ese filtro.", id: "existencias") do |t| %>
+        <% t.columna("Código") { |p| tag.span(p.codigo, class: "cifra text-tenue") } %>
+        <% t.columna("Producto") { |p| tag.span(p.nombre, class: "font-medium text-texto") } %>
+        <% @columnas.each do |bodega| %>
+          <% t.columna(bodega.nombre, alinear: :derecha) { |p| cantidad(@cantidades.fetch([ p.id, bodega.id ], 0), unidad: p.unidad) } %>
+        <% end %>
+        <% if @columnas.size > 1 %>
+          <% t.columna("Total", alinear: :derecha) do |p| %>
+            <span class="font-semibold"><%= cantidad(@columnas.sum { |b| @cantidades.fetch([ p.id, b.id ], 0) }, unidad: p.unidad) %></span>
+          <% end %>
+        <% end %>
+        <% t.columna("Mínimo", alinear: :derecha) { |p| cantidad(p.stock_minimo_milesimas) } %>
+        <% t.columna("Estado") { |p| inventario_estado_existencia(@columnas.sum { |b| @cantidades.fetch([ p.id, b.id ], 0) }, p.stock_minimo_milesimas) } %>
+        <% if ver_kardex %>
+          <% t.columna(tag.span("Acciones", class: "sr-only")) do |p| %>
+            <%= link_to "Kardex", inventario_producto_kardex_path(p, bodega_id: @bodega&.id), aria: { label: "Kardex de #{p.nombre}" } %>
+          <% end %>
+        <% end %>
+      <% end %>
+
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <%= render "inventario/paginacion", mostrando: @productos.size, filtros: filtros %>
+        <span class="text-sm text-tenue" id="valor-inventario">Valor del inventario:
+          <%= render MoneyComponent.new(centavos: @valor_inventario, clase: "font-semibold text-texto") %></span>
+      </div>
+    <% end %>
+  </section>
+<% end %>

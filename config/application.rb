@@ -38,6 +38,9 @@ module Corporativo504
     # Sin variantes de imágenes: image_processing se quitó del Gemfile
     # (1.x tenía avisos críticos y 2.x exige ruby-vips, que no está en el stack).
     config.active_storage.variant_processor = :disabled
+    # Sin rutas públicas de Active Storage: un archivo (la foto de una compra) solo se sirve por el controlador de su
+    # registro, que autoriza con la empresa y el rol.
+    config.active_storage.draw_routes = false
 
     # Nombre visible de la app: nunca se escribe en el código ni en las vistas.
     config.x.app_name = ENV.fetch("APP_NAME", "Corporativo 504")

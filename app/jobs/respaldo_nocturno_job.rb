@@ -6,13 +6,10 @@
 # (storage/production_queue.sqlite3), cada una con su VACUUM INTO + gzip + subida:
 #   diario/<fecha>/production.sqlite3.gz
 #   diario/<fecha>/production_queue.sqlite3.gz
-# La caché y el cable no se respaldan.
+#   diario/<fecha>/archivos.tar.gz   (Active Storage: fotos de facturas de proveedor)
+# La caché y el cable no se respaldan. Litestream no copia los archivos subidos: solo este job.
 #
-# Programarlo en config/recurring.yml (Solid Queue):
-#   production:
-#     respaldo_nocturno:
-#       class: RespaldoNocturnoJob
-#       schedule: every day at 2am America/Tegucigalpa
+# Programado en config/recurring.yml: every day at 2am America/Tegucigalpa.
 require "aws-sdk-s3"
 
 class RespaldoNocturnoJob < ApplicationJob
@@ -21,6 +18,7 @@ class RespaldoNocturnoJob < ApplicationJob
   def perform
     fecha = Time.current.strftime("%Y-%m-%d")
     bases.each { |nombre, modelo| respaldar(modelo, nombre, fecha) }
+    respaldar_archivos(fecha)
   end
 
   private
@@ -45,6 +43,26 @@ class RespaldoNocturnoJob < ApplicationJob
     ensure
       File.delete(destino) if destino && File.exist?(destino)
       File.delete(gz) if gz && File.exist?(gz)
+    end
+
+    # Los archivos de Active Storage (servicio Disk) en un .tar.gz, sin las bases de SQLite que viven en la
+    # misma carpeta (storage/ en producción) y que ya salieron arriba.
+    def respaldar_archivos(fecha)
+      raiz = carpeta_archivos
+      return unless raiz && File.directory?(raiz)
+
+      tar = Rails.root.join("tmp", "respaldo-archivos-#{fecha}.tar.gz").to_s
+      system("tar", "-czf", tar, "--exclude=*.sqlite3*", "-C", raiz, ".", exception: true)
+      File.open(tar, "rb") do |archivo|
+        cliente.put_object(bucket: ENV.fetch("RESPALDO2_BUCKET"), key: "diario/#{fecha}/archivos.tar.gz", body: archivo)
+      end
+    ensure
+      File.delete(tar) if tar && File.exist?(tar)
+    end
+
+    def carpeta_archivos
+      servicio = ActiveStorage::Blob.service
+      servicio.root.to_s if servicio.respond_to?(:root)
     end
 
     def cliente

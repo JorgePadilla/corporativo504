@@ -1,0 +1,31 @@
+<% content_for :title, "Agregar usuario" %>
+<%= render PageHeaderComponent.new(titulo: "Agregar usuario",
+      subtitulo: "Si el correo ya tiene cuenta, solo se agrega a esta empresa: su contraseña no cambia.") %>
+<%= render "admin/pestanas" %>
+
+<%= form_with model: @alta, scope: :membresia, url: admin_membresias_path, method: :post,
+      class: "tarjeta animate-entra flex max-w-3xl flex-col gap-4 p-6", id: "form-membresia" do |f| %>
+  <%= render "admin/errores", modelo: @alta %>
+
+  <div>
+    <%= f.label :email, "Correo", class: "etiqueta" %>
+    <%= f.email_field :email, class: "campo", required: true, autocomplete: "off" %>
+  </div>
+
+  <fieldset class="rounded-xl border border-dashed border-borde p-4">
+    <legend class="px-1 text-sm text-tenue">Solo si el correo es nuevo</legend>
+    <%= f.label :nombre, "Nombre", class: "etiqueta" %>
+    <%= f.text_field :nombre, class: "campo", autocomplete: "off" %>
+    <p class="mt-2 text-xs text-tenue" id="aviso-contrasena">
+      La contraseña la crea la persona: le enviamos a ese correo un enlace para hacerlo. Nadie más la escoge ni la ve,
+      porque la misma cuenta puede entrar a otras empresas.
+    </p>
+  </fieldset>
+
+  <%= render "admin/membresias/rol_y_tienda", f: f, tiendas: @tiendas %>
+
+  <div class="flex gap-2">
+    <%= f.submit "Guardar usuario", class: "boton-primario cursor-pointer" %>
+    <%= link_to "Cancelar", admin_membresias_path, class: "boton-secundario" %>
+  </div>
+<% end %>

@@ -3,6 +3,10 @@
 ## Producto y negocio
 - **Mercado:** negocios pequeños de Honduras. El esquema es mínimo a propósito.
 - **Precios:** en **USD** porque el lempira se devalúa, y **modulares por tienda**. Hay tres planes (Básico, Pro y Total) y los módulos se activan con `tiendas.modulos`.
+  - Venta, caja, facturación, catálogo de productos y exportaciones al SAR van en todos los planes.
+  - Módulo `inventario` (Pro y Total): existencias, costos, bodegas, kardex, compras, ajustes y traslados.
+  - Módulo `reportes` (Total): cierres y diferencias de caja. Un reporte cubre solo las tiendas que tienen el módulo.
+  - Las políticas lo verifican (`ApplicationPolicy#modulo?`): basta que alguna tienda de la membresía tenga el módulo.
 - **Nombre comercial: "Corporativo 504"** (decidido el 5 de diciembre de 2026). Coincide con el dominio. En el código se sigue leyendo de `APP_NAME` (valor por omisión "Corporativo 504").
 - **Dominio:** `corporativo504.com`, comprado en Namecheap el 5 de diciembre de 2026.
   - La app vive en `app.corporativo504.com` y la raíz queda para la página de ventas.
@@ -21,6 +25,17 @@
 - Precios con ISV incluido: `invoicehn` 0.3.0 (publicada) calcula base e ISV por tarifa a partir de esos precios (`prices_include_isv: true`).
   Las notas de crédito y débito heredan el modo de la factura original (se rechazan si se indica otro).
   Se acepta que en ~13 % de los casos el ISV impreso difiera en un centavo de "tasa × base impresa": el total siempre cuadra con la góndola.
+- **Devolución completa en varias notas de crédito parciales** (resuelto con `invoicehn` 0.4.0, 6 de diciembre de 2026):
+  - El store implementa `credit_notes_for`. Con eso la gem rechaza una nota que devuelva más de lo que queda (cantidad por línea, dinero por tarifa o en total) y redondea cada nota para que todas sumen lo cobrado.
+  - Cada línea de la nota lleva un **ajuste por redondeo** de a lo más ±2 centavos. Se imprime junto a la línea y va en `documento`; `factura_items.total_centavos` ya lo incluye. Ejemplo: 1.25 lb a L 33.33 = L 41.66, y cinco notas de 0.25 lb suman L 41.66.
+  - La nota que devuelve lo último de una tarifa toma la base y el ISV que quedan. El neto del periodo por tarifa queda en cero para una venta devuelta entera.
+  - El descuento de la factura se devuelve en proporción acumulada (`Linea#descuento_para`). Ya no se usa el descuento para absorber diferencias de redondeo.
+- **Renovación del CAI:** si el siguiente número cae en un CAI vencido o dado de baja y la caja ya tiene un CAI vigente que empieza después de ese rango, la emisión salta al inicio del CAI vigente.
+  - El salto va dentro del mismo savepoint de la emisión.
+  - Los números que quedan sin usar se informan con el aviso del Art. 42.
+  - Un CAI vigente que se traslapa con el muerto no es una renovación: la caja sigue bloqueada y el aviso pide ajustar la numeración.
+  - **Ajustar numeración** (Administración › Rangos CAI, solo admin): si ningún CAI vigente cubre el siguiente número y el primer CAI vigente empieza después (p. ej. 1..300 agotado y llegó 401..1400), el admin pasa la serie a `rango_inicial - 1` de ese CAI.
+    Solo hacia adelante y sin documentos en el hueco. Los números saltados que eran de un CAI vencido o dado de baja salen en el aviso del Art. 42; los que no eran de ningún CAI no se avisan.
 - **Devoluciones con Nota de Crédito (06) entran al MVP.** La anulación queda solo para facturas con errores.
 - Requisitos legales y fuentes en `docs/SAR.md`.
 
@@ -63,8 +78,11 @@
 - La factura de 80 mm siempre en negro sobre blanco, sin tema.
 - **Paleta: "Vidrio Claro"** (opción 4 de `docs/paletas.html`), elegida por ser la más legible con luz fuerte de tienda:
   fondo `#EEF2F9`, superficie `#FFFFFF`, borde `#D5DCEB`, texto `#0F172A`, texto tenue `#5B6782`,
-  primario índigo `#4F46E5` (reemplaza al `#1A56DB` de los bosquejos), acento cian `#0891B2`,
-  éxito `#059669`, aviso `#B45309`, error `#DC2626`. Todas pasan contraste WCAG AA.
+  primario índigo `#4F46E5` (reemplaza al `#1A56DB` de los bosquejos), acento cian `#0E7490`,
+  éxito `#047857`, aviso `#92400E`, error `#B91C1C`. Todos los tonos de texto pasan WCAG AA (4.5:1) sobre la superficie y sobre el fondo
+  (`test/integration/ui/contraste_test.rb`). El QA final oscureció el acento (antes `#0891B2`), el éxito (`#059669`), el aviso (`#B45309`)
+  y el error (`#DC2626`): no llegaban a AA en texto pequeño, por ejemplo en el vuelto de la caja.
+  Los tonos de Tailwind que usan algunos componentes para texto pequeño (`text-emerald-700`, `text-cyan-800`) también cumplen.
 
 ## Fase 1: decisiones del 5 de diciembre de 2026
 - **Versiones:** Ruby 4.0.10 (última 4.x estable) y Rails 8.1.4.x. Si alguna gem del stack no funciona con Ruby 4, se usa Ruby 3.4.x.
@@ -76,11 +94,14 @@
   | Rol | Puede |
   |---|---|
   | admin | todo: usuarios, CAI, tiendas, cajas, configuración, más lo de abajo |
-  | supervisor | vender, abrir y cerrar cualquier caja de su tienda, anular facturas, notas de crédito, reportes y cifras de ventas, ver inventario, aprobar diferencias de cierre |
+  | supervisor | vender, abrir y cerrar cualquier caja de su tienda, anular facturas, notas de crédito, reportes y cifras de ventas, ver inventario, aprobar diferencias de cierre (de turnos ajenos) |
   | cajero | vender, abrir y cerrar **su** caja, ver productos y precios, reimprimir **sus** facturas (no anula, no ve reportes ni cifras de ventas, no ajusta inventario) |
   | bodeguero | productos, compras, ajustes, traslados, kardex (no vende, no ve reportes ni cifras de ventas) |
 
   Todos ven el panel; las cifras de ventas (panel incluido) solo con `ver_ventas` (admin y supervisor).
+  **Nadie aprueba la diferencia de cierre de su propio turno, tampoco el admin** (QA final). En un negocio con un solo
+  admin que también cobra, sus faltantes y sobrantes quedan pendientes hasta que otro supervisor o admin los revise.
+  Quedar pendiente no bloquea nada.
 - **Semana de los reportes:** lunes a domingo.
 - **Administración del SaaS:** usuario `plataforma` con una consola mínima para crear empresas y tiendas y asignar plan y módulos. El cobro queda fuera del MVP.
 - **Crédito:** solo como forma de pago, sin cuentas por cobrar.
@@ -100,3 +121,25 @@
 - **Devolución a consumidor final sin RTN:** consultar al contador del piloto.
 - **CAI y factura de ejemplo** de la tienda piloto para validar campos.
 - **Licencia de las ilustraciones de Flowbite:** confirmar el archivo LICENSE.
+
+## Tarifas del ISV (6 de diciembre de 2026)
+- Los productos de los demos llevan la tarifa que les da la Ley del ISV vigente, con el detalle y las fuentes en `docs/SAR.md`, sección "Exenciones y tarifas del ISV":
+  - **Exentos:** los productos de la canasta básica del Anexo I (el seed anota el numeral de cada uno).
+  - **18 %:** el alcohol y los cigarrillos.
+  - **15 %:** lo que no está en el Anexo I.
+- El formulario de producto trae una guía corta de la ley junto al campo "Impuesto". La tarifa la decide el negocio con su contador; el sistema no la infiere.
+- **Clínica dental (pendiente de confirmar con el contador o con una consulta al SAR):**
+  - Los servicios clínicos van exentos como "demás servicios médicos, de diagnóstico y quirúrgicos" (Art. 15 d).
+  - El blanqueamiento estético va al 15 %.
+  - Los productos de higiene bucal van al 15 %.
+
+## Fase 2: decisiones del 6 de diciembre de 2026
+- **Arranque de la Fase 2** aprobado por Jorge. Lo pendiente de la Fase 1 (día simulado, revisión del contador, impresión real) sigue abierto y no bloquea.
+- **DigitalOcean con `doctl`:** droplet de 2 GB en Nueva York (`nyc3`; Atlanta no tiene el tamaño de 2 GB/$12), Reserved IP `45.55.122.200` y Cloud Firewall (22, 80 y 443) por tag `corporativo504`.
+- **DNS:** se queda en Namecheap (un registro A de `app`). Ya no se mueve a Cloudflare.
+- **Respaldos:** R2 (Litestream) y B2 (nocturno) desde el primer día. El nocturno también sube los archivos de Active Storage (`archivos.tar.gz`), que Litestream no copia.
+- **Secretos:** en `~/.config/corporativo504/kamal.env` (fuera del repo), leídos por `bin/kamal-secreto`. Buckets y endpoints también van como secretos, para no publicar el id de la cuenta en el repo público.
+- **Datos:** producción arranca vacía, solo con el usuario plataforma real (`bin/rails plataforma:crear_usuario`). Sin empresa demo.
+- **Correo:** sin SMTP por ahora. Bloquea dar de alta usuarios de clientes (crean su contraseña por correo). Pendiente escoger proveedor.
+- **Paginación:** páginas numeradas, selector de 25/50/100 por página, solo se recarga la tabla (Turbo Frame), con código propio (sin gem). Va a Inventario, Facturas, Notas de crédito y Cierres. Pendiente de planear.
+

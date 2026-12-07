@@ -1,0 +1,4 @@
+<% content_for :title, "Nueva tienda" %>
+<%= render PageHeaderComponent.new(titulo: "Nueva tienda", subtitulo: "Use el código de establecimiento que le asignó el SAR") %>
+<%= render "admin/pestanas" %>
+<%= render "admin/tiendas/form", tienda: @tienda, url: admin_tiendas_path, cancelar: admin_tiendas_path %>

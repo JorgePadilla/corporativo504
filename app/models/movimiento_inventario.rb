@@ -9,10 +9,13 @@ class MovimientoInventario < ApplicationRecord
   belongs_to :bodega
   belongs_to :producto
   belongs_to :usuario, optional: true
+  belongs_to :compra, optional: true
+  belongs_to :orden_consumo, optional: true
 
-  TIPOS = %w[compra venta ajuste traslado_salida traslado_entrada devolucion anulacion].freeze
+  # consumo: insumos gastados en la empresa (orden de consumo, o la receta de un servicio vendido).
+  TIPOS = %w[compra venta ajuste traslado_salida traslado_entrada devolucion anulacion consumo].freeze
   ENTRADAS = %w[compra traslado_entrada devolucion].freeze   # cantidad > 0
-  SALIDAS = %w[venta traslado_salida].freeze                  # cantidad < 0
+  SALIDAS = %w[venta traslado_salida consumo].freeze          # cantidad < 0
   CON_SIGNO_LIBRE = %w[ajuste anulacion].freeze               # cantidad != 0
 
   enum :tipo, TIPOS.index_by(&:itself), prefix: :tipo, validate: true

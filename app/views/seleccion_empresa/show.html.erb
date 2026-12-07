@@ -1,28 +1,37 @@
 <% content_for :title, "Escoger empresa" %>
-<h1 class="font-display text-2xl font-bold">Escoja la empresa</h1>
-<p class="mb-5 mt-1 text-tenue">Hola, <%= Current.usuario.nombre %>. ¿En cuál empresa va a trabajar?</p>
+<p class="animate-entra text-xs font-semibold uppercase tracking-[0.2em] text-primario">Hola, <%= Current.usuario.nombre %></p>
+<h1 class="animate-entra retraso-1 mt-1 font-display text-3xl font-bold tracking-tight">Escoja la empresa</h1>
+<p class="animate-entra retraso-2 mb-5 mt-1.5 text-tenue">¿En cuál empresa va a trabajar?</p>
 
+<%# Escalonado de la entrada: clases completas para que Tailwind las vea. %>
+<% retrasos = %w[retraso-2 retraso-3 retraso-4 retraso-5 retraso-6] %>
 <ul class="flex flex-col gap-3" id="empresas">
-  <% @membresias.each do |membresia| %>
-    <li>
+  <% @membresias.each_with_index do |membresia, indice| %>
+    <% activa = Current.sesion_usuario.empresa_id == membresia.empresa_id %>
+    <li class="animate-entra <%= retrasos[[indice, retrasos.size - 1].min] %>">
       <%= button_to seleccion_empresa_path, method: :patch, params: { empresa_id: membresia.empresa_id },
-            class: "tarjeta tarjeta-viva flex w-full cursor-pointer items-center justify-between gap-3 px-4 py-3 text-left",
+            class: "tarjeta tarjeta-viva group flex w-full cursor-pointer items-center gap-3 px-4 py-3 text-left #{'border-primario ring-2 ring-primario/20' if activa}",
             form: { data: { turbo: false } } do %>
-        <span>
-          <span class="block font-semibold text-texto"><%= membresia.empresa.nombre_visible %></span>
+        <span class="marca-504 size-10 text-sm" aria-hidden="true"><%= membresia.empresa.nombre_visible.split.first(2).map { |palabra| palabra[0] }.join.upcase %></span>
+        <span class="min-w-0 flex-1">
+          <span class="block truncate font-semibold text-texto"><%= membresia.empresa.nombre_visible %></span>
           <span class="block text-sm text-tenue"><%= membresia.rol.capitalize %></span>
         </span>
-        <% if Current.sesion_usuario.empresa_id == membresia.empresa_id %>
+        <% if activa %>
           <%= render BadgeComponent.new(tono: :exito, punto: true).with_content("Activa") %>
         <% end %>
+        <svg class="size-5 shrink-0 text-tenue transition-transform group-hover:translate-x-0.5 group-hover:text-primario" viewBox="0 0 24 24" fill="none"
+             stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M9 6l6 6-6 6"/>
+        </svg>
       <% end %>
     </li>
   <% end %>
 </ul>
 
-<div class="mt-6 flex items-center justify-between text-sm">
+<div class="mt-6 flex items-center justify-between border-t border-borde pt-4 text-sm">
   <% if Current.usuario.plataforma? %>
     <%= link_to "Consola plataforma", plataforma_root_path %>
   <% end %>
-  <%= button_to "Salir", session_path, method: :delete, class: "text-tenue hover:text-error" %>
+  <%= button_to "Salir", session_path, method: :delete, form_class: "ml-auto", class: "cursor-pointer text-tenue hover:text-error" %>
 </div>

@@ -1,0 +1,15 @@
+<% content_for :title, "Editar membresía" %>
+<%= render PageHeaderComponent.new(titulo: @membresia.usuario.nombre, subtitulo: "#{@membresia.usuario.email} · su rol y su tienda en esta empresa") %>
+<%= render "admin/pestanas" %>
+
+<%= form_with model: @membresia, url: admin_membresia_path(@membresia), method: :patch,
+      class: "tarjeta animate-entra flex max-w-3xl flex-col gap-4 p-6", id: "form-membresia" do |f| %>
+  <%= render "admin/errores", modelo: @membresia %>
+  <%= render "admin/membresias/rol_y_tienda", f: f, tiendas: @tiendas %>
+  <p class="text-sm text-tenue">El nombre, el correo y la contraseña son de la cuenta del usuario (puede trabajar en otras empresas);
+    aquí solo se cambia su acceso a <%= Current.empresa.nombre_visible %>.</p>
+  <div class="flex gap-2">
+    <%= f.submit "Guardar cambios", class: "boton-primario cursor-pointer" %>
+    <%= link_to "Cancelar", admin_membresias_path, class: "boton-secundario" %>
+  </div>
+<% end %>

@@ -1,0 +1,98 @@
+<% caja = @sesion.caja %>
+<% content_for :title, t("caja.cierre.titulo") %>
+<%= render PageHeaderComponent.new(titulo: t("caja.cierre.titulo"),
+                                   subtitulo: "#{caja.nombre} · #{@sesion.usuario.nombre} · #{caja.tienda.nombre}") do |c| %>
+  <% c.with_acciones do %>
+    <%= link_to t("caja.acciones.turno"), caja_sesion_path(@sesion), class: "boton-secundario" %>
+  <% end %>
+<% end %>
+
+<% if @ver_cuadre %>
+  <section aria-label="<%= t("caja.cierre.resumen") %>" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <%= render KpiCardComponent.new(titulo: t("caja.cierre.ventas_turno"), valor: lempiras(@ventas[:total]), tono: :primario) %>
+    <%= render KpiCardComponent.new(titulo: t("caja.cierre.facturas"), valor: number_with_delimiter(@ventas[:cantidad]), tono: :acento) %>
+    <%= render KpiCardComponent.new(titulo: t("caja.cierre.ticket_promedio"),
+                                    valor: lempiras(@ventas[:cantidad].zero? ? 0 : (@ventas[:total] + (@ventas[:cantidad] / 2)) / @ventas[:cantidad]), tono: :neutro) %>
+    <%= render KpiCardComponent.new(titulo: t("caja.cuadre.esperado"), valor: lempiras(@cuadre.efectivo_esperado_calculado_centavos), tono: :exito) %>
+  </section>
+<% end %>
+
+<% if @error %>
+  <p class="rounded-xl border border-red-200 bg-error-suave px-4 py-3 text-sm font-medium text-error" role="alert" id="error-cierre"><%= @error %></p>
+<% end %>
+
+<%= form_with url: caja_cierre_path(@sesion), method: :post, id: "form-cierre",
+              class: "flex flex-wrap items-start gap-4",
+              data: { controller: "caja--conteo", turbo_confirm: t("caja.cierre.confirmar"),
+                      "caja--conteo-esperado-value": (@ver_cuadre ? @cuadre.efectivo_esperado_calculado_centavos : nil) } do |f| %>
+  <section aria-labelledby="titulo-conteo" class="tarjeta animate-entra flex min-w-0 flex-[1_1_22rem] flex-col gap-4 p-5">
+    <div>
+      <h2 id="titulo-conteo" class="font-display text-lg font-bold text-texto"><%= t("caja.cierre.conteo") %></h2>
+      <p class="text-sm text-tenue"><%= t("caja.cierre.turno_desde", desde: hora_honduras(@sesion.abierta_at)) %></p>
+    </div>
+    <% Cajas::Conteo::DENOMINACIONES.partition { |d| !d.moneda }.each_with_index do |grupo, i| %>
+      <fieldset class="flex flex-col gap-2">
+        <legend class="mb-2 text-xs font-semibold uppercase tracking-wide text-tenue"><%= i.zero? ? t("caja.cierre.billetes") : t("caja.cierre.monedas") %></legend>
+        <div class="grid gap-x-5 gap-y-2.5 sm:grid-cols-2">
+          <% grupo.each do |d| %>
+            <div class="flex items-center gap-3" data-caja--conteo-target="fila" data-valor="<%= d.centavos %>">
+              <label for="conteo_<%= d.centavos %>" class="w-14 font-medium text-texto"><%= d.etiqueta %></label>
+              <input type="number" min="0" step="1" inputmode="numeric" name="conteo[<%= d.centavos %>]" id="conteo_<%= d.centavos %>"
+                     value="<%= @conteo.texto(d) %>" placeholder="0" class="campo cifra w-24 py-2"
+                     data-action="input->caja--conteo#calcular">
+              <span class="cifra ml-auto text-tenue" data-caja--conteo-target="subtotal"><%= lempiras(@conteo.subtotal_centavos(d)) %></span>
+            </div>
+          <% end %>
+        </div>
+      </fieldset>
+    <% end %>
+  </section>
+
+  <section aria-labelledby="titulo-cuadre" class="tarjeta animate-entra flex min-w-0 flex-[1_1_20rem] flex-col gap-4 p-5">
+    <h2 id="titulo-cuadre" class="font-display text-lg font-bold text-texto"><%= t("caja.cierre.cuadre") %></h2>
+    <dl class="grid grid-cols-[1fr_auto] gap-y-2 text-sm text-tenue" id="cuadre">
+      <dt><%= t("caja.cuadre.fondo") %></dt><dd class="cifra text-right"><%= lempiras(@cuadre.fondo_inicial_centavos) %></dd>
+      <% if @ver_cuadre %>
+        <dt><%= t("caja.cuadre.ventas_efectivo") %></dt><dd class="cifra text-right"><%= lempiras(@cuadre.efectivo) %></dd>
+        <dt><%= t("caja.cuadre.devoluciones_efectivo") %></dt><dd class="cifra text-right"><%= lempiras(-@cuadre.devoluciones_efectivo) %></dd>
+      <% end %>
+      <dt><%= t("caja.cuadre.entradas") %></dt><dd class="cifra text-right"><%= lempiras(@entradas) %></dd>
+      <dt><%= t("caja.cuadre.salidas") %></dt><dd class="cifra text-right"><%= lempiras(-@salidas) %></dd>
+      <% if @ver_cuadre %>
+        <dt class="border-t border-borde pt-2 font-semibold text-texto"><%= t("caja.cuadre.esperado") %></dt>
+        <dd class="cifra border-t border-borde pt-2 text-right font-semibold text-texto" id="efectivo-esperado"><%= lempiras(@cuadre.efectivo_esperado_calculado_centavos) %></dd>
+      <% end %>
+      <dt class="font-semibold text-texto"><%= t("caja.cuadre.contado") %></dt>
+      <dd class="cifra text-right font-semibold text-texto" id="efectivo-contado" data-caja--conteo-target="contado"><%= lempiras(@conteo.total_centavos) %></dd>
+    </dl>
+
+    <% if @ver_cuadre %>
+      <div class="flex items-center justify-between rounded-xl border px-4 py-3 transition-colors" id="diferencia-en-vivo"
+           data-caja--conteo-target="diferencia" aria-live="polite">
+        <span class="font-semibold" data-caja--conteo-target="etiqueta"></span>
+        <span class="cifra font-display text-xl font-bold" data-caja--conteo-target="monto"></span>
+      </div>
+      <div class="grid grid-cols-[1fr_auto] gap-y-1.5 text-sm text-tenue">
+        <span><%= t("caja.cuadre.tarjeta") %></span><span class="cifra text-right"><%= lempiras(@cuadre.tarjeta) %></span>
+        <span><%= t("caja.cuadre.transferencia") %></span><span class="cifra text-right"><%= lempiras(@cuadre.transferencia) %></span>
+        <span><%= t("caja.cuadre.credito") %></span><span class="cifra text-right"><%= lempiras(@cuadre.credito) %></span>
+        <span><%= t("caja.cuadre.facturas") %></span>
+        <span class="cifra text-right"><%= @cuadre.primera_factura ? "#{@cuadre.primera_factura.split("-").last} – #{@cuadre.ultima_factura.split("-").last}" : "—" %></span>
+        <span><%= t("caja.cuadre.anuladas") %></span><span class="cifra text-right"><%= @cuadre.anuladas %></span>
+        <span><%= t("caja.cuadre.isv") %></span><span class="cifra text-right"><%= lempiras(@ventas[:isv15]) %> / <%= lempiras(@ventas[:isv18]) %></span>
+      </div>
+    <% else %>
+      <p class="rounded-xl border border-borde bg-fondo px-4 py-3 text-sm text-tenue"><%= t("caja.cierre.a_ciegas") %></p>
+    <% end %>
+
+    <div>
+      <label for="notas" class="etiqueta"><%= t("caja.cuadre.notas") %></label>
+      <textarea id="notas" name="notas" rows="2" class="campo resize-y" maxlength="500"
+                placeholder="<%= t("caja.cierre.notas_ejemplo") %>"><%= @notas %></textarea>
+    </div>
+    <div class="flex flex-wrap gap-2">
+      <%= link_to t("caja.acciones.imprimir"), caja_imprimir_cierre_path(@sesion), class: "boton-secundario flex-1", target: "_blank", rel: "noopener" %>
+      <%= f.submit t("caja.acciones.cerrar"), class: "boton-primario flex-[2] py-3" %>
+    </div>
+  </section>
+<% end %>
