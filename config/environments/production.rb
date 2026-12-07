@@ -30,6 +30,10 @@ Rails.application.configure do
   # Todo por HTTPS: HSTS y cookies con la marca Secure (la de sesión es permanente).
   config.force_ssl = true
 
+  # corporativo504.com y www llegan al mismo servidor: se mandan a app.corporativo504.com (lib/middleware/dominio_canonico.rb).
+  require Rails.root.join("lib/middleware/dominio_canonico").to_s
+  config.middleware.insert_before 0, Middleware::DominioCanonico, host: ENV.fetch("APP_HOST", "app.corporativo504.com")
+
   # El chequeo de salud de kamal-proxy entra por HTTP directo al contenedor.
   config.ssl_options = { redirect: { exclude: ->(request) { request.path == "/up" } } }
 
