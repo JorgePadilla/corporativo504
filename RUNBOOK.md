@@ -46,8 +46,9 @@ Para comprobar que Kamal los lee todos: `bin/kamal secrets print`. Imprime los v
      --outbound-rules "protocol:tcp,ports:all,address:0.0.0.0/0,address:::/0 protocol:udp,ports:all,address:0.0.0.0/0,address:::/0 protocol:icmp,address:0.0.0.0/0,address:::/0"
    ```
 2. `bin/provision <RESERVED_IP>`.
-3. **DNS en Namecheap:** registro A `app` → Reserved IP, TTL automático. Esperar a que
-   `dig +short app.corporativo504.com` devuelva la IP. Si no, Let's Encrypt falla.
+3. **DNS en Namecheap:** registros A `app`, `@` y `www` → Reserved IP, TTL automático. Esperar a que
+   `dig +short app.corporativo504.com` (y los otros dos) devuelva la IP. Si no, Let's Encrypt falla.
+   La raíz y `www` redirigen a `app` (`Middleware::DominioCanonico`) hasta que exista la página de ventas.
 4. Poner la Reserved IP en `config/deploy.yml` (`servers.web`), por PR.
 5. `bin/kamal setup`. Instala Docker, sube la imagen a ghcr.io, arranca kamal-proxy con SSL y la app.
    `db:prepare` crea las bases vacías. En producción los seeds no cargan datos demo.
