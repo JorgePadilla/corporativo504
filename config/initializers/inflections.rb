@@ -24,4 +24,7 @@ ActiveSupport::Inflector.inflections(:en) do |inflect|
   inflect.irregular "cierre_sesion", "cierres_sesion"
   inflect.irregular "venta_diaria", "ventas_diarias"
   inflect.irregular "nota_credito_diaria", "notas_credito_diarias"
+  inflect.irregular "suscripcion", "suscripciones"
+  inflect.irregular "pago_suscripcion", "pagos_suscripcion"
+  inflect.irregular "acceso_soporte", "accesos_soporte"
 end

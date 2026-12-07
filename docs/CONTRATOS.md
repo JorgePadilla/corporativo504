@@ -76,7 +76,9 @@ El frente la reemplaza por las suyas **dentro del mismo `scope`** y conserva el 
 ## Modelos y esquema
 
 - Todos los modelos de negocio tienen `acts_as_tenant :empresa` y su propio `empresa_id`.
-  **No son tenant:** `Empresa`, `Usuario`, `Membresia`, `SesionUsuario`.
+  **No son tenant:** `Empresa`, `Usuario`, `Membresia`, `SesionUsuario`, y los datos de la plataforma: `Suscripcion`,
+  `PagoSuscripcion` (montos en centavos de USD) y `AccesoSoporte` (bitácora de "entrar como soporte"). `usuarios.ultimo_acceso_at`
+  es el último request con sesión (se escribe como máximo cada 5 minutos).
 - `ActsAsTenant.configure { require_tenant = true }`: consultar un modelo de negocio sin empresa fijada lanza
   `ActsAsTenant::Errors::NoTenantSet`. Sin tenant a propósito (plataforma, jobs, seeds):
   `ActsAsTenant.without_tenant { ... }`; una empresa: `ActsAsTenant.with_tenant(empresa) { ... }`.

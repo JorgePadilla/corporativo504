@@ -6,7 +6,7 @@ FOREIGN KEY ("empresa_id")
 , CONSTRAINT tiendas_establecimiento_3 CHECK (length(establecimiento) = 3), CONSTRAINT tiendas_plan CHECK (plan IN ('basico','pro','total')), CONSTRAINT tiendas_modulos_json CHECK (json_valid(modulos)), CONSTRAINT tiendas_activa_bool CHECK (activa IN (0,1)));
 CREATE INDEX "index_tiendas_on_empresa_id" ON "tiendas" ("empresa_id");
 CREATE UNIQUE INDEX "index_tiendas_on_empresa_id_and_establecimiento" ON "tiendas" ("empresa_id", "establecimiento");
-CREATE TABLE "usuarios" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "nombre" varchar NOT NULL, "email" varchar COLLATE "NOCASE" NOT NULL, "password_digest" varchar NOT NULL, "activo" boolean DEFAULT TRUE NOT NULL, "plataforma" boolean DEFAULT FALSE NOT NULL, "created_at" datetime(6) NOT NULL, "updated_at" datetime(6) NOT NULL, CONSTRAINT usuarios_activo_bool CHECK (activo IN (0,1)), CONSTRAINT usuarios_plataforma_bool CHECK (plataforma IN (0,1)));
+CREATE TABLE "usuarios" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "nombre" varchar NOT NULL, "email" varchar COLLATE "NOCASE" NOT NULL, "password_digest" varchar NOT NULL, "activo" boolean DEFAULT TRUE NOT NULL, "plataforma" boolean DEFAULT FALSE NOT NULL, "created_at" datetime(6) NOT NULL, "updated_at" datetime(6) NOT NULL, "ultimo_acceso_at" datetime(6), CONSTRAINT usuarios_activo_bool CHECK (activo IN (0,1)), CONSTRAINT usuarios_plataforma_bool CHECK (plataforma IN (0,1)));
 CREATE UNIQUE INDEX "index_usuarios_on_email" ON "usuarios" ("email");
 CREATE TABLE "membresias" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "usuario_id" integer NOT NULL, "empresa_id" integer NOT NULL, "rol" varchar NOT NULL, "tienda_id" integer, "activa" boolean DEFAULT TRUE NOT NULL, "created_at" datetime(6) NOT NULL, "updated_at" datetime(6) NOT NULL, CONSTRAINT "fk_rails_fd33c0f6b2"
 FOREIGN KEY ("usuario_id")
@@ -188,6 +188,7 @@ FROM facturas
 WHERE estado = 'emitida' AND tipo_documento = '01'
 GROUP BY empresa_id, tienda_id, date(created_at, '-6 hours')
 /* v_ventas_diarias(empresa_id,tienda_id,fecha,num_facturas,exento,exonerado,gravado15,gravado18,isv15,isv18,descuentos,total) */
+/* v_ventas_diarias(empresa_id,tienda_id,fecha,num_facturas,exento,exonerado,gravado15,gravado18,isv15,isv18,descuentos,total) */
 /* v_ventas_diarias(empresa_id,tienda_id,fecha,num_facturas,exento,exonerado,gravado15,gravado18,isv15,isv18,descuentos,total) */;
 CREATE VIEW v_notas_credito_diarias AS
 SELECT
@@ -205,6 +206,7 @@ SELECT
 FROM facturas
 WHERE estado = 'emitida' AND tipo_documento = '06'
 GROUP BY empresa_id, tienda_id, date(created_at, '-6 hours')
+/* v_notas_credito_diarias(empresa_id,tienda_id,fecha,num_notas,exento,exonerado,gravado15,gravado18,isv15,isv18,descuentos,total) */
 /* v_notas_credito_diarias(empresa_id,tienda_id,fecha,num_notas,exento,exonerado,gravado15,gravado18,isv15,isv18,descuentos,total) */
 /* v_notas_credito_diarias(empresa_id,tienda_id,fecha,num_notas,exento,exonerado,gravado15,gravado18,isv15,isv18,descuentos,total) */;
 CREATE VIEW v_cierre_sesion AS
@@ -246,6 +248,7 @@ FROM (
   LEFT JOIN pagos p    ON p.factura_id = f.id
   GROUP BY s.id
 ) b
+/* v_cierre_sesion(sesion_id,empresa_id,caja_id,tienda_id,usuario_id,fecha,abierta_at,cerrada_at,fondo_inicial_centavos,efectivo,tarjeta,transferencia,credito,devoluciones_efectivo,neto_movimientos,efectivo_esperado_calculado_centavos,efectivo_contado_centavos,efectivo_esperado_guardado_centavos,diferencia_centavos,primera_factura,ultima_factura,anuladas) */
 /* v_cierre_sesion(sesion_id,empresa_id,caja_id,tienda_id,usuario_id,fecha,abierta_at,cerrada_at,fondo_inicial_centavos,efectivo,tarjeta,transferencia,credito,devoluciones_efectivo,neto_movimientos,efectivo_esperado_calculado_centavos,efectivo_contado_centavos,efectivo_esperado_guardado_centavos,diferencia_centavos,primera_factura,ultima_factura,anuladas) */
 /* v_cierre_sesion(sesion_id,empresa_id,caja_id,tienda_id,usuario_id,fecha,abierta_at,cerrada_at,fondo_inicial_centavos,efectivo,tarjeta,transferencia,credito,devoluciones_efectivo,neto_movimientos,efectivo_esperado_calculado_centavos,efectivo_contado_centavos,efectivo_esperado_guardado_centavos,diferencia_centavos,primera_factura,ultima_factura,anuladas) */;
 CREATE UNIQUE INDEX "idx_pagos_token_cobro" ON "pagos" ("empresa_id", "token_cobro") WHERE token_cobro IS NOT NULL;
@@ -336,7 +339,35 @@ CREATE INDEX "index_movimientos_inventario_on_compra_id" ON "movimientos_inventa
 CREATE INDEX "index_movimientos_inventario_on_orden_consumo_id" ON "movimientos_inventario" ("orden_consumo_id");
 CREATE TABLE "empresas" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "razon_social" varchar NOT NULL, "nombre_comercial" varchar, "rtn" varchar, "direccion" varchar, "telefono" varchar, "email" varchar, "activa" boolean DEFAULT TRUE NOT NULL, "created_at" datetime(6) NOT NULL, "updated_at" datetime(6) NOT NULL, "formato_etiqueta" varchar DEFAULT 'qr' NOT NULL, "tamano_etiqueta" varchar DEFAULT '50x25' NOT NULL, CONSTRAINT empresas_rtn_14 CHECK (rtn IS NULL OR length(rtn) = 14), CONSTRAINT empresas_activa_bool CHECK (activa IN (0,1)), CONSTRAINT empresas_formato_etiqueta CHECK (formato_etiqueta IN ('qr','code128')), CONSTRAINT empresas_tamano_etiqueta CHECK (tamano_etiqueta IN ('50x25','100x50')));
 CREATE UNIQUE INDEX "index_empresas_on_rtn" ON "empresas" ("rtn");
+CREATE TABLE "suscripciones" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "empresa_id" integer NOT NULL, "prueba_hasta" date, "pagado_hasta" date, "monto_mensual_centavos" integer DEFAULT 0 NOT NULL, "ciclo_meses" integer DEFAULT 1 NOT NULL, "suspendida_manual" boolean DEFAULT FALSE NOT NULL, "notas" text, "created_at" datetime(6) NOT NULL, "updated_at" datetime(6) NOT NULL, CONSTRAINT "fk_rails_d6c1033085"
+FOREIGN KEY ("empresa_id")
+  REFERENCES "empresas" ("id")
+, CONSTRAINT suscripciones_monto_no_negativo CHECK (monto_mensual_centavos >= 0), CONSTRAINT suscripciones_ciclo CHECK (ciclo_meses IN (1, 12)), CONSTRAINT suscripciones_suspendida_bool CHECK (suspendida_manual IN (0,1)));
+CREATE UNIQUE INDEX "index_suscripciones_on_empresa_id" ON "suscripciones" ("empresa_id");
+CREATE TABLE "pagos_suscripcion" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "suscripcion_id" integer NOT NULL, "empresa_id" integer NOT NULL, "registrado_por_id" integer, "monto_centavos" integer NOT NULL, "pagado_el" date NOT NULL, "meses" integer NOT NULL, "metodo" varchar NOT NULL, "referencia" varchar, "nota" text, "created_at" datetime(6) NOT NULL, "updated_at" datetime(6) NOT NULL, CONSTRAINT "fk_rails_2b1a8748cb"
+FOREIGN KEY ("suscripcion_id")
+  REFERENCES "suscripciones" ("id")
+, CONSTRAINT "fk_rails_83634b7156"
+FOREIGN KEY ("empresa_id")
+  REFERENCES "empresas" ("id")
+, CONSTRAINT "fk_rails_0b68054720"
+FOREIGN KEY ("registrado_por_id")
+  REFERENCES "usuarios" ("id")
+, CONSTRAINT pagos_suscripcion_monto_positivo CHECK (monto_centavos > 0), CONSTRAINT pagos_suscripcion_meses CHECK (meses BETWEEN 1 AND 24), CONSTRAINT pagos_suscripcion_metodo CHECK (metodo IN ('transferencia','deposito','efectivo','otro')));
+CREATE INDEX "index_pagos_suscripcion_on_suscripcion_id" ON "pagos_suscripcion" ("suscripcion_id");
+CREATE INDEX "index_pagos_suscripcion_on_empresa_id" ON "pagos_suscripcion" ("empresa_id");
+CREATE INDEX "index_pagos_suscripcion_on_registrado_por_id" ON "pagos_suscripcion" ("registrado_por_id");
+CREATE TABLE "accesos_soporte" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "usuario_id" integer NOT NULL, "empresa_id" integer NOT NULL, "motivo" varchar NOT NULL, "inicio_at" datetime(6) NOT NULL, "fin_at" datetime(6), "ip_address" varchar, "created_at" datetime(6) NOT NULL, "updated_at" datetime(6) NOT NULL, CONSTRAINT "fk_rails_d4dd650f37"
+FOREIGN KEY ("usuario_id")
+  REFERENCES "usuarios" ("id")
+, CONSTRAINT "fk_rails_76f3f87b27"
+FOREIGN KEY ("empresa_id")
+  REFERENCES "empresas" ("id")
+);
+CREATE INDEX "index_accesos_soporte_on_usuario_id" ON "accesos_soporte" ("usuario_id");
+CREATE INDEX "index_accesos_soporte_on_empresa_id" ON "accesos_soporte" ("empresa_id");
 INSERT INTO "schema_migrations" (version) VALUES
+('20261207000019'),
 ('20261206000018'),
 ('20261206000017'),
 ('20261206000016'),
