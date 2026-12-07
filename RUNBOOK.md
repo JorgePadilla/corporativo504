@@ -68,7 +68,7 @@ Para comprobar que Kamal los lee todos: `bin/kamal secrets print`. Imprime los v
 Se restaura en un contenedor aparte, **sin tocar el volumen de producción**:
 
 ```
-bin/kamal app exec "bin/rails litestream:restore -- -database=storage/production.sqlite3 -o /rails/tmp/restaurada.sqlite3"
+bin/kamal app exec "bin/rails litestream:restore -- -database=storage/production.sqlite3 -o=/rails/tmp/restaurada.sqlite3"
 bin/kamal app exec "sqlite3 /rails/tmp/restaurada.sqlite3 'PRAGMA integrity_check; SELECT COUNT(*) FROM facturas; SELECT MAX(id) FROM facturas;'"
 bin/kamal app exec "sqlite3 storage/production.sqlite3 'SELECT COUNT(*) FROM facturas; SELECT MAX(id) FROM facturas;'"
 bin/kamal app exec "rm /rails/tmp/restaurada.sqlite3"

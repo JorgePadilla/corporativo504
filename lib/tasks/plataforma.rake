@@ -9,10 +9,12 @@ namespace :plataforma do
     email = ENV.fetch("EMAIL") { abort "Falta EMAIL=..." }
     nombre = ENV.fetch("NOMBRE", email.split("@").first)
 
+    # Sin terminal (entrada por tubería) no se puede ocultar lo que se escribe: se lee tal cual.
+    leer = -> { ($stdin.tty? ? $stdin.noecho(&:gets) : $stdin.gets).to_s.chomp }
     print "Contraseña (mínimo #{Usuario::CLAVE_MINIMA} caracteres): "
-    clave = $stdin.noecho(&:gets).to_s.chomp
+    clave = leer.call
     print "\nRepítela: "
-    repetida = $stdin.noecho(&:gets).to_s.chomp
+    repetida = leer.call
     puts
     abort "Las contraseñas no coinciden." unless clave == repetida
 
