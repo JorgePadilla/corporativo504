@@ -9,7 +9,7 @@ class SemillasDemoTest < ActiveSupport::TestCase
     assert_equal %w[qr 100x50 MURCIELAGO], empresa.values_at(:formato_etiqueta, :tamano_etiqueta, :clave_costo)
     con_tenant(empresa) do
       assert_equal 32, Producto.count
-      assert_equal [ 1, 5 ], [ Compra.count, Factura.count ]
+      assert_equal [ 1, 8, 2 ], [ Compra.count, Factura.count, Tienda.count ]
       assert_equal %w[PR01 PR02 PR03], Proveedor.activos.order(:codigo).pluck(:codigo)
       compra = Compra.sole
       assert_equal [ "PR01", "Distribuidora de Llantas del Norte" ], [ compra.proveedor_registrado.codigo, compra.proveedor ]
