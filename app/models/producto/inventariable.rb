@@ -9,13 +9,20 @@ module Producto::Inventariable
   UNIDADES = %w[UND LB].freeze
 
   included do
-    # Busca por código o nombre (LIKE de SQLite: sin distinguir mayúsculas en ASCII). % y _ se buscan como letras:
-    # sanitize_sql_like los escapa con una barra invertida y SQLite solo la respeta con ESCAPE.
+    # Busca por código, nombre o medida (LIKE de SQLite: sin distinguir mayúsculas en ASCII). % y _ se buscan como
+    # letras: sanitize_sql_like los escapa con una barra invertida y SQLite solo la respeta con ESCAPE.
+    # Llantera: "205/55" encuentra la 205/55R16 de todas las marcas, aunque el nombre no lleve la medida.
     scope :buscar, ->(texto) {
       texto = texto.to_s.strip
-      texto.empty? ? all : where("productos.codigo LIKE :patron ESCAPE '\\' OR productos.nombre LIKE :patron ESCAPE '\\'",
-                                 patron: "%#{sanitize_sql_like(texto)}%")
+      texto.empty? ? all : where("productos.codigo LIKE :patron ESCAPE '\\' OR productos.nombre LIKE :patron ESCAPE '\\' " \
+                                 "OR productos.medida LIKE :patron ESCAPE '\\'", patron: "%#{sanitize_sql_like(texto)}%")
     }
+    # Filtros de la llantera: medida que contiene el texto ("205/55", "R16") y condición (nueva | usada).
+    scope :con_medida, ->(texto) {
+      texto = texto.to_s.squish
+      texto.empty? ? all : where("productos.medida LIKE ? ESCAPE '\\'", "%#{sanitize_sql_like(texto)}%")
+    }
+    scope :con_condicion, ->(condicion) { Producto.defined_enums.fetch("condicion").key?(condicion.to_s) ? where(condicion: condicion.to_s) : all }
     scope :ordenados, -> { order(:nombre, :id) }
 
     # Sin código, el producto nuevo recibe uno interno (P000001, P000002…): solo letras y números, que la pistola
@@ -60,6 +67,12 @@ module Producto::Inventariable
                                         .sum("existencias.cantidad_milesimas * productos.costo_centavos")
       Rational(milesimas_por_centavo, Cantidad::ESCALA).round(half: :up)
     end
+  end
+
+  # Hay llantas (o tallas) en el catálogo: las pantallas muestran la medida y la condición solo entonces, para no
+  # cargar de columnas vacías a una pulpería.
+  class_methods do
+    def con_medidas? = where.not(medida: nil).or(where.not(condicion: nil)).exists?
   end
 
   # Texto del producto en los selectores de compras, ajustes, traslados y consumos.

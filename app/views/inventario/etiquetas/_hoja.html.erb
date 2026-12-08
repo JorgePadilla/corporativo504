@@ -11,7 +11,8 @@
     <% @cantidades.each do |producto, cantidad| %>
       <% cantidad.times do %>
         <%= render "inventario/etiquetas/etiqueta", empresa: @empresa, producto: producto, simbolo: @simbolos[producto],
-                                                    con_precio: @con_precio %>
+                                                    con_precio: @con_precio, tamano: @tamano, proveedor: @proveedor&.codigo,
+                                                    clave: @claves[producto] %>
       <% end %>
     <% end %>
   </div>

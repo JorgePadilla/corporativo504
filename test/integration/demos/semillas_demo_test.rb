@@ -6,9 +6,9 @@ class SemillasDemoTest < ActiveSupport::TestCase
     2.times { capture_io { load Rails.root.join("db/seeds/llantera.rb") } }
 
     empresa = Empresa.find_by!(rtn: "05019026000031")
-    assert_equal %w[qr 100x50], empresa.values_at(:formato_etiqueta, :tamano_etiqueta)
+    assert_equal %w[qr 100x50 MURCIELAGO], empresa.values_at(:formato_etiqueta, :tamano_etiqueta, :clave_costo)
     con_tenant(empresa) do
-      assert_equal 30, Producto.count
+      assert_equal 32, Producto.count
       assert_equal [ 1, 5 ], [ Compra.count, Factura.count ]
       assert_equal %w[PR01 PR02 PR03], Proveedor.activos.order(:codigo).pluck(:codigo)
       compra = Compra.sole
@@ -17,6 +17,12 @@ class SemillasDemoTest < ActiveSupport::TestCase
       assert_equal %w[LL2055516HK LL2657016GY], Producto.bajo_minimo_en(Bodega.all).con_stock.order(:codigo).pluck(:codigo)
       valvulas = Existencia.find_by!(producto: Producto.find_by!(codigo: "ACVALVULA"))
       assert_equal 290_000, valvulas.cantidad_milesimas # 200 iniciales + 100 de la compra − 10 montajes
+
+      # Llantas: medida y condición; "205/55" encuentra las tres (dos marcas y la usada). El proveedor de la compra.
+      assert_equal %w[LL2055516HK LL2055516MI LU2055516US], Producto.buscar("205/55").order(:codigo).pluck(:codigo)
+      assert_equal %w[LU2055516US LU2657016US], Producto.where(condicion: "usada").order(:codigo).pluck(:codigo)
+      assert Producto.where(codigo: "LU2055516US").first.isv_g15?
+      assert_equal "PR01", Compra.first.proveedor_registrado.codigo
     end
   end
 

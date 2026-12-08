@@ -1,28 +1,83 @@
-<%# Estilos de una etiqueta, en milímetros: los usan el layout de impresión y la vista previa de la configuración. %>
+<%# Estilos de una etiqueta, en milímetros: los usan el layout de impresión y la vista previa de la configuración.
+    Tamaños: 50x25 (QR + medida grande + código + línea chica), 100x50 (además el nombre) y 100x150 (4×6 pulgadas,
+    vertical: símbolo grande arriba y el texto abajo). Con medida (.etiqueta--con-medida) la medida manda. %>
 <style>
   .etiqueta { box-sizing: border-box; overflow: hidden; background: #fff; color: #000; display: grid;
               font-family: Arial, Helvetica, sans-serif; line-height: 1.1; }
   .etiqueta p { margin: 0; }
   .etiqueta--50x25 { width: 50mm; height: 25mm; padding: 1.5mm; }
   .etiqueta--100x50 { width: 100mm; height: 50mm; padding: 3mm; }
+  .etiqueta--100x150 { width: 101.6mm; height: 152.4mm; padding: 5mm; }
   .etiqueta__simbolo svg { display: block; }
-  .etiqueta__texto { display: flex; min-width: 0; flex-direction: column; justify-content: center; gap: 0.6mm; }
+  .etiqueta__texto { display: flex; min-width: 0; min-height: 0; flex-direction: column; justify-content: center; gap: 0.6mm; }
   .etiqueta--qr { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 1.5mm; }
   .etiqueta--50x25.etiqueta--qr .etiqueta__simbolo svg { width: 22mm; height: 22mm; }
   .etiqueta--100x50.etiqueta--qr .etiqueta__simbolo svg { width: 44mm; height: 44mm; }
   .etiqueta--code128 { grid-template-rows: auto minmax(0, 1fr); gap: 0.8mm; }
   .etiqueta--code128 .etiqueta__simbolo svg { width: 100%; }
-  .etiqueta--50x25.etiqueta--code128 .etiqueta__simbolo svg { height: 10mm; }
-  .etiqueta--100x50.etiqueta--code128 .etiqueta__simbolo svg { height: 20mm; }
+  .etiqueta--50x25.etiqueta--code128 .etiqueta__simbolo svg { height: 9mm; }
+  .etiqueta--100x50.etiqueta--code128 .etiqueta__simbolo svg { height: 18mm; }
   .etiqueta--code128 .etiqueta__texto { text-align: center; }
+
   .etiqueta__empresa { font-size: 5pt; text-transform: uppercase; letter-spacing: 0.02em; }
+  .etiqueta__medida { font-size: 11pt; font-weight: 700; letter-spacing: 0.01em; overflow-wrap: anywhere; }
   .etiqueta__nombre { font-size: 7pt; font-weight: 700; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2;
                       -webkit-box-orient: vertical; overflow: hidden; }
+  .etiqueta--con-medida .etiqueta__nombre { font-weight: 400; }
+  .etiqueta__condicion { align-self: flex-start; border: 0.3mm solid #000; padding: 0 0.8mm; font-size: 6pt; font-weight: 700;
+                         letter-spacing: 0.08em; }
+  .etiqueta--code128 .etiqueta__condicion { align-self: center; }
+  .etiqueta__condicion--nueva { display: none; }
   .etiqueta__codigo { font: 7pt "Courier New", ui-monospace, monospace; }
   .etiqueta__precio { font-size: 9pt; font-weight: 700; }
+  .etiqueta__extra { display: flex; flex-wrap: wrap; column-gap: 1.5mm; font-size: 5.5pt; }
+  .etiqueta__proveedor, .etiqueta__clave { white-space: nowrap; }
+  .etiqueta__clave { letter-spacing: 0.06em; }
+  .etiqueta--50x25 .etiqueta__prefijo { display: none; }
+  .etiqueta--code128 .etiqueta__extra, .etiqueta--100x150 .etiqueta__extra { justify-content: center; }
+  .etiqueta__aviso { border: 1px solid #000; padding: 1mm; font-size: 6pt; }
+
+  /* 50x25 con medida: QR + medida grande + código + línea chica (sin empresa ni nombre). */
+  .etiqueta--50x25.etiqueta--con-medida .etiqueta__empresa,
+  .etiqueta--50x25.etiqueta--con-medida .etiqueta__nombre { display: none; }
+
+  /* Code 128 en los rollos chicos: poco alto bajo las barras; el texto va en renglones que se acomodan. */
+  .etiqueta--50x25.etiqueta--code128 .etiqueta__texto,
+  .etiqueta--100x50.etiqueta--code128 .etiqueta__texto { flex-flow: row wrap; align-content: center; justify-content: center;
+                                                         align-items: baseline; column-gap: 2mm; row-gap: 0.3mm; }
+  .etiqueta--50x25.etiqueta--code128 .etiqueta__empresa,
+  .etiqueta--100x50.etiqueta--code128 .etiqueta__empresa { display: none; }
+  .etiqueta--50x25.etiqueta--code128 .etiqueta__nombre,
+  .etiqueta--100x50.etiqueta--code128 .etiqueta__nombre { flex-basis: 100%; -webkit-line-clamp: 1; line-clamp: 1; }
+  .etiqueta--50x25.etiqueta--code128 .etiqueta__extra,
+  .etiqueta--100x50.etiqueta--code128 .etiqueta__extra { flex-basis: 100%; }
+
   .etiqueta--100x50 .etiqueta__empresa { font-size: 8pt; }
+  .etiqueta--100x50 .etiqueta__medida { font-size: 22pt; }
   .etiqueta--100x50 .etiqueta__nombre { font-size: 14pt; -webkit-line-clamp: 3; line-clamp: 3; }
+  .etiqueta--100x50.etiqueta--con-medida .etiqueta__nombre { font-size: 11pt; -webkit-line-clamp: 2; line-clamp: 2; }
+  .etiqueta--100x50.etiqueta--con-medida .etiqueta__empresa { display: none; }
+  .etiqueta--100x50 .etiqueta__condicion { font-size: 9pt; padding: 0 1.2mm; }
   .etiqueta--100x50 .etiqueta__codigo { font-size: 11pt; }
   .etiqueta--100x50 .etiqueta__precio { font-size: 18pt; }
-  .etiqueta__aviso { border: 1px solid #000; padding: 1mm; font-size: 6pt; }
+  .etiqueta--100x50 .etiqueta__extra { font-size: 8pt; }
+  .etiqueta--100x50.etiqueta--code128 .etiqueta__medida { font-size: 16pt; }
+  .etiqueta--100x50.etiqueta--code128 .etiqueta__nombre { font-size: 11pt; }
+  .etiqueta--100x50.etiqueta--code128 .etiqueta__precio { font-size: 14pt; }
+
+  /* 4×6 vertical: símbolo grande arriba y el texto centrado abajo. */
+  .etiqueta--100x150 { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); justify-items: center;
+                       align-items: start; gap: 3mm; text-align: center; }
+  .etiqueta--100x150 .etiqueta__texto { width: 100%; height: 100%; align-items: center; gap: 1.2mm; }
+  .etiqueta--100x150.etiqueta--qr .etiqueta__simbolo svg { width: 62mm; height: 62mm; }
+  .etiqueta--100x150.etiqueta--code128 .etiqueta__simbolo { width: 100%; }
+  .etiqueta--100x150.etiqueta--code128 .etiqueta__simbolo svg { height: 35mm; }
+  .etiqueta--100x150 .etiqueta__empresa { font-size: 11pt; }
+  .etiqueta--100x150 .etiqueta__medida { font-size: 38pt; }
+  .etiqueta--100x150 .etiqueta__nombre { font-size: 16pt; }
+  .etiqueta--100x150 .etiqueta__condicion { align-self: center; font-size: 15pt; padding: 0.3mm 2.5mm; border-width: 0.6mm; }
+  .etiqueta--100x150 .etiqueta__condicion--nueva { display: block; }
+  .etiqueta--100x150 .etiqueta__codigo { font-size: 15pt; }
+  .etiqueta--100x150 .etiqueta__precio { font-size: 28pt; }
+  .etiqueta--100x150 .etiqueta__extra { font-size: 12pt; }
 </style>

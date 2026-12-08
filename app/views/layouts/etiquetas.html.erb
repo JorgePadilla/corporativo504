@@ -1,7 +1,8 @@
 <!DOCTYPE html>
-<%# Etiquetas de productos: negro sobre blanco, una etiqueta por página del tamaño del rollo (empresas.tamano_etiqueta).
+<%# Etiquetas de productos: negro sobre blanco, una etiqueta por página del tamaño del rollo: el escogido para esta
+    impresión (@tamano, ?tamano=) o el de la empresa (empresas.tamano_etiqueta).
     Se imprime con window.print() en la impresora de etiquetas. En pantalla, los controles y una vista previa. %>
-<% ancho, alto = Current.empresa.tamano_etiqueta.split("x") %>
+<% pagina = Etiquetas::Tamano.pagina(@tamano || Current.empresa.tamano_etiqueta) %>
 <html lang="es">
   <head>
     <meta charset="utf-8">
@@ -11,7 +12,7 @@
     <%= csp_meta_tag %>
     <%= render "inventario/etiquetas/estilos" %>
     <style>
-      @page { size: <%= ancho %>mm <%= alto %>mm; margin: 0; }
+      @page { size: <%= pagina %>; margin: 0; }
       * { box-sizing: border-box; }
       html, body { margin: 0; padding: 0; background: #fff; color: #000; }
       @media screen {

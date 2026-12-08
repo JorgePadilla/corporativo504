@@ -1,5 +1,5 @@
-# Configuración de las etiquetas de productos de la empresa activa: QR (pistola 2D) o Code 128 (pistolas 1D viejas)
-# y el tamaño del rollo. Solo admin (configurar_empresa), como los datos del emisor.
+# Configuración de las etiquetas de productos de la empresa activa: QR (pistola 2D) o Code 128 (pistolas 1D viejas),
+# el tamaño del rollo y la clave del costo. Solo admin (configurar_empresa), como los datos del emisor.
 class Admin::EtiquetasController < ApplicationController
   helper Admin::AyudantesDeVista
   before_action :cargar_empresa
@@ -18,7 +18,9 @@ class Admin::EtiquetasController < ApplicationController
     def cargar_empresa
       @empresa = Current.empresa
       authorize @empresa, (action_name == "show" ? :show? : :update?)
-      @ejemplo = Producto.activos.con_stock.ordenados.first || Producto.new(codigo: "LL2055516MI", nombre: "Llanta 205/55R16 (ejemplo)",
-                                                                  precio_centavos: 245_000)
+      # Ejemplo: un producto con medida si hay (llantera), si no el primero del catálogo.
+      @ejemplo = Producto.activos.con_stock.where.not(medida: nil).ordenados.first || Producto.activos.con_stock.ordenados.first ||
+                 Producto.new(codigo: "LL2055516MI", nombre: "Llanta Michelin Primacy (ejemplo)", medida: "205/55R16",
+                              precio_centavos: 245_000, costo_centavos: 175_000)
     end
 end

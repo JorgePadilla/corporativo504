@@ -26,9 +26,12 @@
                   data: { controller: "inventario--filtros", turbo_frame: "resultados", turbo_action: "advance" } do |f| %>
       <div class="min-w-56 flex-1">
         <%= f.label :q, "Buscar", class: "etiqueta" %>
-        <%= f.search_field :q, value: @filtros[:q], placeholder: "Código o nombre", class: "campo", autocomplete: "off",
+        <%= f.search_field :q, value: @filtros[:q], placeholder: (@con_medidas ? "Código, nombre o medida" : "Código o nombre"), class: "campo", autocomplete: "off",
                            data: { action: "input->inventario--filtros#escribir" } %>
       </div>
+      <% if @con_medidas %>
+        <%= render "inventario/filtros_medida", f: f, filtros: @filtros %>
+      <% end %>
       <div>
         <%= f.label :categoria, "Categoría", class: "etiqueta" %>
         <%= f.select :categoria, options_for_select(@categorias, @filtros[:categoria]), { include_blank: "Todas" },
@@ -54,6 +57,9 @@
           <span class="font-medium text-texto"><%= p.nombre %></span>
           <% if p.servicio? %><%= render BadgeComponent.new(tono: :acento).with_content("Servicio") %><% end %>
           <% unless p.activo? %><%= render BadgeComponent.new(tono: :neutro).with_content("Inactivo") %><% end %>
+        <% end %>
+        <% if @con_medidas %>
+          <% t.columna("Medida") { |p| inventario_medida(p) } %>
         <% end %>
         <% t.columna("Categoría") { |p| p.categoria || "—" } %>
         <% t.columna("Unidad") { |p| p.unidad } %>
