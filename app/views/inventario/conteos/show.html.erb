@@ -1,0 +1,104 @@
+<% content_for :title, "Conteo #{@conteo.referencia}" %>
+<% d = @diferencias %>
+<% politica = policy(@conteo) %>
+<% filtros = { medida: d.medida, solo_diferencia: (d.solo_con_diferencia ? "1" : nil) }.compact %>
+<%= render PageHeaderComponent.new(titulo: "Conteo #{@conteo.referencia} · #{@conteo.bodega.nombre}",
+                                   subtitulo: "Diferencias entre lo contado y la existencia del sistema al cerrar, valoradas al costo promedio actual.") do |c| %>
+  <% c.with_acciones do %>
+    <%= link_to "Ver conteos", inventario_conteos_path, class: "boton-secundario" %>
+    <%= link_to "Excel", inventario_conteo_path(@conteo, filtros.merge(format: :xlsx)), class: "boton-secundario", id: "exportar-xlsx" %>
+    <%= link_to "PDF", inventario_conteo_path(@conteo, filtros.merge(format: :pdf)), class: "boton-secundario", id: "exportar-pdf" %>
+    <% if @conteo.estado_cerrado? && politica.cancelar? %>
+      <%= button_to "Cancelar conteo", cancelar_inventario_conteo_path(@conteo), method: :patch, class: "boton-secundario",
+                    form: { data: { turbo_confirm: "¿Cancelar el conteo #{@conteo.referencia}? El inventario no cambia." } } %>
+    <% end %>
+    <% if @conteo.estado_cerrado? && politica.aplicar? %>
+      <%= button_to "Aplicar ajustes", aplicar_inventario_conteo_path(@conteo), method: :patch, class: "boton-primario",
+                    form: { data: { turbo_confirm: "¿Aplicar el conteo? Cada diferencia se registrará como un ajuste en el kardex de #{@conteo.bodega.nombre}." } } %>
+    <% end %>
+  <% end %>
+<% end %>
+
+<section class="tarjeta animate-entra grid gap-4 p-5 sm:grid-cols-2 lg:grid-cols-4" id="encabezado-conteo" aria-label="Datos del conteo">
+  <div>
+    <p class="etiqueta">Estado</p>
+    <p><%= conteos_estado(@conteo) %></p>
+  </div>
+  <div>
+    <p class="etiqueta">Bodega</p>
+    <p class="text-texto"><%= @conteo.bodega.nombre_con_tienda %></p>
+  </div>
+  <div>
+    <p class="etiqueta">Abierto</p>
+    <p class="cifra text-texto"><%= Reportes::Formato.fecha_hora(@conteo.created_at) %></p>
+    <p class="text-xs text-tenue"><%= @conteo.iniciado_por.nombre %></p>
+  </div>
+  <div>
+    <p class="etiqueta">Cerrado</p>
+    <p class="cifra text-texto"><%= Reportes::Formato.fecha_hora(@conteo.cerrado_at) || "—" %></p>
+    <% if @conteo.estado_aplicado? %>
+      <p class="text-xs text-tenue">Aplicado el <%= Reportes::Formato.fecha_hora(@conteo.aplicado_at) %> por <%= @conteo.aplicado_por.nombre %></p>
+    <% end %>
+  </div>
+  <% if @conteo.nota.present? %>
+    <div class="sm:col-span-2 lg:col-span-4">
+      <p class="etiqueta">Nota</p>
+      <p class="text-texto"><%= @conteo.nota %></p>
+    </div>
+  <% end %>
+</section>
+
+<% if @conteo.estado_cerrado? && !politica.aplicar? %>
+  <p class="text-sm text-tenue" id="pendiente-aplicar">Un administrador debe revisar y aplicar este conteo para que el inventario cambie.</p>
+<% end %>
+<% if @conteo.estado_cancelado? %>
+  <p class="text-sm text-tenue" id="conteo-cancelado">Este conteo se canceló: el inventario no cambió.</p>
+<% end %>
+
+<% if d.ventas_durante.positive? %>
+  <div class="flex items-center gap-3 rounded-xl border border-amber-300 bg-aviso-suave px-4 py-3 text-sm text-aviso" role="alert" id="aviso-ventas">
+    <svg class="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 9v4M12 17h.01M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/></svg>
+    <span>
+      <strong>Hubo <%= pluralize(d.ventas_durante, "venta", plural: "ventas") %> en esta bodega mientras se contaba.</strong>
+      Un producto que se escaneó y después se vendió aparece como sobrante; revise esas líneas antes de aplicar.
+    </span>
+  </div>
+<% end %>
+
+<section aria-label="Resumen de diferencias" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" id="resumen-conteo">
+  <%= render KpiCardComponent.new(titulo: "Productos", valor: d.filas.size.to_s,
+                                  detalle: "#{pluralize(d.con_diferencia.size, "con diferencia", plural: "con diferencia")}", tono: :primario) %>
+  <%= render KpiCardComponent.new(titulo: "Sobrantes", valor: lempiras(d.valor_sobrante),
+                                  detalle: pluralize(d.sobrantes.size, "producto", plural: "productos"), tono: :exito) %>
+  <%= render KpiCardComponent.new(titulo: "Faltantes", valor: lempiras(d.valor_faltante),
+                                  detalle: pluralize(d.faltantes.size, "producto", plural: "productos"), tono: :error) %>
+  <%= render KpiCardComponent.new(titulo: "Neto", valor: lempiras(d.valor_neto), detalle: "Al costo promedio actual",
+                                  tono: (d.valor_neto.negative? ? :error : :acento)) %>
+</section>
+
+<%= form_with url: inventario_conteo_path(@conteo), method: :get, id: "filtros-conteo",
+              class: "tarjeta animate-entra flex flex-wrap items-end gap-3 p-4" do |f| %>
+  <div>
+    <%= f.label :medida, "Medida", class: "etiqueta" %>
+    <%= f.select :medida, options_for_select(d.medidas, d.medida), { include_blank: "Todas" }, class: "campo" %>
+  </div>
+  <label class="flex items-center gap-2 py-2.5 text-sm">
+    <%= f.check_box :solo_diferencia, { checked: d.solo_con_diferencia, class: "size-4 text-primario" }, "1", nil %> Solo con diferencia
+  </label>
+  <div class="flex gap-2">
+    <%= f.submit "Filtrar", name: nil, class: "boton-primario" %>
+    <% if d.filtrado? %>
+      <%= link_to "Quitar", inventario_conteo_path(@conteo), class: "boton-secundario" %>
+    <% end %>
+  </div>
+<% end %>
+
+<%= render TablaComponent.new(filas: d.filas, vacio: "No hay productos con estos filtros.", id: "diferencias-conteo") do |t| %>
+  <% t.columna("Código") { |f| tag.span(f.producto.codigo, class: "cifra text-tenue") } %>
+  <% t.columna("Producto") { |f| tag.span(f.producto.nombre, class: "font-medium") } %>
+  <% t.columna("Medida") { |f| f.producto.medida.presence || "—" } %>
+  <% t.columna("Contado", alinear: :derecha) { |f| cantidad(f.contado, unidad: f.producto.unidad) } %>
+  <% t.columna("Sistema", alinear: :derecha) { |f| f.sistema.nil? ? "—" : cantidad(f.sistema, unidad: f.producto.unidad) } %>
+  <% t.columna("Diferencia", alinear: :derecha) { |f| conteos_diferencia(f.diferencia, unidad: f.producto.unidad) } %>
+  <% t.columna("Valor", alinear: :derecha) { |f| f.valor_centavos.nil? ? "—" : render(MoneyComponent.new(centavos: f.valor_centavos, signo: true)) } %>
+<% end %>

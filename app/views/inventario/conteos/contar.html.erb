@@ -1,0 +1,74 @@
+<% content_for :title, "Contando · #{@conteo.referencia}" %>
+<% ver_conteo = policy(@conteo) %>
+<%= render PageHeaderComponent.new(titulo: "Conteo #{@conteo.referencia} · #{@conteo.bodega.nombre}",
+                                   subtitulo: "Abierto por #{@conteo.iniciado_por.nombre} el #{Reportes::Formato.fecha_hora(@conteo.created_at)} (hora de Honduras). Cada lectura se guarda al instante; varias personas pueden contar a la vez.") do |c| %>
+  <% c.with_acciones do %>
+    <%= link_to "Ver conteos", inventario_conteos_path, class: "boton-secundario" %>
+    <% if ver_conteo.cancelar? %>
+      <%= button_to "Cancelar conteo", cancelar_inventario_conteo_path(@conteo), method: :patch, class: "boton-secundario",
+                    form: { data: { turbo_confirm: "¿Cancelar el conteo #{@conteo.referencia}? Lo contado se descarta y el inventario no cambia." } } %>
+    <% end %>
+    <% if ver_conteo.cerrar? %>
+      <%= button_to "Cerrar conteo", cerrar_inventario_conteo_path(@conteo), method: :patch, class: "boton-primario",
+                    form: { data: { turbo_confirm: "¿Terminó de contar? Lo que no se escaneó contará como 0 y se tomará la existencia del sistema de este momento." } } %>
+    <% end %>
+  <% end %>
+<% end %>
+
+<% if @conteo.nota.present? %>
+  <p class="text-sm text-tenue" id="nota-conteo">Nota: <%= @conteo.nota %></p>
+<% end %>
+
+<%= tag.div class: "flex flex-col gap-6", id: "conteo-en-curso", data: conteos_datos_escaner(@conteo) do %>
+<%= form_with url: inventario_conteo_lineas_path(@conteo), method: :post, id: "form-lectura",
+              class: "tarjeta animate-entra flex flex-col gap-4 p-5" do |f| %>
+  <div class="grid gap-4 rounded-xl border border-primario/30 bg-primario-suave/50 p-4 transition-colors sm:grid-cols-[1fr_12rem]"
+       id="escaner" data-inventario--escaner-target="caja">
+    <div>
+      <%= label_tag :escanear, "Escanear", class: "etiqueta" %>
+      <%= text_field_tag :codigo, nil, id: "escanear", class: "campo text-lg", autofocus: true, autocomplete: "off",
+                         placeholder: "Apunte la pistola a la etiqueta", aria: { describedby: "ayuda-escaner mensaje-escaner" },
+                         data: { inventario__escaner_target: "campo", action: "keydown.enter->inventario--escaner#leer" } %>
+    </div>
+    <div>
+      <%= label_tag :cantidad_lectura, "Cantidad (opcional)", class: "etiqueta" %>
+      <%= text_field_tag :cantidad, nil, id: "cantidad_lectura", class: "campo cifra text-lg", inputmode: "decimal", autocomplete: "off",
+                         placeholder: "1", data: { inventario__escaner_target: "cantidad" } %>
+    </div>
+    <p class="text-xs text-tenue sm:col-span-2" id="ayuda-escaner">
+      Cada lectura suma 1. Para productos por libra (LB) o una caja con varias unidades, escriba la cantidad antes de escanear.
+    </p>
+    <p class="min-h-5 text-sm font-medium data-[tono=error]:text-red-700 data-[tono=exito]:text-emerald-700 sm:col-span-2"
+       id="mensaje-escaner" role="status" aria-live="polite" data-inventario--escaner-target="mensaje"></p>
+  </div>
+  <noscript><%= f.submit "Agregar", class: "boton-primario" %></noscript>
+<% end %>
+
+<section class="flex flex-col gap-3" aria-labelledby="titulo-lineas">
+  <div class="flex items-baseline justify-between gap-3">
+    <h2 class="font-display text-lg font-semibold text-texto" id="titulo-lineas">
+      Productos contados: <span class="cifra" id="total-lineas" data-inventario--escaner-target="total"><%= @lineas.size %></span>
+    </h2>
+    <%= link_to "Actualizar", inventario_conteo_path(@conteo), class: "text-sm font-medium", title: "Ver lo que contaron los demás" %>
+  </div>
+  <div class="tarjeta overflow-x-auto">
+    <table class="w-full text-sm">
+      <thead class="border-b border-borde bg-fondo/60 text-xs uppercase tracking-wide text-tenue">
+        <tr>
+          <th scope="col" class="px-4 py-3 text-left font-semibold">Código</th>
+          <th scope="col" class="px-4 py-3 text-left font-semibold">Producto</th>
+          <th scope="col" class="px-4 py-3 text-left font-semibold">Medida</th>
+          <th scope="col" class="px-4 py-3 text-right font-semibold">Contado</th>
+          <th scope="col" class="px-4 py-3 text-right font-semibold">Corregir</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-borde" id="lineas-conteo" data-inventario--escaner-target="lista">
+        <% if @lineas.empty? %>
+          <tr id="sin-lineas" data-inventario--escaner-target="vacio"><td colspan="5" class="px-4 py-6 text-center text-tenue">Todavía no se ha escaneado nada.</td></tr>
+        <% end %>
+        <%= render partial: "inventario/conteos/linea", collection: @lineas, as: :linea, locals: { conteo: @conteo } %>
+      </tbody>
+    </table>
+  </div>
+</section>
+<% end %>

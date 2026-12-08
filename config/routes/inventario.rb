@@ -21,4 +21,15 @@ scope "inventario", module: "inventario", as: "inventario" do
   get "productos/:producto_id/etiquetas", to: "etiquetas#producto", as: :producto_etiquetas
   get "compras/:compra_id/etiquetas", to: "etiquetas#compra", as: :compra_etiquetas
   resources :ajustes, only: %i[ new create ]
+  # Conteo físico con la pistola (llantera): abrir, escanear (líneas en JSON), cerrar, aplicar o cancelar.
+  # show.xlsx y show.pdf exportan el reporte de diferencias.
+  resources :conteos, only: %i[ index new create show ] do
+    member do
+      patch :cerrar
+      patch :aplicar
+      patch :cancelar
+    end
+    # POST suma (codigo o producto_id, cantidad opcional); PATCH fija la cantidad de una línea (corrección manual).
+    resources :lineas, only: %i[ create update ], controller: "conteo_lineas"
+  end
 end

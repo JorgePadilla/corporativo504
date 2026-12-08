@@ -5,6 +5,9 @@ import { Controller } from "@hotwired/stimulus"
 //   modo "lineas" (compras, consumos): suma 1 a la fila del producto, o lo pone en la primera fila vacía, o agrega
 //                                       una fila con el botón de inventario--lineas. En compras llena el costo promedio.
 //   modo "una"    (ajustes, traslados): escoge el producto; leer otra vez el mismo suma 1 a la cantidad.
+//   modo "conteo" (conteo físico): cada lectura se guarda en el servidor (POST a url-value, JSON) y suma 1, o lo
+//                 escrito en el campo cantidad-target (productos por libra); la fila del producto se reemplaza o se
+//                 agrega arriba de lista-target. Un código desconocido avisa en rojo y sacude caja-target.
 //
 //   <form data-controller="inventario--escaner" data-inventario--escaner-url-value="/inventario/productos/por_codigo"
 //         data-inventario--escaner-modo-value="lineas" data-inventario--escaner-crear-url-value="/inventario/productos/new">
@@ -13,7 +16,7 @@ import { Controller } from "@hotwired/stimulus"
 //
 // El campo de cantidad sigue rechazando un código escaneado por error (Inventario::Limites, en el servidor).
 export default class extends Controller {
-  static targets = ["campo", "mensaje"]
+  static targets = ["campo", "mensaje", "cantidad", "lista", "total", "vacio", "caja"]
   static values = { url: String, modo: { type: String, default: "lineas" }, crearUrl: String }
 
   connect() {
@@ -25,6 +28,11 @@ export default class extends Controller {
     const codigo = this.campoTarget.value.trim()
     this.campoTarget.value = ""
     if (!codigo) return
+    if (this.modoValue === "conteo") {
+      await this.contar(codigo)
+      this.campoTarget.focus()
+      return
+    }
 
     let producto
     try {
@@ -90,6 +98,65 @@ export default class extends Controller {
     cantidad.value = "1"
     this.resaltar(selector)
     return "1"
+  }
+
+  // --- Conteo físico ---------------------------------------------------------------------------------------------
+
+  async contar(codigo) {
+    const datos = new FormData()
+    datos.append("codigo", codigo)
+    const cantidad = this.hasCantidadTarget ? this.cantidadTarget.value.trim() : ""
+    if (cantidad) datos.append("cantidad", cantidad)
+
+    let cuerpo
+    try {
+      const respuesta = await fetch(this.urlValue, {
+        method: "POST", body: datos, credentials: "same-origin",
+        headers: { Accept: "application/json", "X-CSRF-Token": document.querySelector("meta[name='csrf-token']")?.content || "" }
+      })
+      cuerpo = await respuesta.json()
+    } catch {
+      this.fallar(`No se guardó la lectura de ${codigo}. Revise la conexión y escanee otra vez.`)
+      return
+    }
+    if (!cuerpo.ok) {
+      this.fallar(cuerpo.error || `No se pudo contar ${codigo}.`)
+      return
+    }
+
+    if (this.hasCantidadTarget) this.cantidadTarget.value = ""
+    this.ponerFila(cuerpo)
+    this.avisar(cuerpo.mensaje, "exito")
+  }
+
+  // Reemplaza la fila del producto (o la agrega arriba). Si llega tarde la respuesta de una lectura anterior (con
+  // menos contado que la fila que ya se ve), no la pisa.
+  ponerFila(cuerpo) {
+    if (!this.hasListaTarget) return
+    const plantilla = document.createElement("template")
+    plantilla.innerHTML = cuerpo.fila.trim()
+    const nueva = plantilla.content.firstElementChild
+    const actual = document.getElementById(nueva.id)
+    if (actual) {
+      if (Number(actual.dataset.contado) > cuerpo.contado) return
+      actual.remove()
+    }
+    if (this.hasVacioTarget) this.vacioTarget.remove()
+    this.listaTarget.prepend(nueva)
+    if (this.hasTotalTarget) this.totalTarget.textContent = cuerpo.lineas
+    this.resaltar(nueva)
+  }
+
+  // Aviso de error que se nota de lejos: texto rojo y la caja del escáner se sacude con un anillo rojo.
+  fallar(texto) {
+    this.avisar(texto, "error")
+    if (!this.hasCajaTarget) return
+    const caja = this.cajaTarget
+    caja.classList.remove("animate-sacude", "ring-4", "ring-error")
+    void caja.offsetWidth
+    caja.classList.add("animate-sacude", "ring-4", "ring-error")
+    clearTimeout(this.alertaPendiente)
+    this.alertaPendiente = setTimeout(() => caja.classList.remove("animate-sacude", "ring-4", "ring-error"), 1500)
   }
 
   // --- Ayudantes -------------------------------------------------------------------------------------------------

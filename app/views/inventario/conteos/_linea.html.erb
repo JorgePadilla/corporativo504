@@ -1,0 +1,19 @@
+<%# Fila de una línea en la pantalla de escaneo (también la devuelve el POST de lecturas en JSON). Locales: linea, conteo. %>
+<% producto = linea.producto %>
+<tr class="hover:bg-primario-suave/50" id="linea-conteo-<%= linea.id %>" data-contado="<%= linea.contado_milesimas %>">
+  <td class="px-4 py-3 cifra text-tenue"><%= producto.codigo %></td>
+  <td class="px-4 py-3 font-medium text-texto"><%= producto.nombre %></td>
+  <td class="px-4 py-3 text-tenue"><%= producto.medida.presence || "—" %></td>
+  <td class="px-4 py-3 text-right">
+    <span class="cifra text-base font-semibold text-texto" data-campo="contado"><%= cantidad(linea.contado_milesimas, unidad: producto.unidad) %></span>
+  </td>
+  <td class="px-4 py-3">
+    <%= form_with url: inventario_conteo_linea_path(conteo, linea), method: :patch, class: "flex items-center justify-end gap-2",
+                  id: "corregir-linea-#{linea.id}" do |f| %>
+      <%= f.text_field :cantidad, value: Cantidad.formatear(linea.contado_milesimas), id: "cantidad-linea-#{linea.id}",
+                                  class: "campo w-24 cifra py-1.5 text-right", inputmode: "decimal", autocomplete: "off",
+                                  aria: { label: "Cantidad contada de #{producto.nombre}" } %>
+      <%= f.submit "Corregir", class: "boton-secundario px-3 py-1.5", aria: { label: "Corregir #{producto.nombre}" } %>
+    <% end %>
+  </td>
+</tr>

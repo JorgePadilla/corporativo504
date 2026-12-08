@@ -1,0 +1,26 @@
+d = @diferencias
+c = @conteo
+excel = Reportes::Excel.new(xlsx_package)
+# Unidades enteras como número; con decimales (libras), como texto exacto (sin float).
+cantidad = ->(milesimas) { milesimas.nil? ? "" : (milesimas % 1_000).zero? ? milesimas / 1_000 : Cantidad.formatear(milesimas).delete(",") }
+cierre = c.cerrado_at ? Reportes::Formato.fecha_hora(c.cerrado_at) : "sin cerrar"
+filtro = [ ("Medida #{d.medida}" if d.medida), ("solo con diferencia" if d.solo_con_diferencia) ].compact.join(", ")
+titulo = [ Current.empresa.nombre_visible, "Conteo físico #{c.referencia} · #{c.bodega.nombre_con_tienda}",
+           "Abierto #{Reportes::Formato.fecha_hora(c.created_at)} · cerrado #{cierre} · " \
+           "#{t("inventario.conteos.estados.#{c.estado}")}#{" · #{filtro}" if filtro.present?}" ]
+
+excel.hoja("Diferencias", titulo: titulo) do |hoja|
+  excel.encabezado(hoja, [ "Código", "Producto", "Medida", "Unidad", "Contado", "Sistema", "Diferencia", "Costo promedio", "Valor" ])
+  d.filas.each do |f|
+    excel.fila(hoja, [ f.producto.codigo, f.producto.nombre, f.producto.medida.to_s, f.producto.unidad,
+                       cantidad.(f.contado), cantidad.(f.sistema), cantidad.(f.diferencia),
+                       excel.monto(f.producto.costo_centavos), excel.monto(f.valor_centavos) ])
+  end
+  excel.seccion(hoja, "Totales")
+  excel.fila(hoja, [ "Sobrantes", "#{d.sobrantes.size} productos", "", "", "", "", "", "", excel.monto(d.valor_sobrante) ])
+  excel.fila(hoja, [ "Faltantes", "#{d.faltantes.size} productos", "", "", "", "", "", "", excel.monto(d.valor_faltante) ])
+  excel.fila(hoja, [ "Neto", "", "", "", "", "", "", "", excel.monto(d.valor_neto) ], negrita: true)
+  if d.ventas_durante.positive?
+    excel.seccion(hoja, "Aviso: hubo #{d.ventas_durante} ventas en la bodega mientras se contaba; pueden explicar algunas diferencias.")
+  end
+end

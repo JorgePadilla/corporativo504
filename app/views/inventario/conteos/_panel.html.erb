@@ -1,0 +1,38 @@
+<%# Tarjeta del Panel "Último conteo por bodega" (frente conteos). La pinta panel/show solo con policy(ConteoInventario).index?
+    (contar_inventario y el módulo inventario). Auditoría semanal: avisa si pasaron más de 7 días o si nunca se contó. %>
+<% panel = Inventario::Conteo::Panel.new(bodegas: policy_scope(Bodega)) %>
+<% if panel.filas.any? %>
+  <section aria-labelledby="titulo-conteos-panel" class="tarjeta animate-entra flex flex-col gap-2 p-5" id="conteos-panel">
+    <div class="flex items-center justify-between gap-3">
+      <h2 class="font-semibold" id="titulo-conteos-panel">Último conteo por bodega</h2>
+      <%= link_to "Ver conteos", inventario_conteos_path, class: "text-sm font-medium" %>
+    </div>
+    <ul class="divide-y divide-borde">
+      <% panel.filas.each do |fila| %>
+        <% aviso = panel.aviso?(fila) %>
+        <li class="flex flex-wrap items-center justify-between gap-3 py-3" id="conteo-bodega-<%= fila.bodega.id %>">
+          <div>
+            <p class="font-semibold"><%= fila.bodega.nombre %> <span class="text-xs font-normal text-tenue">· <%= fila.bodega.tienda.nombre %></span></p>
+            <p class="text-sm <%= aviso ? "text-aviso" : "text-tenue" %>">
+              <% if fila.ultimo_at.nil? %>
+                Nunca se ha contado
+              <% else %>
+                Último: <%= Reportes::Formato.fecha_hora(fila.ultimo_at) %>
+                (<%= panel.dias_desde(fila).zero? ? "hoy" : "hace #{pluralize(panel.dias_desde(fila), "día", plural: "días")}" %>)
+              <% end %>
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <% if fila.abierto %>
+              <%= link_to "Conteo abierto", inventario_conteo_path(fila.abierto), class: "boton-secundario px-3 py-1.5" %>
+            <% elsif aviso %>
+              <%= render BadgeComponent.new(tono: :aviso, punto: true).with_content("Toca contar") %>
+            <% else %>
+              <%= render BadgeComponent.new(tono: :exito).with_content("Al día") %>
+            <% end %>
+          </div>
+        </li>
+      <% end %>
+    </ul>
+  </section>
+<% end %>
