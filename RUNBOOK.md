@@ -35,7 +35,7 @@ Para comprobar que Kamal los lee todos: `bin/kamal secrets print`. Imprime los v
 
 ## Primer despliegue
 
-1. **Droplet, IP y firewall**, con `doctl` ya autenticado:
+1. **Droplet, IP y firewall**, con `doctl` autenticado en el team **Jorge Padilla** (`--context jorge`; el `default` es de un cliente). Comprobar con `doctl account get --context jorge`:
    ```
    doctl compute ssh-key list                     # id de tu llave
    doctl compute droplet create corporativo504-1 --region nyc3 --size s-1vcpu-2gb \

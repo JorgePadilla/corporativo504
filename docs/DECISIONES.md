@@ -135,7 +135,7 @@
 
 ## Fase 2: decisiones del 6 de diciembre de 2026
 - **Arranque de la Fase 2** aprobado por Jorge. Lo pendiente de la Fase 1 (día simulado, revisión del contador, impresión real) sigue abierto y no bloquea.
-- **DigitalOcean con `doctl`:** droplet de 2 GB en Nueva York (`nyc3`; Atlanta no tiene el tamaño de 2 GB/$12), Reserved IP `45.55.122.200` y Cloud Firewall (22, 80 y 443) por tag `corporativo504`.
+- **DigitalOcean con `doctl`:** droplet de 2 GB en Nueva York (`nyc3`; Atlanta no tiene el tamaño de 2 GB/$12), Reserved IP `129.212.154.155` y Cloud Firewall (22, 80 y 443) por tag `corporativo504`, en el team **Jorge Padilla** (contexto `doctl` `jorge`). El 7 de diciembre se mudó desde el team de un cliente, donde se había creado por error con el token equivocado.
 - **DNS:** se queda en Namecheap (un registro A de `app`). Ya no se mueve a Cloudflare.
 - **Respaldos:** R2 (Litestream) y B2 (nocturno) desde el primer día. El nocturno también sube los archivos de Active Storage (`archivos.tar.gz`), que Litestream no copia.
 - **Secretos:** en `~/.config/corporativo504/kamal.env` (fuera del repo), leídos por `bin/kamal-secreto`. Buckets y endpoints también van como secretos, para no publicar el id de la cuenta en el repo público.
