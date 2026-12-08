@@ -130,4 +130,13 @@ class LlanteraDatosTest < ActiveSupport::TestCase
       end
     end
   end
+
+  test "tamaño de etiqueta 4x6 (100x150) para la impresora grande" do
+    empresa = @principal
+    empresa.update!(tamano_etiqueta: "100x150")
+    assert empresa.reload.etiqueta_100x150?
+    empresa.tamano_etiqueta = "200x100"
+    refute empresa.valid?
+    assert_raises(ActiveRecord::StatementInvalid) { empresa.update_column(:tamano_etiqueta, "200x100") }
+  end
 end
