@@ -6,11 +6,12 @@ class PermisosTest < ActiveSupport::TestCase
     "admin" => Permisos.acciones,
     "supervisor" => %i[ver_panel ver_productos vender operar_caja_propia operar_cajas_tienda registrar_movimientos_caja
                        aprobar_diferencias_cierre ver_facturas reimprimir_facturas_propias anular_facturas
-                       emitir_notas_credito ver_inventario ver_kardex imprimir_etiquetas ver_reportes ver_ventas],
+                       emitir_notas_credito ver_inventario ver_kardex imprimir_etiquetas contar_inventario usar_caja_chica
+                       ver_reportes ver_ventas],
     "cajero" => %i[ver_panel ver_productos vender operar_caja_propia registrar_movimientos_caja
                    reimprimir_facturas_propias],
     "bodeguero" => %i[ver_panel ver_productos ver_inventario gestionar_productos registrar_compras registrar_consumo ajustar_inventario
-                      trasladar_inventario ver_kardex imprimir_etiquetas]
+                      trasladar_inventario ver_kardex imprimir_etiquetas gestionar_proveedores contar_inventario]
   }.freeze
 
   test "la matriz completa por rol" do

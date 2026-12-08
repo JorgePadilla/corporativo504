@@ -5,6 +5,7 @@ class Tienda < ApplicationRecord
 
   has_many :cajas, dependent: :restrict_with_error
   has_many :bodegas, dependent: :restrict_with_error
+  has_one :caja_chica, dependent: :restrict_with_error
   has_many :facturas, dependent: :restrict_with_error
 
   enum :plan, { basico: "basico", pro: "pro", total: "total" }, prefix: :plan, validate: true

@@ -7,7 +7,9 @@ class InflexionesTest < ActiveSupport::TestCase
       "proveedor" => "proveedores", "membresia" => "membresias", "existencia" => "existencias",
       "nota" => "notas", "venta" => "ventas", "factura" => "facturas", "caja" => "cajas",
       "sesion_caja" => "sesiones_caja", "movimiento_inventario" => "movimientos_inventario",
-      "serie_documento" => "series_documento", "nota_credito" => "notas_credito"
+      "serie_documento" => "series_documento", "nota_credito" => "notas_credito",
+      "conteo_inventario" => "conteos_inventario", "conteo_linea" => "conteo_lineas", "caja_chica" => "cajas_chicas",
+      "movimiento_caja_chica" => "movimientos_caja_chica"
     }.each do |singular, plural|
       assert_equal plural, singular.pluralize, "pluralize(#{singular})"
       assert_equal singular, plural.singularize, "singularize(#{plural})"
@@ -27,7 +29,9 @@ class InflexionesTest < ActiveSupport::TestCase
       Existencia => "existencias", MovimientoInventario => "movimientos_inventario", Cliente => "clientes",
       CaiRango => "cai_rangos", SerieDocumento => "series_documento", SesionCaja => "sesiones_caja",
       MovimientoCaja => "movimientos_caja", Factura => "facturas", FacturaItem => "factura_items", Pago => "pagos",
-      CierreSesion => "v_cierre_sesion", VentaDiaria => "v_ventas_diarias", NotaCreditoDiaria => "v_notas_credito_diarias"
+      CierreSesion => "v_cierre_sesion", VentaDiaria => "v_ventas_diarias", NotaCreditoDiaria => "v_notas_credito_diarias",
+      Proveedor => "proveedores", ConteoInventario => "conteos_inventario", ConteoLinea => "conteo_lineas",
+      CajaChica => "cajas_chicas", MovimientoCajaChica => "movimientos_caja_chica"
     }.each do |modelo, tabla|
       assert_equal tabla, modelo.table_name
       assert modelo.table_exists?, "No existe #{tabla}"

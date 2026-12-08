@@ -15,6 +15,10 @@ class Producto < ApplicationRecord
   # g15 / g18 / exento. En invoicehn: :gravado_15, :gravado_18, :exento.
   enum :tipo_isv, { g15: "g15", g18: "g18", exento: "exento" }, prefix: :isv, validate: true
 
+  # Llantas: nueva o usada (opcional). La medida ("205/55R16") es texto libre y sirve de talla en otros giros.
+  enum :condicion, { nueva: "nueva", usada: "usada" }, prefix: :condicion, validate: { allow_nil: true }
+  normalizes :medida, with: ->(medida) { medida.to_s.squish.upcase.presence }
+
   TRATAMIENTO_INVOICEHN = { "g15" => :gravado_15, "g18" => :gravado_18, "exento" => :exento }.freeze
 
   validates :codigo, :nombre, :unidad, presence: true
@@ -24,6 +28,7 @@ class Producto < ApplicationRecord
   validates :precio_centavos, numericality: { only_integer: true, greater_than_or_equal_to: 0 }
   validates :costo_centavos, numericality: { only_integer: true, greater_than_or_equal_to: 0 }
   validates :stock_minimo_milesimas, numericality: { only_integer: true }
+  validates :medida, length: { maximum: 40 }
 
   scope :activos, -> { where(activo: true) }
   scope :servicios, -> { where(servicio: true) }
