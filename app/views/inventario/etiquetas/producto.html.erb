@@ -6,8 +6,11 @@
   <%= form_with url: inventario_producto_etiquetas_path(@producto), method: :get, class: "fila", id: "form-etiquetas" do |f| %>
     <label>Cantidad <%= f.number_field :cantidad, value: @cantidades[@producto], min: 1,
                                                   max: Inventario::EtiquetasController::MAXIMO_POR_PRODUCTO, class: "numero" %></label>
-    <%= hidden_field_tag :precio, "0", id: nil %>
-    <label><%= check_box_tag :precio, "1", @con_precio, id: "con-precio" %> Con precio</label>
+    <% if @proveedores.any? %>
+      <label>Proveedor <%= select_tag :proveedor_id, options_for_select(@proveedores.map { |p| [ p.opcion, p.id ] }, @proveedor&.id),
+                                      include_blank: "— Sin proveedor —", id: "proveedor-etiqueta" %></label>
+    <% end %>
+    <%= render "inventario/etiquetas/opciones" %>
     <%= f.submit "Actualizar vista previa", name: nil %>
     <button type="button" data-imprimir id="boton-imprimir" class="primario">Imprimir <%= pluralize(@total, "etiqueta", plural: "etiquetas") %></button>
   <% end %>

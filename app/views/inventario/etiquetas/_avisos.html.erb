@@ -1,7 +1,7 @@
 <%# Formato configurado y códigos que la pistola puede teclear mal. %>
 <p class="nota">
   Formato: <strong><%= @empresa.etiqueta_qr? ? "QR (pistola 2D)" : "Code 128 (pistola 1D)" %></strong>,
-  etiqueta de <strong><%= @empresa.tamano_etiqueta.sub("x", " × ") %> mm</strong>.
+  etiqueta de <strong><%= Etiquetas::Tamano.nombre(@tamano) %></strong>.
   Configure la impresora con ese mismo tamaño de papel.
   <% if policy(@empresa).update? %><%= link_to "Cambiar", admin_etiquetas_path %><% end %>
 </p>

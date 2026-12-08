@@ -14,7 +14,10 @@
 <section class="tarjeta animate-entra grid gap-4 p-5 sm:grid-cols-2 lg:grid-cols-4" id="encabezado-compra" aria-label="Encabezado de la compra">
   <div>
     <p class="etiqueta">Proveedor</p>
-    <p class="font-medium text-texto"><%= @compra.proveedor %></p>
+    <p class="font-medium text-texto" id="proveedor-compra"><%= compras_proveedor(@compra) %></p>
+    <% if (registrado = @compra.proveedor_registrado) && (registrado.rtn.present? || registrado.telefono.present?) %>
+      <p class="text-xs text-tenue"><%= [ ("RTN #{registrado.rtn}" if registrado.rtn.present?), registrado.telefono.presence ].compact.join(" · ") %></p>
+    <% end %>
   </div>
   <div>
     <p class="etiqueta">Número de factura</p>

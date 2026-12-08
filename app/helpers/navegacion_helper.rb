@@ -35,6 +35,7 @@ module NavegacionHelper
     existencias: "M4 7l8-4 8 4-8 4zM4 12l8 4 8-4M4 17l8 4 8-4",
     bodegas: "M3 21V9l9-6 9 6v12M7 21v-8h10v8M7 17h10",
     compras: "M3 3h2l2.4 12.2a2 2 0 002 1.8h8.2a2 2 0 002-1.6L21 8H6M9 21h.01M18 21h.01",
+    proveedores: "M3 6h11v10H3zM14 9h4l3 3v4h-7M7.5 19a1.5 1.5 0 100-3 1.5 1.5 0 000 3zM17.5 19a1.5 1.5 0 100-3 1.5 1.5 0 000 3z", # camión
     traslados: "M7 7h13l-4-4M17 17H4l4 4",
     ajustes: "M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6",
     consumo: "M9 3h6v3H9zM7 4.5H5V21h14V4.5h-2M9 14h6",

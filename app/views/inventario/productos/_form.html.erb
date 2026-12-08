@@ -25,6 +25,18 @@
       <%= f.label :unidad, "Unidad", class: "etiqueta" %>
       <%= f.select :unidad, [ [ "Unidad (UND)", "UND" ], [ "Libra (LB)", "LB" ] ], {}, class: inventario_clase_campo(producto, :unidad) %>
     </div>
+    <%# Llantas (o talla y presentación en otros giros): ambas opcionales; la medida sale grande en la etiqueta. %>
+    <div>
+      <%= f.label :medida, "Medida", class: "etiqueta" %>
+      <%= f.text_field :medida, class: "#{inventario_clase_campo(producto, :medida)} uppercase", maxlength: 40, autocomplete: "off",
+                       placeholder: "205/55R16", aria: { describedby: "ayuda-medida" } %>
+      <p class="mt-1 text-xs text-tenue" id="ayuda-medida">Opcional. Medida de la llanta, talla o presentación; se busca en la caja.</p>
+    </div>
+    <div>
+      <%= f.label :condicion, "Condición", class: "etiqueta" %>
+      <%= f.select :condicion, [ [ "—", "" ], [ "Nueva", "nueva" ], [ "Usada", "usada" ] ], {},
+                   class: inventario_clase_campo(producto, :condicion) %>
+    </div>
     <div>
       <%= f.label :precio_lempiras, "Precio con ISV (L)", class: "etiqueta" %>
       <%= f.text_field :precio_lempiras, class: "#{inventario_clase_campo(producto, :precio_centavos)} cifra", inputmode: "decimal",

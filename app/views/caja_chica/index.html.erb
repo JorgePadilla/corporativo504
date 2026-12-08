@@ -1,0 +1,46 @@
+<% content_for :title, t("caja_chica.titulo") %>
+<%= render PageHeaderComponent.new(titulo: t("caja_chica.titulo"), subtitulo: t("caja_chica.subtitulo")) do |c| %>
+  <% if @puede_crear %>
+    <% c.with_acciones { link_to t("caja_chica.acciones.nueva"), new_caja_chica_path, class: "boton-primario" } %>
+  <% end %>
+<% end %>
+
+<% if @cajas_chicas.empty? %>
+  <%= render EstadoVacioComponent.new(titulo: t("caja_chica.index.vacio"), descripcion: t("caja_chica.index.vacio_detalle")) do |c| %>
+    <% if @puede_crear %>
+      <% c.with_accion { link_to t("caja_chica.acciones.nueva"), new_caja_chica_path, class: "boton-primario" } %>
+    <% end %>
+  <% end %>
+<% else %>
+  <section aria-label="<%= t("caja_chica.titulo") %>" id="cajas-chicas" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+    <% @cajas_chicas.each_with_index do |caja_chica, i| %>
+      <% saldo = @saldos.fetch(caja_chica.id) %>
+      <% baja = CajaChica::Saldos.baja?(caja_chica, saldo) %>
+      <article id="<%= dom_id(caja_chica) %>" class="tarjeta tarjeta-viva animate-entra flex flex-col gap-4 p-5" style="animation-delay: <%= [i, 8].min * 40 %>ms">
+        <header class="flex items-start justify-between gap-3">
+          <div>
+            <h2 class="font-display text-lg font-bold text-texto"><%= caja_chica.tienda.nombre %></h2>
+            <p class="text-sm text-tenue"><%= t("caja_chica.index.fondo", fondo: lempiras(caja_chica.fondo_centavos)) %></p>
+          </div>
+          <% if !caja_chica.activa? %>
+            <%= render BadgeComponent.new(tono: :neutro).with_content(t("caja_chica.estado.inactiva")) %>
+          <% elsif baja %>
+            <%= render BadgeComponent.new(tono: :aviso, punto: true).with_content(t("caja_chica.estado.baja")) %>
+          <% else %>
+            <%= render BadgeComponent.new(tono: :exito, punto: true).with_content(t("caja_chica.estado.activa")) %>
+          <% end %>
+        </header>
+        <div>
+          <p class="text-xs font-medium uppercase tracking-wide text-tenue"><%= t("caja_chica.index.saldo") %></p>
+          <p class="cifra font-display text-2xl font-bold <%= saldo.negative? ? "text-error" : "text-texto" %>" data-saldo><%= lempiras(saldo) %></p>
+        </div>
+        <div class="mt-auto flex flex-wrap gap-2">
+          <%= link_to t("caja_chica.acciones.ver"), caja_chica_path(caja_chica), class: "boton-primario flex-1" %>
+          <% if policy(caja_chica).gasto? %>
+            <%= link_to t("caja_chica.acciones.gasto"), nuevo_movimiento_caja_chica_path(caja_chica, tipo: "gasto"), class: "boton-secundario" %>
+          <% end %>
+        </div>
+      </article>
+    <% end %>
+  </section>
+<% end %>

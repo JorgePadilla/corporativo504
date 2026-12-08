@@ -18,6 +18,7 @@ scope "inventario", module: "inventario", as: "inventario" do
   resources :compras, only: %i[ index new create show ] do
     get :foto, on: :member # la foto de la factura del proveedor, autorizada (sin rutas públicas de Active Storage)
   end
+  resources :proveedores, only: %i[ index new create edit update ] # no se borran: se desactivan
   resources :consumos, only: %i[ index new create show ] # órdenes de consumo interno
   resources :servicios, only: [] do
     resource :receta, only: %i[ edit update ], controller: "recetas"

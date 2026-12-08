@@ -150,7 +150,7 @@
 - **Formato por empresa** (`empresas.formato_etiqueta`):
   - **QR** es el formato por defecto, con la gem `rqrcode`, aprobada por Jorge. Necesita pistola 2D.
   - **Code 128** se genera con código propio, para clientes con pistolas 1D viejas.
-- **Tamaño del rollo por empresa** (`empresas.tamano_etiqueta`): 50×25 mm o 100×50 mm.
+- **Tamaño del rollo por empresa** (`empresas.tamano_etiqueta`): 50×25 mm, 100×50 mm o 100×150 mm (4"×6", agregado el 8 de diciembre de 2026 para la impresora grande). Es el tamaño que viene marcado; al imprimir se puede escoger otro, porque un negocio puede tener una impresora chica y una grande.
 - **Permiso `imprimir_etiquetas`:** admin, supervisor y bodeguero.
 - **Códigos recomendados:** solo letras A–Z y números. La pistola USB se comporta como un teclado de EE. UU., y con la PC en teclado latinoamericano caracteres como `/`, `-` o `'` salen cambiados.
 
