@@ -1,0 +1,9 @@
+<%# Opciones comunes de la impresión (dentro del formulario GET): tamaño del rollo, precio y costo en clave. %>
+<label>Tamaño <%= select_tag :tamano, options_for_select(Etiquetas::Tamano.opciones, @tamano), id: "tamano-etiqueta" %></label>
+<%= hidden_field_tag :precio, "0", id: nil %>
+<label><%= check_box_tag :precio, "1", @con_precio, id: "con-precio" %> Con precio</label>
+<% if @puede_costo %>
+  <label title="El costo promedio, cifrado con la clave de la empresa (Administración › Etiquetas). Nunca va en el QR.">
+    <%= check_box_tag :costo, "1", @con_costo, id: "con-costo" %> Costo en clave
+  </label>
+<% end %>

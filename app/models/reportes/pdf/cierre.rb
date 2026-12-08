@@ -2,6 +2,7 @@
 module Reportes
   module Pdf
     class Cierre < Documento
+      TIENDAS_POR_TABLA = 5
       def initialize(cierre, **encabezado)
         super(**encabezado)
         @cierre = cierre
@@ -40,14 +41,34 @@ module Reportes
                   }, derecha: [ 1, 2, 3, 4 ]
           end
 
+          ventas_por_tienda(pdf, c.ventas_por_tienda) if c.varias_tiendas?
+
           seccion pdf, "Turnos de caja"
-          tabla pdf, [ "Caja", "Cajero", "Apertura", "Cierre", "Esperado", "Contado", "Diferencia" ],
+          tabla pdf, [ "Tienda", "Caja", "Cajero", "Apertura", "Cierre", "Movimientos", "Esperado", "Contado", "Diferencia" ],
                 c.turnos.map { |t|
-                  [ t.caja.nombre, t.usuario.nombre, Formato.fecha_hora(t.abierta_at),
+                  [ t.tienda.nombre, t.caja.nombre, t.usuario.nombre, Formato.fecha_hora(t.abierta_at),
                     t.cerrada_at ? Formato.fecha_hora(t.cerrada_at) : "Abierta",
+                    dinero(t.neto_movimientos),
                     dinero(t.efectivo_esperado_guardado_centavos || t.efectivo_esperado_calculado_centavos),
                     dinero(t.efectivo_contado_centavos), dinero(t.diferencia_centavos) ]
-                }, derecha: [ 4, 5, 6 ]
+                }, derecha: [ 5, 6, 7, 8 ]
+        end
+
+        # Neto por tienda y día. Con muchas tiendas la tabla se parte en grupos (para que quepa en la hoja carta);
+        # la columna Total (todas las tiendas) va en el último grupo. La última fila es el total del periodo.
+        def ventas_por_tienda(pdf, vt)
+          seccion pdf, "Ventas por tienda (neto)"
+          grupos = vt.tiendas.each_slice(TIENDAS_POR_TABLA).to_a
+          grupos.each_with_index do |tiendas, i|
+            con_total = i == grupos.size - 1
+            filas = vt.fechas.map do |fecha|
+              [ Formato.fecha(fecha), *tiendas.map { |t| dinero(vt.neto(t, fecha)) }, *(dinero(vt.total_dia(fecha)) if con_total) ]
+            end
+            filas << [ "Total consolidado", *tiendas.map { |t| dinero(vt.total_tienda(t)) }, *(dinero(vt.total) if con_total) ]
+            pdf.move_down 6 unless i.zero?
+            tabla pdf, [ "Fecha", *tiendas.map(&:nombre), *("Total" if con_total) ], filas,
+                  derecha: (1..(tiendas.size + (con_total ? 1 : 0))).to_a, negrita_ultima: true
+          end
         end
     end
   end

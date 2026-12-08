@@ -1,0 +1,12 @@
+<%# Filtros de medida (contiene) y condición, en productos y existencias. Solo si el catálogo tiene medidas o
+    condición (Producto.con_medidas?). Locales: f (el form_with GET), filtros. %>
+<div>
+  <%= f.label :medida, "Medida", class: "etiqueta" %>
+  <%= f.search_field :medida, value: filtros[:medida], placeholder: "205/55", class: "campo w-36", autocomplete: "off",
+                     data: { action: "input->inventario--filtros#escribir" } %>
+</div>
+<div>
+  <%= f.label :condicion, "Condición", class: "etiqueta" %>
+  <%= f.select :condicion, options_for_select(Inventario::LlantasHelper::OPCIONES_CONDICION, filtros[:condicion]),
+               { include_blank: "Todas" }, class: "campo", data: { action: "change->inventario--filtros#enviar" } %>
+</div>

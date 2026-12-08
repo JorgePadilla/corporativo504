@@ -9,7 +9,10 @@
 #     solo letras y números (LL + medida + marca), para que la pistola los teclee bien con cualquier teclado.
 #   - Llantas de carro, de camioneta y de moto, accesorios (válvulas, pesas, parches, sensores, rines) y
 #     servicios con receta: montaje y balanceo gasta una válvula y media tira de pesas; el pinchazo, un parche.
-#   - Una compra al distribuidor, ventas en caja (llantas con su montaje) y dos medidas bajo el mínimo.
+#   - Proveedores con código (PR01, PR02, PR03): el código va en la etiqueta para saber a quién se le compró (garantías).
+#   - Una compra al distribuidor (PR01), ventas en caja (llantas con su montaje) y dos medidas bajo el mínimo.
+#   - Medida y condición en cada llanta (buscar "205/55" trae todas las marcas), dos llantas usadas y la clave del
+#     costo MURCIELAGO (1=M, 2=U, ... 0=O).
 #   - Caja chica de la tienda con un fondo de L 1,000 y dos gastos (combustible y limpieza).
 #   - ISV: llantas, accesorios y servicios de taller al 15 % (no están en el Anexo I de la Ley del ISV).
 if Rails.env.production? && ENV["SEED_DEMO"] != "1"
@@ -33,7 +36,8 @@ ActsAsTenant.without_tenant do
   empresa = Empresa.find_or_initialize_by(rtn: "05019026000031")
   empresa.update!(razon_social: "Llantas y Servicios del Valle, S. de R.L.", nombre_comercial: "Llantera Demo 504",
                   direccion: "Bulevar del Norte, frente a la gasolinera, San Pedro Sula", telefono: "2551-5040",
-                  email: "ventas@llantera-demo.hn", activa: true, formato_etiqueta: "qr", tamano_etiqueta: "100x50")
+                  email: "ventas@llantera-demo.hn", activa: true, formato_etiqueta: "qr", tamano_etiqueta: "100x50",
+                  clave_costo: "MURCIELAGO")
 
   ActsAsTenant.with_tenant(empresa) do
     tienda = Tienda.find_or_initialize_by(establecimiento: "000")
@@ -82,6 +86,10 @@ ActsAsTenant.without_tenant do
       [ "LM909018PI", "Llanta de moto 90/90-18 Pirelli", moto, 89_000, 58_000, 6, 18 ],
       [ "LM1009018PI", "Llanta de moto 100/90-18 Pirelli", moto, 98_000, 64_000, 6, 14 ],
       [ "LM2751800CS", "Llanta de moto 2.75-18 CST", moto, 62_000, 39_000, 6, 20 ],
+      # Usadas: se revisan y se venden por medida, con su etiqueta "USADA". El ISV queda al 15 % hasta que el contador
+      # del cliente confirme otra cosa (docs/DECISIONES.md, "Llantera, cliente 2").
+      [ "LU2055516US", "Llanta usada 205/55R16 (70 % de vida)", carro, 95_000, 45_000, 2, 6 ],
+      [ "LU2657016US", "Llanta usada 265/70R16 (60 % de vida)", camioneta, 160_000, 80_000, 2, 4 ],
       [ "ACVALVULA", "Válvula de hule TR413", accesorio, 2_500, 900, 50, 200 ],
       [ "ACVALVTPMS", "Válvula con sensor de presión (TPMS)", accesorio, 145_000, 98_000, 4, 8 ],
       [ "ACPESAS60", "Tira de pesas adhesivas 60 g", accesorio, 6_000, 2_800, 20, 80 ],
@@ -92,10 +100,20 @@ ActsAsTenant.without_tenant do
       [ "ACTAPON", "Tapones de válvula cromados (4)", accesorio, 12_000, 4_500, 10, 40 ]
     ]
 
+    # Medida de cada llanta (la que sale grande en la etiqueta); los accesorios no llevan.
+    medidas = {
+      "LL1757013HK" => "175/70R13", "LL1857014HK" => "185/70R14", "LL1856515BS" => "185/65R15", "LL1956515MI" => "195/65R15",
+      "LL1956515WL" => "195/65R15", "LL2055516MI" => "205/55R16", "LL2055516HK" => "205/55R16", "LL2156016FS" => "215/60R16",
+      "LL2256517GY" => "225/65R17", "LL2357016BS" => "235/70R16", "LL2457016KU" => "245/70R16", "LL2657016GY" => "265/70R16",
+      "LL2657516BF" => "265/75R16", "LL2656517MI" => "265/65R17", "LL7R16LTFS" => "7.50R16 LT", "LM909018PI" => "90/90-18",
+      "LM1009018PI" => "100/90-18", "LM2751800CS" => "2.75-18", "LU2055516US" => "205/55R16", "LU2657016US" => "265/70R16"
+    }
+
     productos = catalogo.to_h do |codigo, nombre, categoria, precio, costo, minimo, inicial|
       producto = Producto.find_or_initialize_by(codigo: codigo)
+      condicion = (codigo.start_with?("LU") ? "usada" : "nueva") if medidas.key?(codigo)
       producto.update!(nombre: nombre, categoria: categoria, unidad: "UND", precio_centavos: precio, tipo_isv: "g15",
-                       stock_minimo_milesimas: minimo * 1_000)
+                       stock_minimo_milesimas: minimo * 1_000, medida: medidas[codigo], condicion: condicion)
       unless Existencia.exists?(producto: producto)
         Inventario::Kardex.registrar!(bodega: bodega, producto: producto, tipo: :compra,
                                       cantidad_milesimas: inicial * 1_000, costo_unit_centavos: costo,
@@ -119,11 +137,25 @@ ActsAsTenant.without_tenant do
       [ codigo, servicio ]
     end
 
+    # Proveedores (nombres, RTN y teléfonos inventados). El código va en la etiqueta junto al QR.
+    proveedores = [
+      [ "PR01", "Distribuidora de Llantas del Norte", "05019015123450", "2556-1200", "Ventas mayoristas" ],
+      [ "PR02", "Importadora de Accesorios Automotrices del Valle", "05019018654320", "2553-4410", "Mostrador de mayoreo" ],
+      [ "PR03", "Comercial de Rines y Repuestos Centroamericana", nil, "2550-7788", nil ]
+    ].to_h do |codigo, nombre, rtn, telefono, contacto|
+      proveedor = Proveedor.find_or_initialize_by(codigo: codigo)
+      proveedor.update!(nombre: nombre, rtn: rtn, telefono: telefono, contacto: contacto, activo: true)
+      [ codigo, proveedor ]
+    end
+    distribuidor = proveedores.fetch("PR01")
+    # Una base que ya tenía la compra demo de antes de los proveedores: se le enlaza el distribuidor.
+    Compra.where(proveedor_id: nil, referencia: "000-001-01-00012870").update_all(proveedor_id: distribuidor.id)
+
     # La compra de la semana al distribuidor (una sola vez).
     unless Compra.exists?
       compra = Inventario::Compra.new(
         bodegas: Bodega.where(id: bodega.id), usuario: bodeguero, bodega_id: bodega.id,
-        proveedor: "Distribuidora de Llantas del Norte (demo)", referencia: "000-001-01-00012870",
+        proveedor_id: distribuidor.id.to_s, referencia: "000-001-01-00012870",
         nota: "Pedido semanal",
         lineas: [ [ "LL2055516MI", "8", "2010.00" ], [ "LL1956515WL", "8", "1090.00" ],
                   [ "LL2657516BF", "4", "4350.00" ], [ "ACVALVULA", "100", "9.00" ] ]

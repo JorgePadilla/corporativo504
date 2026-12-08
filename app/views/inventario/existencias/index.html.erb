@@ -32,9 +32,12 @@
       <%= f.hidden_field :bodega_id, value: @bodega&.id, id: nil %>
       <div class="min-w-56 flex-1">
         <%= f.label :q, "Buscar", class: "etiqueta" %>
-        <%= f.search_field :q, value: @filtros[:q], placeholder: "Código o nombre", class: "campo", autocomplete: "off",
+        <%= f.search_field :q, value: @filtros[:q], placeholder: (@con_medidas ? "Código, nombre o medida" : "Código o nombre"), class: "campo", autocomplete: "off",
                            data: { action: "input->inventario--filtros#escribir" } %>
       </div>
+      <% if @con_medidas %>
+        <%= render "inventario/filtros_medida", f: f, filtros: @filtros %>
+      <% end %>
       <div>
         <%= f.label :categoria, "Categoría", class: "etiqueta" %>
         <%= f.select :categoria, options_for_select(@categorias, @filtros[:categoria]), { include_blank: "Todas" },
@@ -52,6 +55,9 @@
       <%= render TablaComponent.new(filas: @productos, vacio: "No hay productos con ese filtro.", id: "existencias") do |t| %>
         <% t.columna("Código") { |p| tag.span(p.codigo, class: "cifra text-tenue") } %>
         <% t.columna("Producto") { |p| tag.span(p.nombre, class: "font-medium text-texto") } %>
+        <% if @con_medidas %>
+          <% t.columna("Medida") { |p| inventario_medida(p) } %>
+        <% end %>
         <% @columnas.each do |bodega| %>
           <% t.columna(bodega.nombre, alinear: :derecha) { |p| cantidad(@cantidades.fetch([ p.id, bodega.id ], 0), unidad: p.unidad) } %>
         <% end %>

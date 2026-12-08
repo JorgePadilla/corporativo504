@@ -4,20 +4,21 @@
 # aquí, después de autorizar: Active Storage no tiene rutas públicas.
 module Inventario
   class ComprasController < BaseController
-    CAMPOS = [ :bodega_id, :proveedor, :referencia, :nota, :foto, { lineas: [ [ :producto_id, :cantidad, :costo ] ] } ].freeze
+    CAMPOS = [ :bodega_id, :proveedor_id, :proveedor, :referencia, :nota, :foto, { lineas: [ [ :producto_id, :cantidad, :costo ] ] } ].freeze
     FILAS_INICIALES = 3
 
     def index
       authorize ::Compra
       @filtro = Inventario::CompraFiltro.new(params)
       compras = @filtro.aplicar(policy_scope(::Compra))
-      @compras = paginar(compras.recientes).includes(:bodega, :usuario).with_attached_foto.to_a
+      @compras = paginar(compras.recientes).includes(:bodega, :usuario, :proveedor_registrado).with_attached_foto.to_a
       @lineas_por_compra = MovimientoInventario.where(compra_id: @compras.map(&:id)).group(:compra_id).count
       @hay_compras = @compras.any? || policy_scope(::Compra).exists?
+      @proveedores_filtro = policy_scope(Proveedor).por_nombre.to_a
     end
 
     def show
-      @compra = authorize policy_scope(::Compra).find(params[:id])
+      @compra = authorize policy_scope(::Compra).includes(:proveedor_registrado).find(params[:id])
       @movimientos = @compra.movimientos.includes(:producto).order(:id).to_a
     end
 
@@ -25,7 +26,9 @@ module Inventario
       authorize ::Compra, :create?
       producto_id = params[:producto_id].presence || producto_escaneado&.id
       filas = [ { producto_id: producto_id } ] + Array.new(FILAS_INICIALES - 1) { {} }
-      @compra = formulario(bodega_id: params[:bodega_id].presence || bodega_unica&.id, lineas: filas)
+      # ?proveedor_id= viene de "+ Nuevo proveedor" (Inventario::ProveedoresController con volver=compra).
+      proveedor_id = params[:proveedor_id].is_a?(String) ? params[:proveedor_id].presence : nil
+      @compra = formulario(bodega_id: params[:bodega_id].presence || bodega_unica&.id, proveedor_id: proveedor_id, lineas: filas)
       preparar_formulario
     end
 
@@ -78,6 +81,8 @@ module Inventario
         productos += comprables.where(id: faltan).ordenados.to_a if faltan.any?
         @opciones_productos = productos.map { |p| [ p.opcion_movimiento, p.id.to_s ] }
         @bodegas_opciones = @compra.bodegas.ordenadas.includes(:tienda).to_a
+        # Solo proveedores activos de la empresa (acts_as_tenant); uno inactivo o ajeno no se ofrece ni se acepta.
+        @proveedores_opciones = policy_scope(Proveedor).activos.por_nombre.map { |p| [ p.opcion, p.id.to_s ] }
       end
 
       # El escáner manda el código exacto en ?buscar=: esa fila queda escogida.

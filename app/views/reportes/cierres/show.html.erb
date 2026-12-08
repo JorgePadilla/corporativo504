@@ -64,15 +64,33 @@
   </section>
 <% end %>
 
+<% if c.varias_tiendas? %>
+  <% vt = c.ventas_por_tienda %>
+  <section aria-labelledby="titulo-ventas-tienda" class="flex flex-col gap-3">
+    <h2 class="text-lg font-semibold" id="titulo-ventas-tienda">Ventas por tienda</h2>
+    <p class="text-sm text-tenue">Neto de cada tienda por día: facturas menos notas de crédito.</p>
+    <%# Filas: los días y al final el total del periodo (por tienda y consolidado). %>
+    <%= render TablaComponent.new(filas: [ *vt.fechas, :total ], id: "ventas-por-tienda") do |t| %>
+      <% t.columna("Fecha") { |f| f == :total ? tag.strong("Total consolidado") : l(f, format: "%a %d/%m") } %>
+      <% vt.tiendas.each do |tienda| %>
+        <% t.columna(tienda.nombre, alinear: :derecha) { |f| f == :total ? tag.strong(lempiras(vt.total_tienda(tienda))) : lempiras(vt.neto(tienda, f)) } %>
+      <% end %>
+      <% t.columna("Total", alinear: :derecha) { |f| tag.strong(lempiras(f == :total ? vt.total : vt.total_dia(f))) } %>
+    <% end %>
+  </section>
+<% end %>
+
 <section aria-labelledby="titulo-turnos" class="flex flex-col gap-3">
   <h2 class="text-lg font-semibold" id="titulo-turnos">Turnos de caja</h2>
   <%= render TablaComponent.new(filas: c.turnos, vacio: "No hubo turnos de caja en el periodo.", id: "turnos") do |t| %>
+    <% t.columna("Tienda") { |s| s.tienda.nombre } %>
     <% t.columna("Caja") { |s| s.caja.nombre } %>
     <% t.columna("Cajero") { |s| s.usuario.nombre } %>
     <% t.columna("Apertura") { |s| Reportes::Formato.fecha_hora(s.abierta_at) } %>
     <% t.columna("Cierre") { |s| s.cerrada? ? Reportes::Formato.fecha_hora(s.cerrada_at) : render(BadgeComponent.new(tono: :exito, punto: true).with_content("Abierta")) } %>
     <% t.columna("Efectivo", alinear: :derecha) { |s| lempiras(s.efectivo) } %>
     <% t.columna("Tarjeta", alinear: :derecha) { |s| lempiras(s.tarjeta) } %>
+    <% t.columna("Movimientos", alinear: :derecha) { |s| lempiras(s.neto_movimientos) } %>
     <% t.columna("Esperado", alinear: :derecha) { |s| lempiras(s.efectivo_esperado_guardado_centavos || s.efectivo_esperado_calculado_centavos) } %>
     <% t.columna("Contado", alinear: :derecha) { |s| lempiras(s.efectivo_contado_centavos) } %>
     <% t.columna("Diferencia", alinear: :derecha) { |s| render MoneyComponent.new(centavos: s.diferencia_centavos, signo: true) } %>

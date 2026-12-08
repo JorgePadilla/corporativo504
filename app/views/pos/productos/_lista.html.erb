@@ -25,6 +25,12 @@
                 <%= "data-exacto=true" if exacto == producto %>
                 <%= tag.attributes(data: parametros_de_tarjeta(producto)) %>>
           <span class="font-semibold leading-snug"><%= producto.nombre %></span>
+          <% if producto.medida || producto.condicion_usada? %>
+            <span class="flex flex-wrap items-center gap-1.5 text-xs">
+              <% if producto.medida %><span class="cifra font-semibold text-texto"><%= producto.medida %></span><% end %>
+              <% if producto.condicion_usada? %><span class="rounded-full bg-aviso-suave px-2 py-0.5 font-semibold text-aviso">Usada</span><% end %>
+            </span>
+          <% end %>
           <%= existencia_de_tarjeta(producto, existencias) %>
           <span class="mt-auto flex items-center justify-between gap-1.5">
             <strong class="cifra font-display text-[17px]"><%= precio_de_tarjeta(producto) %></strong>

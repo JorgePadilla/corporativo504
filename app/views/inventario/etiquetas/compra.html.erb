@@ -3,6 +3,13 @@
   <p><%= link_to "← Volver a la compra", inventario_compra_path(@compra) %></p>
   <h1>Etiquetas de la compra a <%= @compra.proveedor %></h1>
   <p class="nota">Una etiqueta por unidad recibida (en libras, una por producto). Cambie las cantidades si hace falta; 0 no imprime ese producto.</p>
+  <p class="nota" id="proveedor-compra">
+    <% if @proveedor %>
+      Proveedor en la etiqueta: <strong><%= @proveedor.codigo %></strong> (<%= @proveedor.nombre %>).
+    <% else %>
+      La compra no tiene un proveedor registrado: la etiqueta sale sin código de proveedor.
+    <% end %>
+  </p>
   <%= render "inventario/etiquetas/avisos" %>
   <%= form_with url: inventario_compra_etiquetas_path(@compra), method: :get, id: "form-etiquetas" do |f| %>
     <table id="cantidades-etiquetas">
@@ -19,8 +26,7 @@
       </tbody>
     </table>
     <div class="fila">
-      <%= hidden_field_tag :precio, "0", id: nil %>
-      <label><%= check_box_tag :precio, "1", @con_precio, id: "con-precio" %> Con precio</label>
+      <%= render "inventario/etiquetas/opciones" %>
       <%= f.submit "Actualizar vista previa", name: nil %>
       <button type="button" data-imprimir id="boton-imprimir" class="primario" <%= "disabled" if @excedido || @total.zero? %>>
         Imprimir <%= pluralize(@total, "etiqueta", plural: "etiquetas") %>
