@@ -31,7 +31,7 @@ module Inventario
       "stock_minimo" => "minimo", "minima" => "minimo", "stock" => "existencia", "cantidad" => "existencia",
       "existencia_inicial" => "existencia", "almacen" => "bodega"
     }.freeze
-    MAXIMO_FILAS = 2_000
+    MAXIMO_FILAS = 500
     MAXIMO_BYTES = 2 * 1024 * 1024
     BOM = "﻿".freeze
 

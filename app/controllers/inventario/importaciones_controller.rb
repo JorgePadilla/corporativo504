@@ -65,7 +65,7 @@ module Inventario
       def verificador = Rails.application.message_verifier("inventario/importacion_productos")
       def proposito = "importacion-productos/#{Current.empresa.id}/#{Current.usuario.id}"
 
-      # El texto va comprimido (un CSV de 2,000 filas baja de ~300 KB a ~60 KB) y firmado, no cifrado: es el mismo
+      # El texto va comprimido (un CSV de 500 filas baja de ~75 KB a ~15 KB) y firmado, no cifrado: es el mismo
       # archivo que la persona acaba de subir.
       def firmar(importacion)
         comprimido = Base64.strict_encode64(Zlib::Deflate.deflate(importacion.texto))

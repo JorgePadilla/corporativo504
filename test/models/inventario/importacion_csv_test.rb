@@ -56,10 +56,10 @@ class Inventario::ImportacionCsvTest < ActiveSupport::TestCase
     end
   end
 
-  test "más de 2,000 filas se rechaza (no se corta en silencio)" do
+  test "más de 500 filas se rechaza (no se corta en silencio)" do
     filas = Array.new(Csv::MAXIMO_FILAS + 1) { |indice| "C#{indice};Producto #{indice};10" }
     error = assert_raises(Csv::Error) { leer("codigo;nombre;precio\n#{filas.join("\n")}\n") }
-    assert_match(/más de 2,000 filas/, error.message)
+    assert_match(/más de 500 filas/, error.message)
     assert_equal Csv::MAXIMO_FILAS, leer("codigo;nombre;precio\n#{filas.first(Csv::MAXIMO_FILAS).join("\n")}\n").filas.size
   end
 
