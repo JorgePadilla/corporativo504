@@ -8,7 +8,9 @@ class Empresa < ApplicationRecord
 
   # Etiquetas de productos: QR (pistola 2D, por defecto) o Code 128 (pistolas 1D viejas), y el tamaño del rollo en mm.
   enum :formato_etiqueta, { qr: "qr", code128: "code128" }, prefix: :etiqueta, validate: true
-  enum :tamano_etiqueta, { "50x25" => "50x25", "100x50" => "100x50" }, prefix: :etiqueta, validate: true
+  # 100x150 es la de 4"×6" (impresora grande). Al imprimir se puede escoger otro tamaño; este es el que viene marcado.
+  enum :tamano_etiqueta, { "50x25" => "50x25", "100x50" => "100x50", "100x150" => "100x150" },
+       prefix: :etiqueta, validate: true
 
   # Clave para imprimir el costo cifrado en la etiqueta: 10 letras distintas; la 1.ª es el dígito 1, ..., la 10.ª el 0.
   normalizes :clave_costo, with: ->(clave) { clave.to_s.strip.upcase.presence }
