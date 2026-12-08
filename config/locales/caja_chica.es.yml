@@ -1,0 +1,114 @@
+# Textos del frente caja-chica. Solo lo edita ese frente.
+es:
+  activemodel:
+    attributes:
+      caja_chica/operacion:
+        tipo: Tipo
+        monto: Monto
+        categoria: Categoría
+        descripcion: Descripción
+        signo: Ajuste
+        origen: Origen del efectivo
+        comprobante: Comprobante
+  caja_chica:
+    titulo: Caja chica
+    subtitulo: Un fondo fijo por tienda, aparte del efectivo de ventas, para los gastos menores.
+    categorias:
+      combustible: Combustible
+      limpieza: Limpieza
+      alimentacion: Alimentación
+      mensajeria: Mensajería
+      papeleria: Papelería
+      mantenimiento: Mantenimiento
+      otro: Otro
+    tipos:
+      gasto: Gasto
+      reposicion: Reposición
+      ajuste: Ajuste
+    acciones:
+      nueva: Nueva caja chica
+      ver: Ver movimientos
+      gasto: Registrar gasto
+      reposicion: Reponer
+      ajuste: Ajuste
+      editar: Cambiar fondo
+      volver: Volver a caja chica
+      registrar: Registrar
+      guardar: Guardar
+      crear: Crear caja chica
+      excel: Excel
+      ver_reporte: Ver
+    estado:
+      activa: Activa
+      inactiva: Desactivada
+      baja: Saldo bajo
+    columnas:
+      fecha: Fecha
+      tipo: Tipo
+      categoria: Categoría
+      descripcion: Descripción
+      usuario: Usuario
+      monto: Monto
+      comprobante: Comprobante
+      movimientos: Movimientos
+      total: Total
+    index:
+      vacio: Todavía no hay cajas chicas
+      vacio_detalle: El administrador crea la caja chica de cada tienda con su fondo.
+      saldo: Saldo
+      fondo: "Fondo %{fondo}"
+    show:
+      saldo: Saldo actual
+      fondo: Fondo
+      gastado: "Gastado del fondo"
+      movimientos: Movimientos del periodo
+      vacio: Sin movimientos en este periodo.
+      todos: Todos los tipos
+      desde_turno: "Salió del turno de %{caja}"
+      ver_comprobante: Ver
+    reporte:
+      titulo: Resumen del periodo
+      saldo_inicial: Saldo inicial
+      gastos: Gastos
+      reposiciones: Reposiciones
+      desde_caja: "de ellas, desde la caja de ventas"
+      ajustes: Ajustes
+      saldo_final: Saldo final
+      gastos_por_categoria: Gastos por categoría
+      sin_gastos: Sin gastos en este periodo.
+      periodo: Periodo
+      fecha: Fecha
+      tipo: Tipo
+    formulario:
+      tienda: Tienda
+      fondo: Fondo (L)
+      fondo_ayuda: El efectivo que se entrega para la caja chica (por ejemplo 1,000.00). El saldo es el fondo menos los gastos, más las reposiciones y los ajustes.
+      activa: Activa (si la desactiva no se registran más gastos ni reposiciones)
+      sin_tiendas: Todas las tiendas ya tienen caja chica.
+      editar_titulo: "Caja chica de %{tienda}"
+      nueva_titulo: Nueva caja chica
+    movimiento:
+      titulo_gasto: Registrar gasto
+      titulo_reposicion: Reponer la caja chica
+      titulo_ajuste: Ajuste de la caja chica
+      saldo_disponible: "Saldo disponible: %{saldo}"
+      monto: Monto (L)
+      categoria: Categoría
+      descripcion: Descripción
+      descripcion_gasto: Ej. gasolina de la moto de entregas
+      descripcion_ajuste: Ej. conteo del viernes, faltaban L 20
+      descripcion_reposicion: Opcional
+      comprobante: Comprobante (foto o PDF, opcional)
+      comprobante_ayuda: JPG, PNG, WEBP o PDF de hasta 10 MB.
+      comprobante_otra_vez: "Vuelva a escoger el comprobante: el navegador no lo conserva al corregir."
+      origen: ¿De dónde sale el efectivo?
+      origen_externo: De afuera (gerencia, banco)
+      origen_caja: De la caja de ventas
+      origen_caja_ayuda: Se registra además una salida "Reposición caja chica" en el turno, para que el arqueo cuadre.
+      turno: Turno de caja abierto
+      turno_opcion: "%{caja} · %{cajero} · desde %{desde}"
+      sin_turnos: No hay turnos abiertos en esta tienda que usted pueda operar.
+      signo: El ajuste
+      suma: Suma al saldo
+      resta: Resta del saldo
+      ayuda_reposicion: "Para volver al fondo faltan %{faltante}."

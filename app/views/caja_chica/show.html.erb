@@ -1,0 +1,114 @@
+<% cc = @caja_chica %>
+<% r = @reporte %>
+<% politica = policy(cc) %>
+<% content_for :title, "#{t("caja_chica.titulo")} · #{cc.tienda.nombre}" %>
+<%= render PageHeaderComponent.new(titulo: "#{t("caja_chica.titulo")} · #{cc.tienda.nombre}", subtitulo: r.descripcion) do |c| %>
+  <% c.with_acciones do %>
+    <% if politica.gasto? %>
+      <%= link_to t("caja_chica.acciones.gasto"), nuevo_movimiento_caja_chica_path(cc, tipo: "gasto"), class: "boton-primario", id: "accion-gasto" %>
+    <% end %>
+    <% if politica.reponer? %>
+      <%= link_to t("caja_chica.acciones.reposicion"), nuevo_movimiento_caja_chica_path(cc, tipo: "reposicion"), class: "boton-secundario", id: "accion-reposicion" %>
+    <% end %>
+    <% if politica.ajustar? %>
+      <%= link_to t("caja_chica.acciones.ajuste"), nuevo_movimiento_caja_chica_path(cc, tipo: "ajuste"), class: "boton-secundario", id: "accion-ajuste" %>
+    <% end %>
+    <% if politica.update? %>
+      <%= link_to t("caja_chica.acciones.editar"), edit_caja_chica_path(cc), class: "boton-secundario", id: "accion-editar" %>
+    <% end %>
+    <%= link_to t("caja_chica.acciones.volver"), cajas_chicas_path, class: "boton-secundario" %>
+  <% end %>
+<% end %>
+
+<section aria-label="<%= t("caja_chica.show.saldo") %>" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" id="resumen-caja-chica">
+  <div id="kpi-saldo">
+    <%= render KpiCardComponent.new(titulo: t("caja_chica.show.saldo"), valor: lempiras(@saldo),
+                                    detalle: (cc.activa? ? nil : t("caja_chica.estado.inactiva")),
+                                    tono: (CajaChica::Saldos.baja?(cc, @saldo) ? :aviso : :exito)) %>
+  </div>
+  <div id="kpi-fondo">
+    <%= render KpiCardComponent.new(titulo: t("caja_chica.show.fondo"), valor: lempiras(cc.fondo_centavos), tono: :primario) %>
+  </div>
+  <div id="kpi-gastado">
+    <%= render KpiCardComponent.new(titulo: t("caja_chica.show.gastado"), valor: lempiras(cc.fondo_centavos - @saldo), tono: :acento) %>
+  </div>
+</section>
+
+<%= form_with url: caja_chica_path(cc), method: :get, class: "tarjeta animate-entra flex flex-wrap items-end gap-3 p-4", id: "filtros-caja-chica", data: { turbo_action: "advance" } do |f| %>
+  <div>
+    <%= f.label :periodo, t("caja_chica.reporte.periodo"), class: "etiqueta" %>
+    <%= f.select :periodo, CajaChica::Reporte::PERIODOS.map { |valor, texto| [ texto, valor ] }, { selected: r.periodo }, class: "campo" %>
+  </div>
+  <div>
+    <%= f.label :fecha, t("caja_chica.reporte.fecha"), class: "etiqueta" %>
+    <%= f.date_field :fecha, value: r.fecha.iso8601, class: "campo" %>
+  </div>
+  <div>
+    <%= f.label :tipo, t("caja_chica.reporte.tipo"), class: "etiqueta" %>
+    <%= f.select :tipo, MovimientoCajaChica.tipos.keys.map { |tipo| [ t("caja_chica.tipos.#{tipo}"), tipo ] },
+                 { include_blank: t("caja_chica.show.todos"), selected: r.tipo }, class: "campo" %>
+  </div>
+  <%= f.submit t("caja_chica.acciones.ver_reporte"), name: nil, class: "boton-primario" %>
+  <%= link_to t("caja_chica.acciones.excel"), caja_chica_path(cc, format: :xlsx, periodo: r.periodo, fecha: r.fecha.iso8601),
+              class: "boton-secundario", id: "exportar-excel", data: { turbo: false } %>
+<% end %>
+
+<div class="grid gap-4 xl:grid-cols-5">
+  <section aria-labelledby="titulo-resumen" class="tarjeta animate-entra flex flex-col gap-3 p-5 xl:col-span-2" id="resumen-periodo">
+    <h2 id="titulo-resumen" class="font-semibold"><%= t("caja_chica.reporte.titulo") %></h2>
+    <dl class="grid grid-cols-[1fr_auto] gap-y-2 text-sm">
+      <dt class="text-tenue"><%= t("caja_chica.reporte.saldo_inicial") %></dt>
+      <dd class="cifra text-right" id="saldo-inicial"><%= lempiras(r.saldo_inicial) %></dd>
+      <dt class="text-tenue"><%= t("caja_chica.reporte.gastos") %></dt>
+      <dd class="cifra text-right" id="total-gastos"><%= lempiras(-r.total_gastos) %></dd>
+      <dt class="text-tenue"><%= t("caja_chica.reporte.reposiciones") %></dt>
+      <dd class="cifra text-right" id="total-reposiciones"><%= lempiras(r.total_reposiciones) %></dd>
+      <% if r.reposiciones_desde_caja.positive? %>
+        <dt class="pl-3 text-xs text-tenue"><%= t("caja_chica.reporte.desde_caja") %></dt>
+        <dd class="cifra text-right text-xs text-tenue" id="reposiciones-desde-caja"><%= lempiras(r.reposiciones_desde_caja) %></dd>
+      <% end %>
+      <dt class="text-tenue"><%= t("caja_chica.reporte.ajustes") %></dt>
+      <dd class="cifra text-right" id="total-ajustes"><%= lempiras(r.total_ajustes) %></dd>
+      <dt class="border-t border-borde pt-2 font-semibold"><%= t("caja_chica.reporte.saldo_final") %></dt>
+      <dd class="cifra border-t border-borde pt-2 text-right font-semibold" id="saldo-final"><%= lempiras(r.saldo_final) %></dd>
+    </dl>
+  </section>
+
+  <section aria-labelledby="titulo-categorias" class="flex flex-col gap-3 xl:col-span-3" id="gastos-por-categoria">
+    <h2 id="titulo-categorias" class="font-semibold"><%= t("caja_chica.reporte.gastos_por_categoria") %></h2>
+    <%= render TablaComponent.new(filas: r.gastos_por_categoria, vacio: t("caja_chica.reporte.sin_gastos"), id: "tabla-categorias") do |tabla| %>
+      <% tabla.columna(t("caja_chica.columnas.categoria")) { |(categoria, _, _)| t("caja_chica.categorias.#{categoria}", default: categoria.to_s) } %>
+      <% tabla.columna(t("caja_chica.columnas.movimientos"), alinear: :derecha) { |(_, _, cuantos)| cuantos.to_s } %>
+      <% tabla.columna(t("caja_chica.columnas.total"), alinear: :derecha) { |(_, total, _)| lempiras(total) } %>
+    <% end %>
+  </section>
+</div>
+
+<section aria-labelledby="titulo-movimientos" class="flex flex-col gap-3">
+  <h2 id="titulo-movimientos" class="font-display text-lg font-bold text-texto"><%= t("caja_chica.show.movimientos") %></h2>
+  <%= render TablaComponent.new(filas: @movimientos, vacio: t("caja_chica.show.vacio"), id: "movimientos-caja-chica") do |tabla| %>
+    <% tabla.columna(t("caja_chica.columnas.fecha")) { |m| Reportes::Formato.fecha_hora(m.created_at) } %>
+    <% tabla.columna(t("caja_chica.columnas.tipo")) do |m| %>
+      <% tono = { "gasto" => :aviso, "reposicion" => :exito, "ajuste" => :neutro }.fetch(m.tipo, :neutro) %>
+      <%= render BadgeComponent.new(tono: tono).with_content(t("caja_chica.tipos.#{m.tipo}")) %>
+    <% end %>
+    <% tabla.columna(t("caja_chica.columnas.categoria")) { |m| m.categoria ? t("caja_chica.categorias.#{m.categoria}", default: m.categoria) : "—" } %>
+    <% tabla.columna(t("caja_chica.columnas.descripcion")) do |m| %>
+      <%= m.descripcion %>
+      <% if m.movimiento_caja %>
+        <span class="block text-xs text-tenue"><%= t("caja_chica.show.desde_turno", caja: m.movimiento_caja.sesion_caja.caja.nombre) %></span>
+      <% end %>
+    <% end %>
+    <% tabla.columna(t("caja_chica.columnas.usuario")) { |m| m.usuario.nombre } %>
+    <% tabla.columna(t("caja_chica.columnas.comprobante")) do |m| %>
+      <% if m.comprobante.attached? %>
+        <%= link_to t("caja_chica.show.ver_comprobante"), comprobante_caja_chica_path(cc, movimiento_id: m.id), target: "_blank", rel: "noopener", class: "text-sm font-medium" %>
+      <% else %>
+        <span class="text-tenue">—</span>
+      <% end %>
+    <% end %>
+    <% tabla.columna(t("caja_chica.columnas.monto"), alinear: :derecha) do |m| %>
+      <%= render MoneyComponent.new(centavos: (m.tipo_gasto? ? -m.monto_centavos : m.monto_centavos), signo: true) %>
+    <% end %>
+  <% end %>
+</section>

@@ -1,0 +1,17 @@
+<% titulo = t("caja_chica.formulario.editar_titulo", tienda: @caja_chica.tienda.nombre) %>
+<% content_for :title, titulo %>
+<%= render PageHeaderComponent.new(titulo: titulo, subtitulo: t("caja_chica.subtitulo")) do |c| %>
+  <% c.with_acciones { link_to t("caja_chica.acciones.volver"), caja_chica_path(@caja_chica), class: "boton-secundario" } %>
+<% end %>
+
+<section class="tarjeta animate-entra mx-auto flex w-full max-w-lg flex-col gap-5 p-6" aria-label="<%= titulo %>">
+  <%= render "caja_chica/error" %>
+  <%= form_with url: caja_chica_path(@caja_chica), method: :patch, scope: :caja_chica, class: "flex flex-col gap-4", id: "form-caja-chica" do |f| %>
+    <%= render "caja_chica/campo_fondo", f: f %>
+    <label class="flex items-center gap-2 text-sm">
+      <%= f.check_box :activa, { checked: @caja_chica.activa?, class: "size-4 rounded border-borde text-primario" }, "1", "0" %>
+      <%= t("caja_chica.formulario.activa") %>
+    </label>
+    <%= f.submit t("caja_chica.acciones.guardar"), class: "boton-primario w-full py-3 text-base" %>
+  <% end %>
+</section>

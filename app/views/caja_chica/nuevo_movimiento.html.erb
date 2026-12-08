@@ -1,0 +1,106 @@
+<% cc = @caja_chica %>
+<% op = @operacion %>
+<% tipo = CajaChica::Operacion::TIPOS.include?(op.tipo) ? op.tipo : "gasto" %>
+<% titulo = t("caja_chica.movimiento.titulo_#{tipo}") %>
+<% content_for :title, "#{titulo} · #{cc.tienda.nombre}" %>
+<%= render PageHeaderComponent.new(titulo: titulo, subtitulo: "#{cc.tienda.nombre} · #{t("caja_chica.movimiento.saldo_disponible", saldo: lempiras(@saldo))}") do |c| %>
+  <% c.with_acciones { link_to t("caja_chica.acciones.volver"), caja_chica_path(cc), class: "boton-secundario" } %>
+<% end %>
+
+<section class="tarjeta animate-entra mx-auto flex w-full max-w-xl flex-col gap-5 p-6" aria-label="<%= titulo %>">
+  <% if op.errors.any? %>
+    <div class="rounded-xl border border-red-200 bg-error-suave px-4 py-3 text-sm font-medium text-red-700" role="alert" id="errores-movimiento">
+      <ul class="list-inside list-disc">
+        <% op.errors.full_messages.each do |mensaje| %>
+          <li><%= mensaje %></li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+
+  <%= form_with url: movimientos_caja_chica_path(cc), scope: :operacion, multipart: true, class: "flex flex-col gap-4", id: "form-movimiento-caja-chica" do |f| %>
+    <%= f.hidden_field :tipo, value: tipo %>
+
+    <% if tipo == "ajuste" %>
+      <fieldset>
+        <legend class="etiqueta"><%= t("caja_chica.movimiento.signo") %></legend>
+        <div class="inline-flex overflow-hidden rounded-xl border border-borde" role="radiogroup">
+          <% CajaChica::Operacion::SIGNOS.each do |signo| %>
+            <label class="cursor-pointer px-4 py-2.5 text-sm font-medium text-tenue has-checked:bg-primario has-checked:text-white">
+              <%= f.radio_button :signo, signo, checked: op.signo == signo, class: "sr-only" %>
+              <%= t("caja_chica.movimiento.#{signo}") %>
+            </label>
+          <% end %>
+        </div>
+      </fieldset>
+    <% end %>
+
+    <div>
+      <%= f.label :monto, t("caja_chica.movimiento.monto"), class: "etiqueta" %>
+      <div class="relative">
+        <span class="pointer-events-none absolute inset-y-0 left-3.5 flex items-center font-semibold text-tenue">L</span>
+        <%= f.text_field :monto, value: op.monto, class: "campo cifra pl-8 text-lg", inputmode: "decimal", autocomplete: "off",
+                         placeholder: "0.00", required: true, autofocus: true %>
+      </div>
+      <% faltante = cc.fondo_centavos - @saldo %>
+      <% if tipo == "reposicion" && faltante.positive? %>
+        <p class="mt-1 text-xs text-tenue"><%= t("caja_chica.movimiento.ayuda_reposicion", faltante: lempiras(faltante)) %></p>
+      <% end %>
+    </div>
+
+    <% if tipo == "gasto" %>
+      <div>
+        <%= f.label :categoria, t("caja_chica.movimiento.categoria"), class: "etiqueta" %>
+        <%= f.select :categoria, MovimientoCajaChica::CATEGORIAS.map { |c| [ t("caja_chica.categorias.#{c}"), c ] },
+                     { selected: op.categoria, include_blank: true }, class: "campo", required: true %>
+      </div>
+    <% end %>
+
+    <% if tipo == "reposicion" %>
+      <fieldset class="flex flex-col gap-2">
+        <legend class="etiqueta"><%= t("caja_chica.movimiento.origen") %></legend>
+        <label class="flex items-center gap-2 text-sm">
+          <%= f.radio_button :origen, "externo", checked: op.origen != "caja" %>
+          <%= t("caja_chica.movimiento.origen_externo") %>
+        </label>
+        <label class="flex items-center gap-2 text-sm">
+          <%= f.radio_button :origen, "caja", checked: op.origen == "caja", disabled: @sesiones.empty? %>
+          <%= t("caja_chica.movimiento.origen_caja") %>
+        </label>
+        <% if @sesiones.empty? %>
+          <p class="text-xs text-tenue" id="sin-turnos"><%= t("caja_chica.movimiento.sin_turnos") %></p>
+        <% else %>
+          <div class="ml-6">
+            <%= f.label :sesion_caja_id, t("caja_chica.movimiento.turno"), class: "etiqueta" %>
+            <%= f.select :sesion_caja_id,
+                         @sesiones.map { |s| [ t("caja_chica.movimiento.turno_opcion", caja: s.caja.nombre, cajero: s.usuario.nombre,
+                                                 desde: Reportes::Formato.fecha_hora(s.abierta_at)), s.id ] },
+                         { selected: op.sesion_caja&.id }, class: "campo" %>
+            <p class="mt-1 text-xs text-tenue"><%= t("caja_chica.movimiento.origen_caja_ayuda") %></p>
+          </div>
+        <% end %>
+      </fieldset>
+    <% end %>
+
+    <div>
+      <%= f.label :descripcion, t("caja_chica.movimiento.descripcion"), class: "etiqueta" %>
+      <%= f.text_field :descripcion, value: op.descripcion, class: "campo", maxlength: CajaChica::Operacion::DESCRIPCION_MAXIMA,
+                       placeholder: t("caja_chica.movimiento.descripcion_#{tipo}"), required: tipo != "reposicion" %>
+    </div>
+
+    <% if tipo == "gasto" %>
+      <div>
+        <%= f.label :comprobante, t("caja_chica.movimiento.comprobante"), class: "etiqueta" %>
+        <%= f.file_field :comprobante, accept: "image/jpeg,image/png,image/webp,application/pdf",
+                                       class: "campo file:mr-3 file:rounded-lg file:border-0 file:bg-primario-suave file:px-3 file:py-1 file:text-sm file:font-medium file:text-primario",
+                                       aria: { describedby: "ayuda-comprobante" } %>
+        <p class="mt-1 text-xs text-tenue" id="ayuda-comprobante">
+          <%= t("caja_chica.movimiento.comprobante_ayuda") %>
+          <% if op.comprobante %><strong class="text-red-700"><%= t("caja_chica.movimiento.comprobante_otra_vez") %></strong><% end %>
+        </p>
+      </div>
+    <% end %>
+
+    <%= f.submit t("caja_chica.acciones.registrar"), class: "boton-primario w-full py-3 text-base" %>
+  <% end %>
+</section>

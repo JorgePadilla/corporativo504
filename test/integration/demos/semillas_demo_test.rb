@@ -14,6 +14,7 @@ class SemillasDemoTest < ActiveSupport::TestCase
       assert_equal %w[LL2055516HK LL2657016GY], Producto.bajo_minimo_en(Bodega.all).con_stock.order(:codigo).pluck(:codigo)
       valvulas = Existencia.find_by!(producto: Producto.find_by!(codigo: "ACVALVULA"))
       assert_equal 290_000, valvulas.cantidad_milesimas # 200 iniciales + 100 de la compra − 10 montajes
+      assert_equal [ 1, 2, 77_250 ], [ CajaChica.count, MovimientoCajaChica.count, CajaChica.first.saldo_centavos ] # L 1,000 − 85 − 142.50
     end
   end
 

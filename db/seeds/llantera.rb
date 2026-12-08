@@ -10,6 +10,7 @@
 #   - Llantas de carro, de camioneta y de moto, accesorios (válvulas, pesas, parches, sensores, rines) y
 #     servicios con receta: montaje y balanceo gasta una válvula y media tira de pesas; el pinchazo, un parche.
 #   - Una compra al distribuidor, ventas en caja (llantas con su montaje) y dos medidas bajo el mínimo.
+#   - Caja chica de la tienda con un fondo de L 1,000 y dos gastos (combustible y limpieza).
 #   - ISV: llantas, accesorios y servicios de taller al 15 % (no están en el Anexo I de la Ley del ISV).
 if Rails.env.production? && ENV["SEED_DEMO"] != "1"
   puts "llantera: en producción no se carga (para cargarlo a propósito: SEED_DEMO=1)."
@@ -152,12 +153,23 @@ ActsAsTenant.without_tenant do
                       token_cobro: SecureRandom.hex(16))
       end
     end
+
+    # Caja chica de la tienda: fondo de L 1,000 y dos gastos del día (una sola vez).
+    unless CajaChica.exists?(tienda: tienda)
+      caja_chica = CajaChica.create!(tienda: tienda, fondo_centavos: 100_000)
+      [ [ "combustible", "85.00", "Gasolina de la moto de entregas" ],
+        [ "limpieza", "142.50", "Desengrasante y franelas para el taller" ] ].each do |categoria, monto, descripcion|
+        gasto = CajaChica::Operacion.new(caja_chica: caja_chica, usuario: dueno, tipo: "gasto", monto: monto,
+                                         categoria: categoria, descripcion: descripcion)
+        gasto.guardar or raise "No se pudo registrar el gasto demo: #{gasto.errors.full_messages.to_sentence}"
+      end
+    end
   end
 
   puts <<~TEXTO
 
     Llantera demo (contraseña: #{clave})
-      dueno@llantera.test       admin      · todo: catálogo, etiquetas, compras, reportes, usuarios
+      dueno@llantera.test       admin      · todo: catálogo, etiquetas, compras, caja chica, reportes, usuarios
       mostrador@llantera.test   cajero     · vende llantas y servicios en la caja Mostrador
       bodega@llantera.test      bodeguero  · recibe mercadería escaneando, imprime etiquetas, ajustes
   TEXTO

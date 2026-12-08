@@ -1,0 +1,31 @@
+r = @reporte
+excel = Reportes::Excel.new(xlsx_package)
+titulo = [ Current.empresa.nombre_visible, "Caja chica · #{@caja_chica.tienda.nombre}", r.descripcion ]
+
+excel.hoja("Resumen", titulo: titulo) do |hoja|
+  excel.encabezado(hoja, [ "Concepto", "Monto" ])
+  excel.fila(hoja, [ "Fondo", excel.monto(@caja_chica.fondo_centavos) ])
+  excel.fila(hoja, [ "Saldo inicial", excel.monto(r.saldo_inicial) ])
+  excel.fila(hoja, [ "Gastos", excel.monto(-r.total_gastos) ])
+  excel.fila(hoja, [ "Reposiciones", excel.monto(r.total_reposiciones) ])
+  excel.fila(hoja, [ "  de ellas, desde la caja de ventas", excel.monto(r.reposiciones_desde_caja) ])
+  excel.fila(hoja, [ "Ajustes", excel.monto(r.total_ajustes) ])
+  excel.fila(hoja, [ "Saldo final", excel.monto(r.saldo_final) ], negrita: true)
+
+  excel.seccion(hoja, "Gastos por categoría")
+  excel.encabezado(hoja, [ "Categoría", "Movimientos", "Total" ])
+  r.gastos_por_categoria.each do |categoria, total, cuantos|
+    excel.fila(hoja, [ I18n.t("caja_chica.categorias.#{categoria}", default: categoria.to_s), cuantos, excel.monto(total) ])
+  end
+  excel.fila(hoja, [ "Total", r.gastos_por_categoria.sum { |fila| fila[2] }, excel.monto(r.total_gastos) ], negrita: true)
+end
+
+excel.hoja("Movimientos", titulo: titulo) do |hoja|
+  excel.encabezado(hoja, [ "Fecha", "Tipo", "Categoría", "Descripción", "Usuario", "Turno de caja", "Monto" ])
+  r.movimientos.each do |m|
+    excel.fila(hoja, [ Reportes::Formato.fecha_hora(m.created_at), I18n.t("caja_chica.tipos.#{m.tipo}"),
+                       (m.categoria ? I18n.t("caja_chica.categorias.#{m.categoria}", default: m.categoria) : ""),
+                       m.descripcion, m.usuario.nombre, m.movimiento_caja&.sesion_caja&.caja&.nombre.to_s,
+                       excel.monto(m.tipo_gasto? ? -m.monto_centavos : m.monto_centavos) ])
+  end
+end
