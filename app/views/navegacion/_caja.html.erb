@@ -1,2 +1,8 @@
 <%# Menú del frente caja: lo edita ese frente. Se muestra si NavegacionPolicy#caja? lo permite. %>
-<%= enlace_navegacion "Caja", caja_root_path, icono: :cierre %>
+<%# Activo solo en /caja y /caja/...: /caja_chica también empieza con "/caja". %>
+<%= enlace_navegacion "Caja", caja_root_path, icono: :cierre,
+                      activo: request.path == caja_root_path || request.path.start_with?("#{caja_root_path}/") %>
+<%# Frente caja-chica: usar_caja_chica (admin y supervisor), subconjunto de los que ven el menú de caja. %>
+<% if policy(CajaChica).index? %>
+  <%= enlace_navegacion "Caja chica", cajas_chicas_path, icono: :caja %>
+<% end %>

@@ -34,6 +34,8 @@
   </div>
 <% end %>
 
+<%= render "panel/avisos_caja", p: p %>
+
 <% if permite?(:ver_ventas) %>
   <% hoy = p.hoy %>
   <section aria-label="Indicadores del día" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" id="kpis-panel">

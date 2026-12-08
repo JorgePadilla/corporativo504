@@ -23,6 +23,7 @@ class SemillasDemoTest < ActiveSupport::TestCase
       assert_equal %w[LU2055516US LU2657016US], Producto.where(condicion: "usada").order(:codigo).pluck(:codigo)
       assert Producto.where(codigo: "LU2055516US").first.isv_g15?
       assert_equal "PR01", Compra.first.proveedor_registrado.codigo
+      assert_equal [ 1, 2, 77_250 ], [ CajaChica.count, MovimientoCajaChica.count, CajaChica.first.saldo_centavos ] # L 1,000 − 85 − 142.50
     end
   end
 

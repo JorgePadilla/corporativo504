@@ -1,0 +1,21 @@
+<% content_for :title, t("caja_chica.formulario.nueva_titulo") %>
+<%= render PageHeaderComponent.new(titulo: t("caja_chica.formulario.nueva_titulo"), subtitulo: t("caja_chica.subtitulo")) do |c| %>
+  <% c.with_acciones { link_to t("caja_chica.acciones.volver"), cajas_chicas_path, class: "boton-secundario" } %>
+<% end %>
+
+<section class="tarjeta animate-entra mx-auto flex w-full max-w-lg flex-col gap-5 p-6" aria-label="<%= t("caja_chica.formulario.nueva_titulo") %>">
+  <%= render "caja_chica/error" %>
+  <% if @tiendas.empty? %>
+    <p class="text-sm text-tenue" id="sin-tiendas"><%= t("caja_chica.formulario.sin_tiendas") %></p>
+  <% else %>
+    <%= form_with url: cajas_chicas_path, scope: :caja_chica, class: "flex flex-col gap-4", id: "form-caja-chica" do |f| %>
+      <div>
+        <%= f.label :tienda_id, t("caja_chica.formulario.tienda"), class: "etiqueta" %>
+        <%= f.select :tienda_id, @tiendas.map { |t| [ "#{t.nombre} · #{t.establecimiento}", t.id ] },
+                     { selected: @caja_chica.tienda_id }, class: "campo", required: true %>
+      </div>
+      <%= render "caja_chica/campo_fondo", f: f %>
+      <%= f.submit t("caja_chica.acciones.crear"), class: "boton-primario w-full py-3 text-base" %>
+    <% end %>
+  <% end %>
+</section>

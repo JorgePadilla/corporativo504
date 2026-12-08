@@ -65,6 +65,26 @@ module Reportes
                                 .includes(caja: :tienda).order(:abierta_at).to_a
     end
 
+    # Frente caja-chica. Turnos de caja abiertos antes de hoy (hora de Honduras) que siguen abiertos: alguien olvidó
+    # cerrar. La vista los pinta con operar_cajas_tienda.
+    def turnos_abiertos_desde_ayer
+      @turnos_abiertos_desde_ayer ||= SesionCaja.abierta.joins(:caja).where(cajas: { tienda_id: tiendas })
+                                                .where(abierta_at: ...Periodo.dia(fecha).begin)
+                                                .includes(:usuario, caja: :tienda).order(:abierta_at).to_a
+    end
+
+    # Frente caja-chica. Cajas chicas activas con el saldo bajo el 20 % del fondo (CajaChica::Saldos.baja?), con el
+    # saldo de todas en una sola consulta. La vista las pinta con usar_caja_chica.
+    def cajas_chicas_bajas
+      @cajas_chicas_bajas ||= begin
+        cajas = CajaChica.where(activa: true, tienda_id: tiendas).includes(:tienda).to_a
+        saldos = CajaChica::Saldos.de(cajas)
+        cajas.filter_map do |caja|
+          { caja_chica: caja, saldo: saldos.fetch(caja.id) } if CajaChica::Saldos.baja?(caja, saldos.fetch(caja.id))
+        end
+      end
+    end
+
     # Existencias de las bodegas activas de las tiendas permitidas que tienen el módulo inventario.
     def bajo_minimo
       @bajo_minimo ||= begin
