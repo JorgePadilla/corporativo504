@@ -1,5 +1,11 @@
-<%# Una etiqueta. Locales: empresa, producto, simbolo (SVG o el error del formato), con_precio. %>
-<div class="etiqueta etiqueta--<%= empresa.tamano_etiqueta %> etiqueta--<%= empresa.formato_etiqueta %>" data-codigo="<%= producto.codigo %>">
+<%# Una etiqueta. Locales: empresa, producto, simbolo (SVG o el error del formato), con_precio; opcionales: tamano (el de
+    la impresión; si no, el de la empresa), proveedor (código del proveedor) y clave (costo cifrado, Empresa#costo_en_clave).
+    El símbolo lleva solo productos.codigo: la medida, el proveedor y la clave van en el texto. %>
+<% tamano = local_assigns[:tamano] || empresa.tamano_etiqueta %>
+<% proveedor = local_assigns[:proveedor].presence %>
+<% clave = local_assigns[:clave].presence %>
+<div class="etiqueta etiqueta--<%= tamano %> etiqueta--<%= empresa.formato_etiqueta %><%= " etiqueta--con-medida" if producto.medida %>"
+     data-codigo="<%= producto.codigo %>">
   <div class="etiqueta__simbolo">
     <% if simbolo.is_a?(Exception) %>
       <p class="etiqueta__aviso">Sin código de barras: <%= simbolo.message %></p>
@@ -9,8 +15,17 @@
   </div>
   <div class="etiqueta__texto">
     <p class="etiqueta__empresa"><%= empresa.nombre_visible %></p>
+    <% if producto.medida %><p class="etiqueta__medida"><%= producto.medida %></p><% end %>
     <p class="etiqueta__nombre"><%= producto.nombre %></p>
+    <% if producto.condicion_usada? %>
+      <p class="etiqueta__condicion etiqueta__condicion--usada">USADA</p>
+    <% elsif producto.condicion_nueva? %>
+      <p class="etiqueta__condicion etiqueta__condicion--nueva">NUEVA</p>
+    <% end %>
     <p class="etiqueta__codigo"><%= producto.codigo %></p>
     <% if con_precio && producto.precio_centavos.to_i.positive? %><p class="etiqueta__precio"><%= lempiras(producto.precio_centavos) %></p><% end %>
+    <% if proveedor || clave %>
+      <p class="etiqueta__extra"><% if proveedor %><span class="etiqueta__proveedor">Prov. <%= proveedor %></span><% end %><% if clave %><span class="etiqueta__clave"><%= clave %></span><% end %></p>
+    <% end %>
   </div>
 </div>

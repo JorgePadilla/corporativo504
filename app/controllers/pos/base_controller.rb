@@ -25,7 +25,8 @@ class Pos::BaseController < ApplicationController
     # Rutas de otros frentes (docs/CONTRATOS.md, "Rutas entre frentes"): se usan si ya existen en la rama.
     def ruta_abrir_caja(caja) = (caja_abrir_path(caja) if respond_to?(:caja_abrir_path))
 
-    # Productos activos para las tarjetas: un código exacto (escáner) primero; si no, por nombre o código.
+    # Productos activos para las tarjetas: un código exacto (escáner) primero; si no, por nombre, código o medida
+    # (Producto.buscar: "205/55" trae la 205/55R16 de todas las marcas).
     # Nunca se pinta el catálogo completo (5,000 productos): siempre con límite.
     def buscar_productos(q: nil, categoria: nil)
       q = q.to_s.strip
@@ -34,11 +35,7 @@ class Pos::BaseController < ApplicationController
 
       productos = Producto.activos.order(:nombre).limit(PRODUCTOS_POR_PAGINA)
       productos = productos.where(categoria: categoria) if categoria.present?
-      if q.present?
-        patron = "%#{Producto.sanitize_sql_like(q)}%"
-        productos = productos.where("productos.nombre LIKE :p OR productos.codigo LIKE :p", p: patron)
-      end
-      productos.to_a
+      productos.buscar(q).to_a
     end
 
     # Lo que pinta la pantalla de venta. `lineas` y `datos` reponen el carrito y el cobro tras un rechazo.
