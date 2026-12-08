@@ -64,6 +64,32 @@ class Reportes::CierreVariasTiendasTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "varias tiendas pero no todas: el encabezado las nombra y el Excel conserva la selección" do
+    sur = con_tenant(empresas(:principal)) do
+      Tienda.create!(nombre: "Tienda Sur", establecimiento: "002", direccion: "Col. Kennedy", telefono: "2222-5555",
+                     plan: "total", modulos: { "inventario" => true, "reportes" => true })
+    end
+    iniciar_sesion(usuarios(:admin))
+    get reportes_cierre_path(periodo: "dia", fecha: FECHA.iso8601, tienda_ids: [ tiendas(:centro).id, tiendas(:norte).id ])
+
+    assert_response :success
+    assert_select "#tienda_ids_#{sur.id}" # la tercera tienda se ofrece en el filtro, sin marcar
+    assert_select "#tienda_ids_#{sur.id}[checked]", 0
+    assert_select "#ventas-por-tienda thead th", 4
+    assert_select "#ventas-por-tienda", text: /Tienda Sur/, count: 0
+    assert_select "header p, h1 ~ p", text: /Tienda Centro y Tienda Norte/
+    assert_no_match "Todas las tiendas", response.body
+
+    excel = css_select("a[href*='.xlsx']").first["href"]
+    assert_includes CGI.unescape(excel), "tienda_ids[]=#{tiendas(:centro).id}"
+    assert_includes CGI.unescape(excel), "tienda_ids[]=#{tiendas(:norte).id}"
+    get excel
+    assert_response :success
+    textos = textos_xlsx(response.body)
+    assert_includes textos, "Tienda Centro y Tienda Norte"
+    refute_includes textos, "Tienda Sur"
+  end
+
   test "el tienda_id de los enlaces anteriores sigue sirviendo" do
     iniciar_sesion(usuarios(:admin))
     get reportes_cierre_path(periodo: "dia", fecha: FECHA.iso8601, tienda_id: tiendas(:centro).id)
