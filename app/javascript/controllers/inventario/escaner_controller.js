@@ -29,7 +29,7 @@ export default class extends Controller {
     this.campoTarget.value = ""
     if (!codigo) return
     if (this.modoValue === "conteo") {
-      await this.contar(codigo)
+      this.contar(codigo)
       this.campoTarget.focus()
       return
     }
@@ -102,10 +102,18 @@ export default class extends Controller {
 
   // --- Conteo físico ---------------------------------------------------------------------------------------------
 
-  async contar(codigo) {
+  // La cantidad se toma y se borra al leer (no al responder), y las lecturas se mandan en fila, una tras otra: una
+  // lectura rápida no se lleva la cantidad de la anterior y los mensajes llegan en orden.
+  contar(codigo) {
+    const cantidad = this.hasCantidadTarget ? this.cantidadTarget.value.trim() : ""
+    if (this.hasCantidadTarget) this.cantidadTarget.value = ""
+    this.cola = (this.cola || Promise.resolve()).then(() => this.enviar(codigo, cantidad))
+    return this.cola
+  }
+
+  async enviar(codigo, cantidad) {
     const datos = new FormData()
     datos.append("codigo", codigo)
-    const cantidad = this.hasCantidadTarget ? this.cantidadTarget.value.trim() : ""
     if (cantidad) datos.append("cantidad", cantidad)
 
     let cuerpo
@@ -124,7 +132,6 @@ export default class extends Controller {
       return
     }
 
-    if (this.hasCantidadTarget) this.cantidadTarget.value = ""
     this.ponerFila(cuerpo)
     this.avisar(cuerpo.mensaje, "exito")
   }

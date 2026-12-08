@@ -78,6 +78,19 @@ class EscaneoConteoSistemaTest < ApplicationSystemTestCase
     assert_selector "#lineas-conteo tr[id^=linea-conteo]", count: 1
   end
 
+  test "con la protección CSRF encendida (como en producción) la lectura manda el token y se guarda" do
+    conteo = con_tenant(empresas(:principal)) { ConteoInventario.create!(bodega: bodegas(:centro), iniciado_por: usuarios(:bodeguero)) }
+    anterior = ActionController::Base.allow_forgery_protection
+    ActionController::Base.allow_forgery_protection = true
+    iniciar_sesion(usuarios(:bodeguero))
+    visit inventario_conteo_path(conteo)
+    escanear "7421000000017"
+    assert_selector "#mensaje-escaner[data-tono=exito]", text: "Arroz Progreso 1 lb: +1 UND"
+    assert_equal 1_000, sin_tenant { ConteoLinea.find_by!(conteo_inventario_id: conteo.id).contado_milesimas }
+  ensure
+    ActionController::Base.allow_forgery_protection = anterior
+  end
+
   private
     # La pistola teclea rápido y manda Enter al campo que tiene el foco. Lo que responde el servidor lo revisa cada prueba.
     def escanear(codigo)
