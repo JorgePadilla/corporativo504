@@ -31,6 +31,8 @@ class EtiquetasSistemaTest < ApplicationSystemTestCase
         p.update!(nombre: "Llanta Bridgestone Dueler H/T 684 II para camioneta", medida: "265/70R16", condicion: "usada",
                   precio_centavos: 1_234_500, costo_centavos: 987_600)
       end
+      # La medida más larga del demo de la llantera.
+      @larga = productos(:frijol).tap { |p| p.update!(medida: "7.50R16 LT", condicion: "usada", costo_centavos: 330_000) }
       @sin_medida = productos(:cerveza).tap { |p| p.update!(nombre: "Cerveza Salva Vida 355 ml lata, caja de doce unidades") }
     end
     iniciar_sesion(usuarios(:admin))
@@ -40,7 +42,7 @@ class EtiquetasSistemaTest < ApplicationSystemTestCase
     %w[qr code128].each do |formato|
       empresas(:principal).update!(formato_etiqueta: formato)
       Etiquetas::Tamano.todos.each do |tamano|
-        [ @llanta, @sin_medida ].each do |producto|
+        [ @llanta, @larga, @sin_medida ].each do |producto|
           visit inventario_producto_etiquetas_path(producto, tamano: tamano, proveedor_id: @proveedor.id, costo: "1", precio: "1")
           assert_selector ".etiqueta.etiqueta--#{tamano}.etiqueta--#{formato}"
           assert_selector ".etiqueta__clave", text: "GALE", visible: :all if producto == @llanta # L 9,876 con MURCIELAGO
