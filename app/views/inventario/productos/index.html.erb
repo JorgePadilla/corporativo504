@@ -6,6 +6,9 @@
                                    subtitulo: "#{@total} #{@total == 1 ? "producto" : "productos"} · precios con ISV incluido") do |c| %>
   <% c.with_acciones do %>
     <%= render "inventario/acciones" %>
+    <% if politica.importar? %>
+      <%= link_to "Importar CSV", inventario_importar_productos_path, class: "boton-secundario" %>
+    <% end %>
     <% if politica.create? %>
       <%= link_to "+ Nuevo producto", new_inventario_producto_path, class: "boton-primario" %>
     <% end %>

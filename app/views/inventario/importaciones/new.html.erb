@@ -1,0 +1,19 @@
+<% content_for :title, "Importar productos" %>
+<%= render PageHeaderComponent.new(titulo: "Importar productos",
+                                   subtitulo: "Cargue el catálogo desde un CSV. Primero verá una vista previa: nada se guarda hasta que confirme.") %>
+
+<%= render "formulario" %>
+
+<section class="tarjeta animate-entra flex max-w-3xl flex-col gap-3 p-6 text-sm text-tenue" id="formato-importacion">
+  <h2 class="font-display text-lg font-semibold text-texto">Formato</h2>
+  <p>Columnas: <span class="cifra text-texto"><%= Inventario::ImportacionCsv::COLUMNAS.join(", ") %></span>.
+     Obligatorias: código, nombre y precio; en un producto nuevo también el impuesto.</p>
+  <ul class="list-disc space-y-1 pl-5">
+    <li><strong class="text-texto">precio</strong> con ISV incluido y <strong class="text-texto">costo</strong> en lempiras: 1750.50 o 1,750.50 (punto para los centavos).</li>
+    <li><strong class="text-texto">isv</strong>: 15, 18 o exento. <strong class="text-texto">condicion</strong>: nueva, usada o vacía. <strong class="text-texto">unidad</strong>: UND (si va vacía) o LB.</li>
+    <li><strong class="text-texto">existencia</strong> (solo productos nuevos) entra a la bodega de la fila o a la escogida arriba, al <strong class="text-texto">costo</strong> de la fila, que es obligatorio. Queda en el kardex como CARGA-INICIAL.</li>
+    <li>Si el código ya existe, se actualizan nombre, medida, condición, categoría, precio, impuesto y mínimo. Una celda vacía deja lo que tenía; la existencia, el costo y la unidad no se tocan.</li>
+    <li>Si una fila tiene un error no se importa nada: corrija el archivo y vuelva a subirlo.</li>
+    <li>Con cientos de filas con existencia, guardar tarda varios segundos y mientras tanto las ventas esperan: importe fuera del horario de ventas.</li>
+  </ul>
+</section>

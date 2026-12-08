@@ -50,6 +50,13 @@ class PermisosTest < ActiveSupport::TestCase
     refute Permisos.permite?("cajero", :ver_facturas)
   end
 
+  test "importar productos desde un CSV: solo el admin (el bodeguero crea y edita uno por uno)" do
+    assert Permisos.permite?("admin", :importar_productos)
+    %w[supervisor cajero bodeguero].each { |rol| refute Permisos.permite?(rol, :importar_productos), rol }
+    assert ProductoPolicy.new(membresias(:admin), Producto).importar?
+    %i[supervisor cajero bodeguero].each { |rol| refute ProductoPolicy.new(membresias(rol), Producto).importar?, rol }
+  end
+
   test "sin rol no hay permisos; una acción desconocida falla" do
     refute Permisos.permite?(nil, :ver_panel)
     refute Permisos.permite?("gerente", :ver_panel)
