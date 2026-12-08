@@ -37,6 +37,12 @@ module Permisos
     trasladar_inventario:       %w[admin bodeguero],
     ver_kardex:                 %w[admin supervisor bodeguero],
     imprimir_etiquetas:         %w[admin supervisor bodeguero],         # etiquetas con QR o Code 128 para los productos
+    gestionar_proveedores:      %w[admin bodeguero],                    # proveedores con código (va en la etiqueta)
+    contar_inventario:          %w[admin supervisor bodeguero],         # conteo físico con la pistola
+    aplicar_conteo:             %w[admin],                              # convertir las diferencias del conteo en ajustes
+    # Caja chica (fondo de la tienda aparte del efectivo de ventas)
+    usar_caja_chica:            %w[admin supervisor],                   # ver saldo, registrar gastos y reposiciones
+    administrar_caja_chica:     %w[admin],                              # crear la caja chica, cambiar el fondo, ajustes
     # Reportes
     ver_reportes:               %w[admin supervisor],
     ver_ventas:                 %w[admin supervisor],                   # toda cifra de ventas (panel incluido)

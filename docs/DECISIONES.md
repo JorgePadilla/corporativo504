@@ -105,7 +105,7 @@
 - **Semana de los reportes:** lunes a domingo.
 - **Administración del SaaS:** usuario `plataforma` con una consola mínima para crear empresas y tiendas y asignar plan y módulos. El cobro queda fuera del MVP.
 - **Crédito:** solo como forma de pago, sin cuentas por cobrar.
-- **Compras:** entrada de inventario con costo que actualiza el costo promedio; proveedor como texto, sin tabla de proveedores.
+- **Compras:** entrada de inventario con costo que actualiza el costo promedio; proveedor como texto, sin tabla de proveedores (cambió el 8 de diciembre de 2026: ver "Llantera, cliente 2").
 - **Devolución a consumidor final sin RTN:** bloqueada con aviso (hasta hablar con el contador del piloto). La anulación sigue disponible para errores.
 - **Impresión:** `window.print()` desde PC (Windows o Mac). Con la Rongta RP326 **no se imprime desde tabletas**; CloudPRNT solo aplicaría si algún cliente usa una Star.
 - **Stock negativo al vender:** se permite, con aviso.
@@ -153,3 +153,24 @@
 - **Tamaño del rollo por empresa** (`empresas.tamano_etiqueta`): 50×25 mm o 100×50 mm.
 - **Permiso `imprimir_etiquetas`:** admin, supervisor y bodeguero.
 - **Códigos recomendados:** solo letras A–Z y números. La pistola USB se comporta como un teclado de EE. UU., y con la PC en teclado latinoamericano caracteres como `/`, `-` o `'` salen cambiados.
+
+## Llantera, cliente 2 (8 de diciembre de 2026)
+- **Proveedores en tabla** (`proveedores`, con código A–Z y 0–9). La compra elige uno (`compras.proveedor_id`) y sigue
+  guardando el nombre como texto (`compras.proveedor`), que es lo que leen las compras viejas, el kardex y los filtros.
+  El código del proveedor se imprime en la etiqueta junto al QR, para saber a quién se le compró una llanta (garantías).
+- **Sin lotes:** el costo sigue siendo el promedio por producto. El QR sigue guardando solo `productos.codigo`.
+- **Medida y condición** en productos (`medida` texto libre en mayúsculas, `condicion` nueva | usada, ambas opcionales).
+  La medida sirve de talla o presentación en otros giros. El ISV exento de las usadas se pone por producto, si el
+  contador del cliente lo confirma.
+- **Costo en clave:** la etiqueta puede imprimir el costo cifrado con una clave de 10 letras de la empresa
+  (`empresas.clave_costo`; la 1.ª letra es el 1, la 10.ª el 0). Apagado por defecto; el costo nunca va en el QR.
+- **Conteo físico** (`conteos_inventario`, `conteo_lineas`): abierto → cerrado (guarda la existencia del sistema; lo no
+  contado es 0) → aplicado por un admin (cada diferencia es un `ajuste` con referencia `CONTEO-<id>`) o cancelado.
+  Permisos `contar_inventario` (admin, supervisor, bodeguero) y `aplicar_conteo` (admin).
+- **Caja chica por tienda** (`cajas_chicas`, `movimientos_caja_chica`): fondo fijo aparte del efectivo de ventas; gastos
+  con categoría y comprobante, reposiciones y ajustes. Reponer desde la caja de ventas registra además una salida del
+  turno (`movimiento_caja_id`) para que el arqueo cuadre. Permisos `usar_caja_chica` (admin, supervisor) y
+  `administrar_caja_chica` (admin).
+- **No se construyen** recibos de venta que no se declaran ni facturas de "ajuste" con numeración manual para nivelar
+  lo declarado: toda venta se factura con CAI (Art. 9, `docs/SAR.md`); al cliente sin RTN, factura a consumidor final.
+  Si hace falta un documento que no sea venta, sería una cotización o proforma, que no mueve inventario.

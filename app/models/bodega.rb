@@ -5,6 +5,7 @@ class Bodega < ApplicationRecord
 
   belongs_to :tienda
   has_many :existencias, dependent: :restrict_with_error
+  has_many :conteos, class_name: "ConteoInventario", dependent: :restrict_with_error
   has_many :movimientos_inventario, class_name: "MovimientoInventario", dependent: :restrict_with_error
 
   validates :nombre, presence: true
