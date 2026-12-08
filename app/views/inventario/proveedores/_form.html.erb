@@ -1,0 +1,54 @@
+<%# Formulario de proveedor. Locales: proveedor. Con ?volver=compra (desde el formulario de compra), al crear vuelve a la compra. %>
+<% volver = params[:volver] == "compra" && !proveedor.persisted? %>
+<%= form_with model: proveedor, url: (proveedor.persisted? ? inventario_proveedor_path(proveedor) : inventario_proveedores_path),
+              scope: :proveedor, class: "tarjeta animate-entra flex max-w-2xl flex-col gap-5 p-6", id: "form-proveedor" do |f| %>
+  <%= inventario_errores(proveedor) %>
+  <%= hidden_field_tag :volver, "compra" if volver %>
+
+  <div class="grid gap-4 sm:grid-cols-[10rem_minmax(0,1fr)]">
+    <div>
+      <%= f.label :codigo, "Código", class: "etiqueta" %>
+      <%= f.text_field :codigo, class: "#{inventario_clase_campo(proveedor, :codigo)} cifra uppercase", required: true, maxlength: 12,
+                                placeholder: "PR01", autocomplete: "off", autofocus: !proveedor.persisted?,
+                                aria: { describedby: "ayuda-codigo" } %>
+    </div>
+    <div>
+      <%= f.label :nombre, "Nombre", class: "etiqueta" %>
+      <%= f.text_field :nombre, class: inventario_clase_campo(proveedor, :nombre), required: true, maxlength: 120,
+                                placeholder: "Distribuidora de Llantas del Norte" %>
+    </div>
+    <p class="text-xs text-tenue sm:col-span-2" id="ayuda-codigo">
+      El código va impreso en la etiqueta junto al QR: corto, solo letras sin tilde y números (se guarda en mayúsculas).
+    </p>
+  </div>
+  <div class="grid gap-4 sm:grid-cols-2">
+    <div>
+      <%= f.label :rtn, "RTN", class: "etiqueta" %>
+      <%= f.text_field :rtn, class: "#{inventario_clase_campo(proveedor, :rtn)} cifra", inputmode: "numeric", maxlength: 20,
+                             placeholder: "14 dígitos (opcional)", autocomplete: "off" %>
+    </div>
+    <div>
+      <%= f.label :telefono, "Teléfono", class: "etiqueta" %>
+      <%= f.telephone_field :telefono, class: inventario_clase_campo(proveedor, :telefono), maxlength: 120, placeholder: "Opcional" %>
+    </div>
+    <div class="sm:col-span-2">
+      <%= f.label :contacto, "Contacto", class: "etiqueta" %>
+      <%= f.text_field :contacto, class: inventario_clase_campo(proveedor, :contacto), maxlength: 120,
+                                  placeholder: "Vendedor o persona de contacto (opcional)" %>
+    </div>
+    <div class="sm:col-span-2">
+      <%= f.label :notas, "Notas", class: "etiqueta" %>
+      <%= f.text_area :notas, class: inventario_clase_campo(proveedor, :notas), maxlength: 1000, rows: 3,
+                              placeholder: "Garantía, días de entrega, crédito… (opcional)" %>
+    </div>
+  </div>
+  <label class="flex items-center gap-2 text-sm">
+    <%= f.check_box :activo, class: "size-4 rounded border-borde text-primario" %>
+    Activo (se ofrece al registrar compras; uno inactivo conserva sus compras)
+  </label>
+
+  <div class="flex flex-wrap gap-2">
+    <%= f.submit "Guardar proveedor", class: "boton-primario" %>
+    <%= link_to "Cancelar", (volver ? new_inventario_compra_path : inventario_proveedores_path), class: "boton-secundario" %>
+  </div>
+<% end %>

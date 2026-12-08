@@ -40,6 +40,7 @@ Es una sola app Rails 8 monolítica y multi-tenant, con un solo archivo SQLite p
 | Ilustraciones | Flowbite Illustrations (SVG, claro y oscuro), copiadas a `app/assets/images/ilustraciones/` | Estados vacíos, 404/500, mantenimiento, login. Confirmar licencia (MIT según Flowbite) |
 | Gráficas | ApexCharts (importmap) | Para el panel y los reportes |
 | Excel / PDF | `caxlsx_rails` / `prawn` + `prawn-table` | Exportar cierres y PDF de factura |
+| Importar CSV | gem `csv` (la de Ruby; salió de las gems por defecto en Ruby 3.4) | Importación de productos. Aprobada por Jorge el 8 de diciembre de 2026 |
 | Factura de 80 mm | Vista HTML de 80 mm + `window.print()` | `@page { size: 80mm auto }`. Es una Factura (01), no un Ticket (09) |
 | Respaldos | `litestream` (gem `litestream-ruby`) + job nocturno con `aws-sdk-s3` | Fuera de DigitalOcean |
 | Deploy | Kamal 2 + Thruster | Fase 2 |

@@ -1,0 +1,26 @@
+<%# Subir el CSV (vista previa). Sin Turbo: la vista previa se pinta como página completa (200), no como redirección. %>
+<%= form_with url: inventario_importar_productos_path, multipart: true, id: "form-importacion",
+              class: "tarjeta animate-entra flex max-w-3xl flex-col gap-5 p-6", data: { turbo: false } do |f| %>
+  <div class="grid gap-4 sm:grid-cols-2">
+    <div class="sm:col-span-2">
+      <%= f.label :archivo, "Archivo CSV", class: "etiqueta" %>
+      <%= f.file_field :archivo, accept: ".csv,text/csv", required: true, aria: { describedby: "ayuda-archivo" },
+                                 class: "campo file:mr-3 file:rounded-lg file:border-0 file:bg-primario-suave file:px-3 file:py-1 file:text-sm file:font-medium file:text-primario" %>
+      <p class="mt-1 text-xs text-tenue" id="ayuda-archivo">
+        Hasta <%= number_with_delimiter(Inventario::ImportacionCsv::MAXIMO_FILAS) %> filas. Separado por comas o por punto y coma
+        (UTF-8; desde Excel: «CSV UTF-8»).
+      </p>
+    </div>
+    <div class="sm:col-span-2">
+      <%= f.label :bodega_id, "Bodega para la existencia inicial", class: "etiqueta" %>
+      <%= f.select :bodega_id, inventario_opciones_bodegas(@bodegas, @importacion&.bodega_id || (@bodegas.first&.id if @bodegas.one?)),
+                   { include_blank: "Ninguna (cada fila dice su bodega)" }, class: "campo" %>
+      <p class="mt-1 text-xs text-tenue">Para las filas con existencia y la columna «bodega» vacía. Solo bodegas activas.</p>
+    </div>
+  </div>
+  <div class="flex flex-wrap gap-2">
+    <%= f.submit "Ver vista previa", class: "boton-primario" %>
+    <%= link_to "Descargar plantilla", inventario_plantilla_importar_productos_path, class: "boton-secundario", data: { turbo: false } %>
+    <%= link_to "Cancelar", inventario_productos_path, class: "boton-secundario" %>
+  </div>
+<% end %>

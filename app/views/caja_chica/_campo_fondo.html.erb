@@ -1,0 +1,9 @@
+<div>
+  <%= f.label :fondo, t("caja_chica.formulario.fondo"), class: "etiqueta" %>
+  <div class="relative">
+    <span class="pointer-events-none absolute inset-y-0 left-3.5 flex items-center font-semibold text-tenue">L</span>
+    <%= f.text_field :fondo, value: @fondo_texto, class: "campo cifra pl-8 text-lg", inputmode: "decimal", autocomplete: "off",
+                     placeholder: "1,000.00", required: true, aria: { describedby: "ayuda-fondo" } %>
+  </div>
+  <p class="mt-1 text-xs text-tenue" id="ayuda-fondo"><%= t("caja_chica.formulario.fondo_ayuda") %></p>
+</div>

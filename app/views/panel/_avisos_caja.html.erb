@@ -1,0 +1,42 @@
+<%# Frente caja-chica. Avisos del Panel: turnos de caja abiertos desde antes de hoy (operar_cajas_tienda) y cajas chicas
+    con el saldo bajo el 20 % del fondo (usar_caja_chica). Datos en Reportes::Panel. %>
+<% turnos = permite?(:operar_cajas_tienda) ? p.turnos_abiertos_desde_ayer : [] %>
+<% bajas = permite?(:usar_caja_chica) ? p.cajas_chicas_bajas : [] %>
+<% if turnos.any? || bajas.any? %>
+  <div class="flex flex-col gap-2" id="avisos-caja">
+    <% if turnos.any? %>
+      <div class="animate-entra flex items-start gap-3 rounded-xl border border-amber-300 bg-aviso-suave px-4 py-3 text-sm text-aviso" role="alert" id="turnos-desde-ayer">
+        <svg class="mt-0.5 size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 8v4l3 2M12 21a9 9 0 100-18 9 9 0 000 18z"/></svg>
+        <div>
+          <strong>Turnos de caja abiertos desde ayer</strong>
+          <ul class="mt-1">
+            <% turnos.each do |sesion| %>
+              <li data-sesion="<%= sesion.id %>">
+                <%= sesion.caja.nombre %> (<%= sesion.caja.tienda.nombre %>) · <%= sesion.usuario.nombre %> · abierto el <%= Reportes::Formato.fecha_hora(sesion.abierta_at) %>
+                <% if respond_to?(:caja_cierre_path) %>
+                  · <%= link_to "Cerrar turno", caja_cierre_path(sesion), class: "font-semibold underline" %>
+                <% end %>
+              </li>
+            <% end %>
+          </ul>
+        </div>
+      </div>
+    <% end %>
+    <% if bajas.any? %>
+      <div class="animate-entra flex items-start gap-3 rounded-xl border border-amber-300 bg-aviso-suave px-4 py-3 text-sm text-aviso" role="alert" id="caja-chica-baja">
+        <svg class="mt-0.5 size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18v12H3zM3 10h18M8 15h3"/></svg>
+        <div>
+          <strong>Caja chica baja</strong>
+          <ul class="mt-1">
+            <% bajas.each do |fila| %>
+              <li>
+                <%= fila[:caja_chica].tienda.nombre %>: quedan <%= lempiras(fila[:saldo]) %> de un fondo de <%= lempiras(fila[:caja_chica].fondo_centavos) %>
+                · <%= link_to "Reponer", nuevo_movimiento_caja_chica_path(fila[:caja_chica], tipo: "reposicion"), class: "font-semibold underline" %>
+              </li>
+            <% end %>
+          </ul>
+        </div>
+      </div>
+    <% end %>
+  </div>
+<% end %>

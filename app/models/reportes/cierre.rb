@@ -7,6 +7,7 @@
 #   cierre.notas_credito.total  # notas de crédito del periodo (positivo)
 #   cierre.neto.total           # ventas − notas de crédito
 #   cierre.dias                 # una fila por fecha de Honduras del periodo
+#   cierre.ventas_por_tienda    # neto por tienda y día (Reportes::VentasPorTienda)
 #
 # Necesita el tenant fijado (lo fija EmpresaActiva en el request).
 module Reportes
@@ -63,6 +64,14 @@ module Reportes
       end
     end
 
+    # Neto por tienda y día (filas = días, columnas = tiendas). Las tiendas en el orden del establecimiento.
+    def ventas_por_tienda
+      @ventas_por_tienda ||= VentasPorTienda.new(tiendas: tiendas.order(:establecimiento), fechas: fechas)
+    end
+
+    # La tabla por tienda solo se pinta si el reporte cubre más de una tienda.
+    def varias_tiendas? = ventas_por_tienda.tiendas.size > 1
+
     # { "efectivo" => centavos, ... } de las facturas 01 emitidas del periodo.
     def cobros_por_forma = @cobros_por_forma ||= pagos_por_forma(facturas.factura.emitida)
 
@@ -80,7 +89,7 @@ module Reportes
     # Turnos abiertos en el periodo (fecha de apertura en hora de Honduras), con su cuadre guardado.
     def turnos
       @turnos ||= CierreSesion.de_tiendas(tiendas).abiertas_en(fechas)
-                              .includes(:caja, :usuario).order(:abierta_at).to_a
+                              .includes(:caja, :tienda, :usuario).order(:abierta_at).to_a
     end
 
     def facturas = Factura.where(tienda_id: tiendas, created_at: rango)

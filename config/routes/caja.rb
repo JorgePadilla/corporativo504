@@ -17,3 +17,14 @@ scope "caja", module: "cajas", as: "caja" do
   get "sesiones/:id/cierre/imprimir", to: "cierres#show", as: :imprimir_cierre
   patch "sesiones/:id/aprobacion", to: "aprobaciones#update", as: :aprobar_cierre
 end
+
+# Frente caja-chica (docs/CONTRATOS.md, "Llantera, cliente 2"): caja chica por tienda bajo /caja_chica, fuera del
+# scope /caja. CajaChicaController; el reporte del periodo sale en la misma página (y en Excel: /caja_chica/:id.xlsx).
+# El comprobante del gasto solo se sirve por aquí, después de autorizar: Active Storage no tiene rutas públicas.
+resources :cajas_chicas, path: "caja_chica", controller: "caja_chica", only: %i[index show new create edit update] do
+  member do
+    get "movimientos/nuevo", action: :nuevo_movimiento, as: :nuevo_movimiento
+    post "movimientos", action: :crear_movimiento, as: :movimientos
+    get "movimientos/:movimiento_id/comprobante", action: :comprobante, as: :comprobante
+  end
+end
