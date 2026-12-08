@@ -19,5 +19,11 @@ module NotaCreditoDiaria::Reporte
         [ fecha.to_date, Reportes::Totales.new(*sumas) ]
       end
     end
+
+    # Total en centavos por tienda y fecha, en una consulta: { [tienda_id, Date] => centavos }.
+    def total_por_tienda_y_fecha
+      group(:tienda_id, :fecha).pluck(:tienda_id, :fecha, Arel.sql("COALESCE(SUM(total), 0)"))
+                               .to_h { |tienda_id, fecha, total| [ [ tienda_id, fecha.to_date ], total ] }
+    end
   end
 end
