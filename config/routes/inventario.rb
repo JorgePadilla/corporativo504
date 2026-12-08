@@ -7,6 +7,12 @@ scope "inventario", module: "inventario", as: "inventario" do
     resource :kardex, only: :show, controller: "kardex"
     get :por_codigo, on: :collection # JSON para el escáner (inventario--escaner)
   end
+  # Importar productos desde un CSV (solo admin): formulario y plantilla, vista previa (no escribe) y confirmación.
+  get "productos/importar", to: "importaciones#new", as: :importar_productos
+  post "productos/importar", to: "importaciones#vista_previa"
+  get "productos/importar/plantilla", to: "importaciones#plantilla", as: :plantilla_importar_productos
+  post "productos/importar/confirmar", to: "importaciones#confirmar", as: :confirmar_importar_productos
+  get "productos/importar/resultado", to: "importaciones#resultado", as: :resultado_importar_productos
   resources :bodegas, except: %i[ show destroy ]
   resources :existencias, only: :index
   resources :compras, only: %i[ index new create show ] do

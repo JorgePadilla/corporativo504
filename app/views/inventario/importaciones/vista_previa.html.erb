@@ -1,0 +1,85 @@
+<% content_for :title, "Vista previa de la importación" %>
+<% conteo = @importacion.conteo %>
+<% tonos = { nuevo: :exito, actualizar: :primario, sin_cambios: :neutro, error: :error } %>
+<% textos = { nuevo: "Nuevo", actualizar: "Actualizar", sin_cambios: "Sin cambios", error: "Error" } %>
+<%= render PageHeaderComponent.new(titulo: "Vista previa de la importación",
+                                   subtitulo: @importacion.valida? ? "Revise las filas y confirme. Todavía no se ha guardado nada." : "No se guardó nada.") %>
+
+<% if @importacion.errores.any? || @importacion.con_error.any? %>
+  <div class="animate-entra max-w-5xl rounded-xl border border-red-200 bg-error-suave px-4 py-3 text-sm text-red-700" role="alert" id="errores">
+    <p class="font-semibold">
+      <% if @importacion.con_error.any? %>
+        <%= pluralize(@importacion.con_error.size, "fila tiene", plural: "filas tienen") %> errores: no se importa nada. Corrija el archivo y súbalo otra vez.
+      <% else %>
+        No se pudo importar el archivo:
+      <% end %>
+    </p>
+    <% if @importacion.errores.any? %>
+      <ul class="mt-1 list-disc pl-5"><% @importacion.errores.each do |error| %><li><%= error %></li><% end %></ul>
+    <% end %>
+  </div>
+<% end %>
+
+<% @importacion.avisos.each do |aviso| %>
+  <p class="max-w-5xl rounded-xl border border-amber-300 bg-aviso-suave px-4 py-3 text-sm text-aviso"><%= aviso %></p>
+<% end %>
+
+<% if @importacion.filas.any? %>
+  <div class="grid gap-4 sm:grid-cols-4" id="resumen-importacion">
+    <%= render KpiCardComponent.new(titulo: "Productos nuevos", valor: conteo[:nuevo], tono: :exito) %>
+    <%= render KpiCardComponent.new(titulo: "Se actualizan", valor: conteo[:actualizar], tono: :primario) %>
+    <%= render KpiCardComponent.new(titulo: "Sin cambios", valor: conteo[:sin_cambios], tono: :neutro) %>
+    <%= render KpiCardComponent.new(titulo: "Con error", valor: conteo[:error], tono: conteo[:error].positive? ? :error : :neutro) %>
+  </div>
+
+  <% if @datos %>
+    <%= form_with url: inventario_confirmar_importar_productos_path, id: "form-confirmar",
+                  class: "tarjeta animate-entra flex flex-wrap items-center justify-between gap-3 p-4" do |f| %>
+      <%= hidden_field_tag :datos, @datos, id: nil %>
+      <p class="text-sm text-tenue">
+        <% con_existencia = @importacion.filas.count(&:carga_existencia?) %>
+        Se crean <%= conteo[:nuevo] %> y se actualizan <%= conteo[:actualizar] %>.
+        <% if con_existencia.positive? %><%= pluralize(con_existencia, "producto nuevo entra", plural: "productos nuevos entran") %> con existencia (CARGA-INICIAL).<% end %>
+      </p>
+      <div class="flex gap-2">
+        <%= f.submit "Confirmar importación", class: "boton-primario", data: { turbo_submits_with: "Importando…" } %>
+        <%= link_to "Cancelar", inventario_importar_productos_path, class: "boton-secundario" %>
+      </div>
+    <% end %>
+  <% end %>
+
+  <section class="tarjeta animate-entra p-4">
+    <%= render TablaComponent.new(filas: @importacion.filas, vacio: "El archivo no trae filas.", id: "filas-importacion") do |t| %>
+      <% t.columna("Fila", alinear: :derecha) { |fila| fila.numero } %>
+      <% t.columna("Estado") { |fila| render BadgeComponent.new(tono: tonos.fetch(fila.estado)).with_content(textos.fetch(fila.estado)) } %>
+      <% t.columna("Código") { |fila| tag.span(fila.codigo.presence || "—", class: "cifra text-tenue") } %>
+      <% t.columna("Producto") do |fila| %>
+        <span class="font-medium text-texto"><%= fila.nombre.presence || fila.producto&.nombre || "—" %></span>
+        <% if (medida = fila.producto&.medida || fila.texto("medida").presence) %><span class="text-tenue"> · <%= medida %></span><% end %>
+      <% end %>
+      <% t.columna("Precio", alinear: :derecha) { |fila| fila.producto&.precio_centavos ? lempiras(fila.producto.precio_centavos) : "—" } %>
+      <% t.columna("Impuesto") { |fila| fila.producto&.tipo_isv ? inventario_etiqueta_isv(fila.producto.tipo_isv) : "—" } %>
+      <% t.columna("Existencia inicial", alinear: :derecha) do |fila| %>
+        <% if fila.carga_existencia? %>
+          <%= cantidad(fila.existencia_milesimas, unidad: fila.producto.unidad) %>
+          <span class="block text-xs text-tenue"><%= fila.bodega.nombre %> · <%= lempiras(fila.costo_centavos) %> c/u</span>
+        <% else %>
+          <span class="text-tenue">—</span>
+        <% end %>
+      <% end %>
+      <% t.columna("Detalle") do |fila| %>
+        <% if fila.errores.any? %>
+          <ul class="list-disc pl-4 text-sm text-red-700"><% fila.errores.each do |error| %><li><%= error %></li><% end %></ul>
+        <% end %>
+        <% if fila.avisos.any? %>
+          <ul class="list-disc pl-4 text-xs text-aviso"><% fila.avisos.each do |aviso| %><li><%= aviso %></li><% end %></ul>
+        <% end %>
+      <% end %>
+    <% end %>
+  </section>
+<% end %>
+
+<% unless @datos %>
+  <h2 class="font-display text-lg font-semibold text-texto">Subir el archivo corregido</h2>
+  <%= render "formulario" %>
+<% end %>

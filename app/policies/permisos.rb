@@ -31,6 +31,7 @@ module Permisos
     # Inventario
     ver_inventario:             %w[admin supervisor bodeguero],         # existencias por bodega
     gestionar_productos:        %w[admin bodeguero],
+    importar_productos:         %w[admin],                              # carga masiva de productos desde un CSV
     registrar_compras:          %w[admin bodeguero],
     ajustar_inventario:         %w[admin bodeguero],
     registrar_consumo:          %w[admin bodeguero],                   # órdenes de consumo interno (insumos)

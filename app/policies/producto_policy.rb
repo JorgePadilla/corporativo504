@@ -7,6 +7,9 @@ class ProductoPolicy < ApplicationPolicy
   def create? = permite?(:gestionar_productos)
   def update? = create?
 
+  # Importar productos desde un CSV (crea, actualiza y registra la existencia inicial): solo el admin.
+  def importar? = create? && permite?(:importar_productos)
+
   # Costo promedio, valor del inventario y existencias (el cajero ve solo productos y precios).
   def ver_costos? = permite?(:ver_inventario) && modulo?(:inventario)
   def ver_existencias? = ver_costos?

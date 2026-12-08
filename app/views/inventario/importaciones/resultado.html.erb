@@ -1,0 +1,16 @@
+<% content_for :title, "Importación terminada" %>
+<% nuevos, actualizados, sin_cambios, con_existencia = @resultado.values_at("nuevos", "actualizados", "sin_cambios", "con_existencia").map(&:to_i) %>
+<%= render PageHeaderComponent.new(titulo: "Importación terminada",
+                                   subtitulo: nuevos.zero? && actualizados.zero? ? "No hubo cambios: los productos del archivo ya estaban así (¿se envió dos veces?)." : "Los productos ya están en el catálogo.") do |c| %>
+  <% c.with_acciones do %>
+    <%= link_to "Ver productos", inventario_productos_path, class: "boton-primario" %>
+    <%= link_to "Importar otro archivo", inventario_importar_productos_path, class: "boton-secundario" %>
+  <% end %>
+<% end %>
+
+<div class="grid gap-4 sm:grid-cols-4" id="resultado-importacion">
+  <%= render KpiCardComponent.new(titulo: "Productos creados", valor: nuevos, tono: :exito) %>
+  <%= render KpiCardComponent.new(titulo: "Productos actualizados", valor: actualizados, tono: :primario) %>
+  <%= render KpiCardComponent.new(titulo: "Sin cambios", valor: sin_cambios, tono: :neutro) %>
+  <%= render KpiCardComponent.new(titulo: "Con existencia inicial", valor: con_existencia, detalle: "Kardex: #{Inventario::Importacion::REFERENCIA}", tono: :acento) %>
+</div>
