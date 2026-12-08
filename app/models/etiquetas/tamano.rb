@@ -1,6 +1,6 @@
 # Tamaños del rollo de etiquetas. La empresa guarda el de siempre (empresas.tamano_etiqueta) y cada impresión puede
 # escoger otro (?tamano=): la llantera tiene dos impresoras a la vez, la chica para las usadas y la de 4×6 pulgadas
-# para las premium. 100x150 es la de 4×6 (101.6 × 152.4 mm, vertical); no necesita la base para imprimirse.
+# para las premium. 100x150 es la de 4×6 (101.6 × 152.4 mm, vertical). Mismos nombres que el enum de Empresa.
 #
 #   Etiquetas::Tamano.escoger("100x150", empresa)  # => "100x150"
 #   Etiquetas::Tamano.escoger("A4", empresa)       # => empresa.tamano_etiqueta

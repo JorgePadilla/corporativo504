@@ -25,7 +25,7 @@
     <p class="etiqueta__codigo"><%= producto.codigo %></p>
     <% if con_precio && producto.precio_centavos.to_i.positive? %><p class="etiqueta__precio"><%= lempiras(producto.precio_centavos) %></p><% end %>
     <% if proveedor || clave %>
-      <p class="etiqueta__extra"><% if proveedor %><span class="etiqueta__proveedor">Prov. <%= proveedor %></span><% end %><% if clave %><span class="etiqueta__clave"><%= clave %></span><% end %></p>
+      <p class="etiqueta__extra"><% if proveedor %><span class="etiqueta__proveedor"><span class="etiqueta__prefijo">Prov. </span><%= proveedor %></span><% end %><% if clave %><span class="etiqueta__clave"><%= clave %></span><% end %></p>
     <% end %>
   </div>
 </div>

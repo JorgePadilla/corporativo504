@@ -20,7 +20,7 @@
   .etiqueta--code128 .etiqueta__texto { text-align: center; }
 
   .etiqueta__empresa { font-size: 5pt; text-transform: uppercase; letter-spacing: 0.02em; }
-  .etiqueta__medida { font-size: 10pt; font-weight: 700; letter-spacing: 0.01em; overflow-wrap: anywhere; }
+  .etiqueta__medida { font-size: 11pt; font-weight: 700; letter-spacing: 0.01em; overflow-wrap: anywhere; }
   .etiqueta__nombre { font-size: 7pt; font-weight: 700; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2;
                       -webkit-box-orient: vertical; overflow: hidden; }
   .etiqueta--con-medida .etiqueta__nombre { font-weight: 400; }
@@ -30,9 +30,11 @@
   .etiqueta__condicion--nueva { display: none; }
   .etiqueta__codigo { font: 7pt "Courier New", ui-monospace, monospace; }
   .etiqueta__precio { font-size: 9pt; font-weight: 700; }
-  .etiqueta__extra { font-size: 5.5pt; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .etiqueta__proveedor + .etiqueta__clave { margin-left: 1.5mm; }
+  .etiqueta__extra { display: flex; flex-wrap: wrap; column-gap: 1.5mm; font-size: 5.5pt; }
+  .etiqueta__proveedor, .etiqueta__clave { white-space: nowrap; }
   .etiqueta__clave { letter-spacing: 0.06em; }
+  .etiqueta--50x25 .etiqueta__prefijo { display: none; }
+  .etiqueta--code128 .etiqueta__extra, .etiqueta--100x150 .etiqueta__extra { justify-content: center; }
   .etiqueta__aviso { border: 1px solid #000; padding: 1mm; font-size: 6pt; }
 
   /* 50x25 con medida: QR + medida grande + código + línea chica (sin empresa ni nombre). */
@@ -51,7 +53,7 @@
   .etiqueta--100x50.etiqueta--code128 .etiqueta__extra { flex-basis: 100%; }
 
   .etiqueta--100x50 .etiqueta__empresa { font-size: 8pt; }
-  .etiqueta--100x50 .etiqueta__medida { font-size: 20pt; }
+  .etiqueta--100x50 .etiqueta__medida { font-size: 22pt; }
   .etiqueta--100x50 .etiqueta__nombre { font-size: 14pt; -webkit-line-clamp: 3; line-clamp: 3; }
   .etiqueta--100x50.etiqueta--con-medida .etiqueta__nombre { font-size: 11pt; -webkit-line-clamp: 2; line-clamp: 2; }
   .etiqueta--100x50.etiqueta--con-medida .etiqueta__empresa { display: none; }

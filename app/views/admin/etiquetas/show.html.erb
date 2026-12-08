@@ -35,6 +35,12 @@
         <span><span class="font-medium text-texto">100 × 50 mm</span><br>
           <span class="text-sm text-tenue">De 4 × 2 pulgadas, para llantas y piezas grandes: se lee de lejos.</span></span>
       </label>
+      <label class="flex gap-3 rounded-xl border border-borde p-3 has-[:checked]:border-primario has-[:checked]:bg-primario-suave">
+        <%= f.radio_button :tamano_etiqueta, "100x150", class: "mt-1" %>
+        <span><span class="font-medium text-texto">100 × 150 mm (4" × 6")</span><br>
+          <span class="text-sm text-tenue">Vertical, para la impresora grande: QR y medida muy grandes, para llantas premium.</span></span>
+      </label>
+      <p class="text-sm text-tenue">Es el tamaño que viene marcado; al imprimir se puede escoger otro (por ejemplo, con una impresora chica y una grande).</p>
     </fieldset>
 
     <fieldset class="flex flex-col gap-2" id="campo-clave-costo">
@@ -69,12 +75,12 @@
   <section class="tarjeta animate-entra flex flex-col gap-3 p-6" aria-labelledby="titulo-vista-previa" id="vista-previa-etiqueta">
     <h2 class="font-display text-lg font-semibold text-texto" id="titulo-vista-previa">Así se ve</h2>
     <p class="text-sm text-tenue">Con lo guardado: <%= @empresa.formato_etiqueta_in_database == "code128" ? "Code 128" : "QR" %>,
-      <%= @empresa.tamano_etiqueta_in_database.sub("x", " × ") %> mm.</p>
+      <%= Etiquetas::Tamano.nombre(@empresa.tamano_etiqueta_in_database) %>.</p>
     <% guardada = Empresa.new(formato_etiqueta: @empresa.formato_etiqueta_in_database, tamano_etiqueta: @empresa.tamano_etiqueta_in_database,
                               razon_social: @empresa.razon_social_in_database, nombre_comercial: @empresa.nombre_comercial_in_database,
                               clave_costo: @empresa.clave_costo_in_database) %>
     <div class="overflow-x-auto rounded-xl border border-borde bg-white p-4">
-      <div class="w-fit outline outline-1 outline-dashed outline-slate-400" style="zoom: 1.5">
+      <div class="w-fit outline outline-1 outline-dashed outline-slate-400" style="zoom: <%= @empresa.tamano_etiqueta_in_database == "100x150" ? "0.75" : "1.5" %>">
         <%= render "inventario/etiquetas/etiqueta", empresa: guardada, producto: @ejemplo,
                                                     simbolo: etiqueta_simbolo(guardada, @ejemplo.codigo), con_precio: true,
                                                     clave: etiqueta_costo(guardada, @ejemplo) %>
