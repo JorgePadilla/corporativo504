@@ -1,0 +1,32 @@
+<% content_for :title, "Nuevo conteo" %>
+<%= render PageHeaderComponent.new(titulo: "Nuevo conteo físico",
+                                   subtitulo: "Escoja la bodega que va a contar. Solo puede haber un conteo abierto por bodega.") %>
+
+<%= form_with model: @apertura, url: inventario_conteos_path, class: "tarjeta animate-entra flex max-w-2xl flex-col gap-5 p-6",
+              id: "form-conteo" do |f| %>
+  <%= inventario_errores(@apertura) %>
+  <% if @apertura.abierto && policy(@apertura.abierto).show? %>
+    <p class="text-sm"><%= link_to "Ir al conteo abierto #{@apertura.abierto.referencia}", inventario_conteo_path(@apertura.abierto), class: "font-medium" %></p>
+  <% end %>
+
+  <div>
+    <%= f.label :bodega_id, "Bodega", class: "etiqueta" %>
+    <%= f.select :bodega_id, inventario_opciones_bodegas(@apertura.bodegas.ordenadas.includes(:tienda), @apertura.bodega_id),
+                 { include_blank: "Escoja la bodega" }, class: inventario_clase_campo(@apertura, :bodega_id), required: true %>
+  </div>
+  <div>
+    <%= f.label :nota, "Nota (opcional)", class: "etiqueta" %>
+    <%= f.text_area :nota, rows: 2, class: inventario_clase_campo(@apertura, :nota), maxlength: 1_000,
+                    placeholder: "Conteo semanal; estantes A a D" %>
+  </div>
+
+  <p class="text-sm text-tenue">
+    Mientras el conteo está abierto, las ventas siguen. Al cerrarlo se toma la existencia del sistema de ese momento;
+    si hubo ventas mientras se contaba, el reporte lo avisa.
+  </p>
+
+  <div class="flex flex-wrap gap-2">
+    <%= f.submit "Abrir conteo", class: "boton-primario" %>
+    <%= link_to "Cancelar", inventario_conteos_path, class: "boton-secundario" %>
+  </div>
+<% end %>

@@ -14,6 +14,7 @@
 #   - Medida y condición en cada llanta (buscar "205/55" trae todas las marcas), dos llantas usadas y la clave del
 #     costo MURCIELAGO (1=M, 2=U, ... 0=O).
 #   - Caja chica de la tienda con un fondo de L 1,000 y dos gastos (combustible y limpieza).
+#   - Un conteo físico semanal ya aplicado (CONTEO-<id>): faltó un juego de tapones, que quedó como ajuste en el kardex.
 #   - ISV: llantas, accesorios y servicios de taller al 15 % (no están en el Anexo I de la Ley del ISV).
 if Rails.env.production? && ENV["SEED_DEMO"] != "1"
   puts "llantera: en producción no se carga (para cargarlo a propósito: SEED_DEMO=1)."
@@ -196,13 +197,25 @@ ActsAsTenant.without_tenant do
         gasto.guardar or raise "No se pudo registrar el gasto demo: #{gasto.errors.full_messages.to_sentence}"
       end
     end
+
+    # El conteo semanal con la pistola, ya aplicado (una sola vez): todo cuadró salvo un juego de tapones que faltó.
+    unless ConteoInventario.exists?
+      conteo = ConteoInventario.create!(bodega: bodega, iniciado_por: bodeguero, nota: "Conteo semanal (demo)")
+      lectura = Inventario::Conteo::Lectura.new(conteo)
+      Existencia.where(bodega: bodega).where("cantidad_milesimas > 0").includes(:producto).find_each do |existencia|
+        contado = existencia.cantidad_milesimas - (existencia.producto.codigo == "ACTAPON" ? 1_000 : 0)
+        lectura.sumar!(producto_id: existencia.producto_id, cantidad: Cantidad.formatear(contado)) if contado.positive?
+      end
+      Inventario::Conteo::Flujo.cerrar!(conteo)
+      Inventario::Conteo::Flujo.aplicar!(conteo, dueno)
+    end
   end
 
   puts <<~TEXTO
 
     Llantera demo (contraseña: #{clave})
-      dueno@llantera.test       admin      · todo: catálogo, etiquetas, compras, caja chica, reportes, usuarios
+      dueno@llantera.test       admin      · todo: catálogo, etiquetas, compras, caja chica, reportes, usuarios, aplica conteos
       mostrador@llantera.test   cajero     · vende llantas y servicios en la caja Mostrador
-      bodega@llantera.test      bodeguero  · recibe mercadería escaneando, imprime etiquetas, ajustes
+      bodega@llantera.test      bodeguero  · recibe mercadería escaneando, imprime etiquetas, ajustes, conteo físico
   TEXTO
 end

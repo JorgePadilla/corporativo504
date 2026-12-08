@@ -20,6 +20,12 @@ es:
       disponible: Disponible
     consumos:
       en_negativo: En negativo
+    conteos:
+      estados:
+        abierto: Abierto
+        cerrado: Cerrado
+        aplicado: Aplicado
+        cancelado: Cancelado
   activemodel:
     models:
       inventario/compra: Compra
@@ -27,6 +33,7 @@ es:
       inventario/ajuste: Ajuste
       inventario/consumo: Orden de consumo
       inventario/consumo_linea: Línea de consumo
+      inventario/conteo/apertura: Conteo
     attributes:
       inventario/compra:
         bodega_id: Bodega
@@ -61,6 +68,9 @@ es:
       inventario/consumo_linea:
         producto_id: Producto
         cantidad: Cantidad
+      inventario/conteo/apertura:
+        bodega_id: Bodega
+        nota: Nota
   activerecord:
     attributes:
       compra:

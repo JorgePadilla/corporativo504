@@ -1,0 +1,37 @@
+<% content_for :title, "Conteos físicos" %>
+<%= render PageHeaderComponent.new(titulo: "Conteos físicos",
+                                   subtitulo: "Cuente cada bodega con la pistola, revise las diferencias y aplíquelas como ajustes. Fechas y horas de Honduras.") do |c| %>
+  <% c.with_acciones do %>
+    <%= link_to "+ Nuevo conteo", new_inventario_conteo_path, class: "boton-primario" %>
+  <% end %>
+<% end %>
+
+<% if @abiertos.any? %>
+  <div class="flex flex-col gap-2" id="conteos-abiertos">
+    <% @abiertos.each do |conteo| %>
+      <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primario/30 bg-primario-suave/50 px-4 py-3 text-sm">
+        <span><strong><%= conteo.referencia %></strong> sigue abierto en <%= conteo.bodega.nombre %>.</span>
+        <%= link_to "Seguir contando", inventario_conteo_path(conteo), class: "boton-primario px-3 py-1.5" %>
+      </div>
+    <% end %>
+  </div>
+<% end %>
+
+<% if @conteos.empty? %>
+  <%= render EstadoVacioComponent.new(titulo: "Aún no hay conteos",
+                                      descripcion: "Abra un conteo, escanee cada producto de la bodega y al cerrar verá los sobrantes y faltantes.") do |c| %>
+    <% c.with_accion { link_to "+ Nuevo conteo", new_inventario_conteo_path, class: "boton-primario" } %>
+  <% end %>
+<% else %>
+  <%= render TablaComponent.new(filas: @conteos, id: "conteos") do |t| %>
+    <% t.columna("Conteo") { |conteo| link_to conteo.referencia, inventario_conteo_path(conteo), class: "font-medium cifra" } %>
+    <% t.columna("Bodega") { |conteo| conteo.bodega.nombre_con_tienda } %>
+    <% t.columna("Estado") { |conteo| conteos_estado(conteo) } %>
+    <% t.columna("Abierto") { |conteo| tag.span(Reportes::Formato.fecha_hora(conteo.created_at), class: "cifra whitespace-nowrap") } %>
+    <% t.columna("Cerrado") { |conteo| tag.span(Reportes::Formato.fecha_hora(conteo.cerrado_at) || "—", class: "cifra whitespace-nowrap") } %>
+    <% t.columna("Productos", alinear: :derecha) { |conteo| @lineas_por_conteo.fetch(conteo.id, 0).to_s } %>
+    <% t.columna("Inició") { |conteo| conteo.iniciado_por.nombre } %>
+    <% t.columna("Aplicó") { |conteo| conteo.aplicado_por&.nombre || "—" } %>
+  <% end %>
+  <%= render "inventario/paginacion", mostrando: @conteos.size, filtros: {} %>
+<% end %>
