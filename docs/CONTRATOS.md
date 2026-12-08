@@ -404,6 +404,22 @@ plataforma lo usa y autoriza con `plataforma?`; consulta con `ActsAsTenant.witho
 productos con `insert_all`. Los seeds son de la fundación. En producción `db:seed` no carga los datos demo
 (usuarios con contraseña conocida) salvo con `SEED_DEMO=1` a propósito.
 
+## Llantera, cliente 2 (diciembre 2026): proveedores, conteos y caja chica
+
+La fundación ya trae el esquema (migración `20261208000020`), los modelos `Proveedor`, `ConteoInventario`, `ConteoLinea`,
+`CajaChica`, `MovimientoCajaChica`, `Producto#medida` y `#condicion`, `Compra#proveedor_registrado` (`compras.proveedor_id`),
+`Empresa#clave_costo` y `#costo_en_clave`, y los permisos `gestionar_proveedores`, `contar_inventario`, `aplicar_conteo`,
+`usar_caja_chica` y `administrar_caja_chica`. Todas las tablas nuevas llevan `acts_as_tenant :empresa`.
+
+| Frente | Dueño de |
+|---|---|
+| proveedores | `Inventario::ProveedoresController`, `app/views/inventario/proveedores/`, `ProveedorPolicy`, el select de proveedor en compras y "Últimas compras" del producto |
+| llantas | medida y condición en el formulario, filtros y búsqueda (productos, existencias, POS); la etiqueta con medida, proveedor y costo en clave; `clave_costo` en Administración › Etiquetas |
+| conteos | `Inventario::ConteosController` y sus líneas, `app/views/inventario/conteos/`, `ConteoInventarioPolicy`, el modo `conteo` del Stimulus `inventario--escaner`, la tarjeta del Panel |
+| reporte-tiendas | varias tiendas y la tabla tienda × día en `/reportes/cierre` |
+| caja-chica | `CajaChicaController`, `app/views/caja_chica/`, `CajaChicaPolicy`, la reposición desde la caja de ventas, el aviso de turnos abiertos |
+| importar-productos | `Inventario::ImportacionesController`, `app/models/inventario/importacion*.rb` (CSV de la librería estándar) |
+
 ## Clínica dental (diciembre 2026): compras, consumo y servicios
 
 La fundación ya trae el esquema (migración `20261206000017`, Active Storage instalado sin rutas públicas), los modelos

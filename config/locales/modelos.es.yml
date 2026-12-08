@@ -24,6 +24,11 @@ es:
       cierre_sesion: { one: Cierre de sesión, other: Cierres de sesión }
       venta_diaria: { one: Venta diaria, other: Ventas diarias }
       nota_credito_diaria: { one: Notas de crédito del día, other: Notas de crédito por día }
+      proveedor: { one: Proveedor, other: Proveedores }
+      conteo_inventario: { one: Conteo de inventario, other: Conteos de inventario }
+      conteo_linea: { one: Línea de conteo, other: Líneas de conteo }
+      caja_chica: { one: Caja chica, other: Cajas chicas }
+      movimiento_caja_chica: { one: Movimiento de caja chica, other: Movimientos de caja chica }
     attributes:
       empresa:
         razon_social: Razón social
@@ -35,6 +40,7 @@ es:
         activa: Activa
         formato_etiqueta: Formato de etiqueta
         tamano_etiqueta: Tamaño de etiqueta
+        clave_costo: Clave del costo
       tienda:
         empresa: Empresa
         nombre: Nombre
@@ -76,6 +82,8 @@ es:
         costo_centavos: Costo promedio
         tipo_isv: ISV
         stock_minimo_milesimas: Stock mínimo
+        medida: Medida
+        condicion: Condición
         activo: Activo
       existencia:
         bodega: Bodega
@@ -177,3 +185,34 @@ es:
         efectivo_esperado_guardado_centavos: Efectivo esperado al cierre
         efectivo_contado_centavos: Efectivo contado
         diferencia_centavos: Diferencia
+      proveedor:
+        codigo: Código
+        nombre: Nombre
+        rtn: RTN
+        telefono: Teléfono
+        contacto: Contacto
+        notas: Notas
+        activo: Activo
+      conteo_inventario:
+        bodega: Bodega
+        estado: Estado
+        iniciado_por: Iniciado por
+        cerrado_at: Cerrado
+        aplicado_por: Aplicado por
+        aplicado_at: Aplicado
+        nota: Nota
+      conteo_linea:
+        producto: Producto
+        contado_milesimas: Contado
+        sistema_milesimas: En el sistema
+      caja_chica:
+        tienda: Tienda
+        fondo_centavos: Fondo
+        activa: Activa
+      movimiento_caja_chica:
+        tipo: Tipo
+        categoria: Categoría
+        monto_centavos: Monto
+        descripcion: Descripción
+        comprobante: Comprobante
+        usuario: Usuario

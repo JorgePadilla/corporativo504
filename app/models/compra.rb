@@ -8,6 +8,8 @@ class Compra < ApplicationRecord
 
   belongs_to :bodega
   belongs_to :usuario, optional: true
+  belongs_to :proveedor_registrado, class_name: "Proveedor", foreign_key: :proveedor_id,
+                                    inverse_of: :compras, optional: true
   has_many :movimientos, class_name: "MovimientoInventario", dependent: :restrict_with_error
   has_one_attached :foto
 
