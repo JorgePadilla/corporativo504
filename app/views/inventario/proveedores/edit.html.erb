@@ -1,0 +1,3 @@
+<% content_for :title, "Editar proveedor" %>
+<%= render PageHeaderComponent.new(titulo: "Editar proveedor", subtitulo: "#{@proveedor.codigo_was} · #{@proveedor.nombre_was}") %>
+<%= render "form", proveedor: @proveedor %>

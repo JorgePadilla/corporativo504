@@ -1,0 +1,52 @@
+<%# "Últimas compras" del producto (frente proveedores): a quién se le compró, cuándo y a qué costo, para las garantías.
+    Locales: producto, movimientos (MovimientoInventario de tipo compra, los más recientes primero). %>
+<% ver_costos = policy(Producto).ver_costos? %>
+<% ver_compras = policy(::Compra).index? %>
+<section class="tarjeta animate-entra flex max-w-5xl flex-col gap-3 p-5" id="ultimas-compras" aria-labelledby="titulo-ultimas-compras">
+  <div>
+    <h2 class="font-display text-lg font-semibold text-texto" id="titulo-ultimas-compras">Últimas compras</h2>
+    <p class="text-sm text-tenue">A quién se le compró <%= producto.nombre_was %> (garantías y devoluciones). Fechas de Honduras.</p>
+  </div>
+  <% if movimientos.empty? %>
+    <p class="text-sm text-tenue">Este producto aún no tiene compras registradas.</p>
+  <% else %>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead class="border-b border-borde bg-fondo/60 text-xs uppercase tracking-wide text-tenue">
+          <tr>
+            <th scope="col" class="px-4 py-3 text-left font-semibold">Fecha</th>
+            <th scope="col" class="px-4 py-3 text-left font-semibold">Proveedor</th>
+            <th scope="col" class="px-4 py-3 text-left font-semibold">Bodega</th>
+            <th scope="col" class="px-4 py-3 text-right font-semibold">Cantidad</th>
+            <% if ver_costos %>
+              <th scope="col" class="px-4 py-3 text-right font-semibold">Costo unit.</th>
+            <% end %>
+            <th scope="col" class="px-4 py-3 text-left font-semibold">Compra</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-borde">
+          <% movimientos.each do |movimiento| %>
+            <% compra = movimiento.compra %>
+            <tr class="hover:bg-fondo/50" id="<%= dom_id(movimiento, :ultima_compra) %>">
+              <td class="px-4 py-3 whitespace-nowrap cifra"><%= l(movimiento.created_at, format: "%d/%m/%Y") %></td>
+              <td class="px-4 py-3"><%= compra ? compras_proveedor(compra) : (movimiento.proveedor.presence || "—") %></td>
+              <td class="px-4 py-3 whitespace-nowrap"><%= movimiento.bodega.nombre %></td>
+              <td class="px-4 py-3 text-right cifra"><%= cantidad(movimiento.cantidad_milesimas, unidad: producto.unidad) %></td>
+              <% if ver_costos %>
+                <td class="px-4 py-3 text-right cifra"><%= lempiras(movimiento.costo_unit_centavos) %></td>
+              <% end %>
+              <td class="px-4 py-3 whitespace-nowrap cifra">
+                <% if compra && ver_compras %>
+                  <%= link_to compra.referencia.presence || "Ver compra", inventario_compra_path(compra), class: "font-medium",
+                              aria: { label: "Ver la compra #{compra.referencia.presence || compra.id} a #{compra.proveedor}" } %>
+                <% else %>
+                  <span class="text-tenue"><%= movimiento.referencia.presence || "—" %></span>
+                <% end %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  <% end %>
+</section>

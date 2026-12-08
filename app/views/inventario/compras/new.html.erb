@@ -16,10 +16,28 @@
 
   <fieldset class="grid gap-4 sm:grid-cols-2">
     <legend class="mb-3 font-display text-lg font-semibold text-texto">Factura del proveedor</legend>
+    <div id="proveedor-registrado">
+      <div class="flex items-baseline justify-between gap-2">
+        <%= f.label :proveedor_id, "Proveedor registrado", class: "etiqueta" %>
+        <% if policy(Proveedor).create? %>
+          <%= link_to "+ Nuevo proveedor", new_inventario_proveedor_path(volver: "compra"), class: "text-sm font-medium", id: "nuevo-proveedor" %>
+        <% end %>
+      </div>
+      <%= f.select :proveedor_id, @proveedores_opciones, { include_blank: "Escoja el proveedor (código · nombre)" },
+                   class: inventario_clase_campo(@compra, :proveedor_id), aria: { describedby: "ayuda-proveedor" } %>
+      <p class="mt-1 text-xs text-tenue" id="ayuda-proveedor">
+        <% if @proveedores_opciones.empty? %>
+          Aún no hay proveedores registrados: escriba el nombre o registre uno (su código va en la etiqueta).
+        <% else %>
+          Su código va en la etiqueta (garantías). Escriba la primera letra para buscar.
+        <% end %>
+      </p>
+    </div>
     <div>
       <%= f.label :proveedor, "Proveedor", class: "etiqueta" %>
-      <%= f.text_field :proveedor, class: inventario_clase_campo(@compra, :proveedor), required: true, maxlength: 120,
-                                   placeholder: "Dental Depot Honduras" %>
+      <%= f.text_field :proveedor, class: inventario_clase_campo(@compra, :proveedor), maxlength: 120,
+                                   placeholder: "Si no está registrado: Dental Depot Honduras" %>
+      <p class="mt-1 text-xs text-tenue">Solo si no escogió un proveedor registrado; si lo escogió, se guarda su nombre.</p>
     </div>
     <div>
       <%= f.label :referencia, "Número de factura del proveedor", class: "etiqueta" %>
@@ -41,7 +59,7 @@
         <% if @compra.foto %><strong class="text-red-700">Vuelva a escoger la foto: el navegador no la conserva al corregir.</strong><% end %>
       </p>
     </div>
-    <div class="sm:col-span-2">
+    <div>
       <%= f.label :nota, "Nota", class: "etiqueta" %>
       <%= f.text_field :nota, class: inventario_clase_campo(@compra, :nota), maxlength: 1000, placeholder: "Opcional" %>
     </div>

@@ -10,6 +10,9 @@ class SemillasDemoTest < ActiveSupport::TestCase
     con_tenant(empresa) do
       assert_equal 30, Producto.count
       assert_equal [ 1, 5 ], [ Compra.count, Factura.count ]
+      assert_equal %w[PR01 PR02 PR03], Proveedor.activos.order(:codigo).pluck(:codigo)
+      compra = Compra.sole
+      assert_equal [ "PR01", "Distribuidora de Llantas del Norte" ], [ compra.proveedor_registrado.codigo, compra.proveedor ]
       assert Producto.con_stock.all? { |p| Etiquetas::Simbolo.seguro_para_pistola?(p.codigo) }
       assert_equal %w[LL2055516HK LL2657016GY], Producto.bajo_minimo_en(Bodega.all).con_stock.order(:codigo).pluck(:codigo)
       valvulas = Existencia.find_by!(producto: Producto.find_by!(codigo: "ACVALVULA"))

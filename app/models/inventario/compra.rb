@@ -2,11 +2,16 @@
 #
 #   compra = Inventario::Compra.new(bodegas: policy_scope(Bodega), usuario: Current.usuario,
 #                                   bodega_id: 1, proveedor: "Dental Depot", referencia: "F-001-778", nota: nil,
+#                                   proveedor_id: 3,           # opcional: proveedor registrado y activo de la empresa
 #                                   foto: archivo_subido,      # opcional: JPG, PNG, WEBP o PDF de hasta 10 MB
 #                                   lineas: { "0" => { producto_id: 7, cantidad: "10", costo: "85.50" }, "1" => {...} })
 #   compra.guardar    # => true / false (errores del encabezado en compra.errors; los de cada fila en linea.errors)
 #   compra.registro   # => ::Compra guardada (con sus movimientos de kardex)
 #   compra.repetida?  # => true si era un doble envío de una compra que ya se registró (no se registra otra)
+#
+# Proveedor: uno registrado (proveedor_id, activo y de la misma empresa que la bodega) o, sin él, el nombre como texto
+# (compras anteriores a la tabla de proveedores). Con proveedor_id, el texto `proveedor` se llena con su nombre. Un
+# proveedor_id que no se encuentra (de otra empresa, inactivo o mal escrito) es un error: nunca cae al texto.
 #
 # Atajo de una sola línea (pruebas y scripts): Inventario::Compra.new(..., producto_id:, cantidad:, costo:).
 #
@@ -25,15 +30,16 @@ module Inventario
 
     attribute :bodega_id, :string
     attribute :proveedor, :string
+    attribute :proveedor_id, :string
     attribute :referencia, :string
     attribute :nota, :string
 
     attr_reader :usuario, :bodegas, :filas, :foto, :registro
 
-    validates :proveedor, presence: true
-    validates :proveedor, :referencia, length: { maximum: 120 }
+    validates :proveedor, presence: true, length: { maximum: 120 }, unless: :proveedor_id_escrito?
+    validates :referencia, length: { maximum: 120 }
     validates :nota, length: { maximum: 1_000 }
-    validate :bodega_valida, :foto_valida, :lineas_validas
+    validate :proveedor_registrado_valido, :bodega_valida, :foto_valida, :lineas_validas
 
     def initialize(bodegas:, usuario:, lineas: nil, foto: nil, producto_id: nil, cantidad: nil, costo: nil, **atributos)
       @bodegas = bodegas.activas
@@ -55,6 +61,17 @@ module Inventario
 
       id = bodega_id.to_s.strip
       @bodega = id.match?(/\A\d{1,18}\z/) ? bodegas.find_by(id: id.to_i) : nil
+    end
+
+    # El proveedor registrado escogido: activo y de la empresa activa (acts_as_tenant), y de la empresa de la bodega
+    # (también sin tenant, en scripts). Solo ids escritos como número.
+    def proveedor_registrado
+      return @proveedor_registrado if defined?(@proveedor_registrado)
+
+      id = proveedor_id.to_s.strip
+      encontrado = id.match?(/\A\d{1,18}\z/) ? Proveedor.activos.find_by(id: id.to_i) : nil
+      encontrado = nil if encontrado && bodega && encontrado.empresa_id != bodega.empresa_id
+      @proveedor_registrado = encontrado
     end
 
     def total_centavos = lineas.sum { |linea| linea.subtotal_centavos.to_i }
@@ -109,13 +126,16 @@ module Inventario
       # Un campo que llega como lista o hash (lineas[0][cantidad][]=1) no es texto: se trata como mal escrito.
       def texto(valor) = valor.is_a?(String) || valor.is_a?(Numeric) || valor.nil? ? valor&.to_s : "?"
 
-      def proveedor_limpio = proveedor.to_s.strip
+      def proveedor_id_escrito? = !proveedor_id.to_s.strip.empty?
+
+      # Con proveedor registrado, su nombre (lo que leen las compras viejas, el kardex y los filtros de texto).
+      def proveedor_limpio = proveedor_registrado&.nombre || proveedor.to_s.strip
       def referencia_limpia = referencia.to_s.strip.presence
       def nota_limpia = nota.to_s.strip.presence
 
       def crear_compra!
-        compra = ::Compra.new(bodega: bodega, usuario: usuario, proveedor: proveedor_limpio, referencia: referencia_limpia,
-                              nota: nota_limpia, total_centavos: total_centavos)
+        compra = ::Compra.new(bodega: bodega, usuario: usuario, proveedor: proveedor_limpio, proveedor_registrado: proveedor_registrado,
+                              referencia: referencia_limpia, nota: nota_limpia, total_centavos: total_centavos)
         if foto
           compra.foto.attach(io: foto_io, filename: nombre_foto, content_type: @tipo_foto, identify: false,
                              metadata: { analyzed: true })
@@ -166,6 +186,12 @@ module Inventario
         errors.add(:referencia, "ya está registrada para #{existente.proveedor} " \
                                 "(compra del #{I18n.l(existente.created_at, format: "%d/%m/%Y")})")
         false
+      end
+
+      def proveedor_registrado_valido
+        return unless proveedor_id_escrito?
+
+        errors.add(:proveedor_id, "no existe, está inactivo o es de otra empresa") if proveedor_registrado.nil?
       end
 
       def bodega_valida
