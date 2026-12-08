@@ -105,7 +105,6 @@ es:
       origen_externo: De afuera (gerencia, banco)
       origen_caja: De la caja de ventas
       origen_caja_ayuda: Se registra además una salida "Reposición caja chica" en el turno, para que el arqueo cuadre.
-      turno: Turno de caja abierto
       turno_opcion: "%{caja} · %{cajero} · desde %{desde}"
       sin_turnos: No hay turnos abiertos en esta tienda que usted pueda operar.
       signo: El ajuste

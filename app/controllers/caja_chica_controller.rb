@@ -96,10 +96,12 @@ class CajaChicaController < ApplicationController
     tipo = datos[:tipo].to_s
     authorize @caja_chica, ACCION_POR_TIPO.fetch(tipo, :gasto?)
 
-    sesion = sesion_de_origen(datos) if tipo == "reposicion" && datos[:origen] == "caja"
+    # El formulario manda solo el turno (vacío = de afuera); origen explícito también se acepta.
+    origen = datos[:origen].presence || (datos[:sesion_caja_id].present? ? "caja" : "externo")
+    sesion = sesion_de_origen(datos) if tipo == "reposicion" && origen == "caja"
     @operacion = CajaChica::Operacion.new(caja_chica: @caja_chica, usuario: Current.usuario, sesion_caja: sesion,
-                                          comprobante: datos[:comprobante],
-                                          **datos.slice(:tipo, :monto, :categoria, :descripcion, :signo, :origen).to_h.symbolize_keys)
+                                          comprobante: datos[:comprobante], origen: origen,
+                                          **datos.slice(:tipo, :monto, :categoria, :descripcion, :signo).to_h.symbolize_keys)
     if @operacion.guardar
       redirect_to caja_chica_path(@caja_chica), notice: aviso_registrado(@operacion.movimiento)
     else

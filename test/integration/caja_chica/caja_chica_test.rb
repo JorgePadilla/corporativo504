@@ -120,9 +120,13 @@ class CajaChicaPantallasTest < ActionDispatch::IntegrationTest
     get nuevo_movimiento_caja_chica_path(caja, tipo: "reposicion")
     assert_response :success
     assert_select "input[name='operacion[monto]'][value='400.00']" # lo que falta para volver al fondo
-    assert_select "select[name='operacion[sesion_caja_id]'] option[value='#{sesion.id}']", /Caja 1/
+    # Un solo select: "De afuera" (vacío, por omisión) o un turno abierto de la tienda.
+    assert_select "select[name='operacion[sesion_caja_id]'] option[value='']", "De afuera (gerencia, banco)"
+    assert_select "select[name='operacion[sesion_caja_id]'] option[selected]", count: 0
+    assert_select "select[name='operacion[sesion_caja_id]'] option[value='#{sesion.id}']", /De la caja de ventas: Caja 1/
 
-    post movimientos_caja_chica_path(caja), params: { operacion: { tipo: "reposicion", origen: "caja", sesion_caja_id: sesion.id, monto: "400" } }
+    # Como lo manda el formulario: solo el turno, sin origen.
+    post movimientos_caja_chica_path(caja), params: { operacion: { tipo: "reposicion", sesion_caja_id: sesion.id, monto: "400" } }
     assert_redirected_to caja_chica_path(caja)
     assert_match(/salió del turno de Caja 1/, flash[:notice])
     con_tenant(@empresa) do

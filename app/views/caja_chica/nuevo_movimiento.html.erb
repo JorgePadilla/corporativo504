@@ -57,29 +57,23 @@
     <% end %>
 
     <% if tipo == "reposicion" %>
-      <fieldset class="flex flex-col gap-2">
-        <legend class="etiqueta"><%= t("caja_chica.movimiento.origen") %></legend>
-        <label class="flex items-center gap-2 text-sm">
-          <%= f.radio_button :origen, "externo", checked: op.origen != "caja" %>
-          <%= t("caja_chica.movimiento.origen_externo") %>
-        </label>
-        <label class="flex items-center gap-2 text-sm">
-          <%= f.radio_button :origen, "caja", checked: op.origen == "caja", disabled: @sesiones.empty? %>
-          <%= t("caja_chica.movimiento.origen_caja") %>
-        </label>
-        <% if @sesiones.empty? %>
-          <p class="text-xs text-tenue" id="sin-turnos"><%= t("caja_chica.movimiento.sin_turnos") %></p>
-        <% else %>
-          <div class="ml-6">
-            <%= f.label :sesion_caja_id, t("caja_chica.movimiento.turno"), class: "etiqueta" %>
-            <%= f.select :sesion_caja_id,
-                         @sesiones.map { |s| [ t("caja_chica.movimiento.turno_opcion", caja: s.caja.nombre, cajero: s.usuario.nombre,
-                                                 desde: Reportes::Formato.fecha_hora(s.abierta_at)), s.id ] },
-                         { selected: op.sesion_caja&.id }, class: "campo" %>
-            <p class="mt-1 text-xs text-tenue"><%= t("caja_chica.movimiento.origen_caja_ayuda") %></p>
-          </div>
-        <% end %>
-      </fieldset>
+      <%# Un solo select: "De afuera" o un turno abierto (escoger un turno es reponer desde la caja de ventas). %>
+      <div>
+        <%= f.label :sesion_caja_id, t("caja_chica.movimiento.origen"), class: "etiqueta" %>
+        <%= f.select :sesion_caja_id,
+                     @sesiones.map { |s| [ "#{t("caja_chica.movimiento.origen_caja")}: " +
+                                           t("caja_chica.movimiento.turno_opcion", caja: s.caja.nombre, cajero: s.usuario.nombre,
+                                             desde: Reportes::Formato.fecha_hora(s.abierta_at)), s.id ] },
+                     { selected: op.sesion_caja&.id, include_blank: t("caja_chica.movimiento.origen_externo") },
+                     class: "campo", aria: { describedby: "ayuda-origen" } %>
+        <p class="mt-1 text-xs text-tenue" id="ayuda-origen">
+          <% if @sesiones.empty? %>
+            <span id="sin-turnos"><%= t("caja_chica.movimiento.sin_turnos") %></span>
+          <% else %>
+            <%= t("caja_chica.movimiento.origen_caja_ayuda") %>
+          <% end %>
+        </p>
+      </div>
     <% end %>
 
     <div>
