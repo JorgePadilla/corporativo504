@@ -4,7 +4,10 @@ module Inventario
   class ProductosController < BaseController
     ESTADOS = %w[activos inactivos todos].freeze
 
+    ULTIMAS_COMPRAS = 10
+
     before_action :cargar_producto, only: %i[ edit update ]
+    helper_method :ultimas_compras
 
     def index
       authorize Producto
@@ -85,6 +88,16 @@ module Inventario
         when "inactivos" then productos.where(activo: false)
         else productos
         end
+      end
+
+      # "Últimas compras" del producto en la edición (garantías: a quién se le compró y a qué costo). Solo las de las
+      # bodegas que la membresía ve; [] si no ve el kardex.
+      def ultimas_compras
+        return [] unless policy(MovimientoInventario).index?
+
+        @ultimas_compras ||= policy_scope(MovimientoInventario).tipo_compra.where(producto_id: @producto.id)
+                                                               .includes(:bodega, compra: :proveedor_registrado)
+                                                               .order(created_at: :desc, id: :desc).limit(ULTIMAS_COMPRAS).to_a
       end
   end
 end

@@ -34,6 +34,7 @@ es:
         cantidad: Cantidad
         costo: Costo unitario
         proveedor: Proveedor
+        proveedor_id: Proveedor registrado
         referencia: Factura del proveedor
         nota: Nota
         foto: Foto de la factura
