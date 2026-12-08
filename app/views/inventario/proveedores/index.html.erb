@@ -1,0 +1,66 @@
+<% content_for :title, "Proveedores" %>
+<% politica = policy(Proveedor) %>
+<% filtros = @filtros.compact_blank %>
+
+<%= render PageHeaderComponent.new(titulo: "Proveedores",
+                                   subtitulo: "El código del proveedor va en la etiqueta: así se sabe a quién se le compró cada producto (garantías).") do |c| %>
+  <% c.with_acciones do %>
+    <% if politica.create? %>
+      <%= link_to "+ Nuevo proveedor", new_inventario_proveedor_path, class: "boton-primario" %>
+    <% end %>
+  <% end %>
+<% end %>
+
+<% if !@hay_proveedores %>
+  <%= render EstadoVacioComponent.new(titulo: "Todavía no hay proveedores",
+                                      descripcion: "Registre a quién le compra, con un código corto (PR01) para la etiqueta.") do |c| %>
+    <% if politica.create? %>
+      <% c.with_accion { link_to "+ Nuevo proveedor", new_inventario_proveedor_path, class: "boton-primario" } %>
+    <% end %>
+  <% end %>
+<% else %>
+  <section class="tarjeta animate-entra flex flex-col gap-4 p-4">
+    <%= form_with url: inventario_proveedores_path, method: :get, id: "filtros-proveedores",
+                  class: "flex flex-wrap items-end gap-3",
+                  data: { controller: "inventario--filtros", turbo_frame: "resultados", turbo_action: "advance" } do |f| %>
+      <div class="min-w-56 flex-1">
+        <%= f.label :q, "Buscar", class: "etiqueta" %>
+        <%= f.search_field :q, value: @filtros[:q], placeholder: "Código o nombre", class: "campo", autocomplete: "off",
+                           data: { action: "input->inventario--filtros#escribir" } %>
+      </div>
+      <div>
+        <%= f.label :estado, "Estado", class: "etiqueta" %>
+        <%= f.select :estado, options_for_select([ %w[Activos activos], %w[Inactivos inactivos], %w[Todos todos] ], @filtros[:estado]),
+                     {}, class: "campo", data: { action: "change->inventario--filtros#enviar" } %>
+      </div>
+      <%= f.submit "Buscar", name: nil, class: "boton-secundario" %>
+    <% end %>
+
+    <%= turbo_frame_tag "resultados", target: "_top", class: "flex flex-col gap-4" do %>
+      <%= render TablaComponent.new(filas: @proveedores, vacio: "No hay proveedores con ese filtro.", id: "proveedores") do |t| %>
+        <% t.columna("Código") { |p| tag.span(p.codigo, class: "cifra font-semibold text-texto") } %>
+        <% t.columna("Proveedor") { |p| tag.span(p.nombre, class: "font-medium text-texto") } %>
+        <% t.columna("RTN") { |p| tag.span(p.rtn.presence || "—", class: "cifra text-tenue") } %>
+        <% t.columna("Teléfono") { |p| p.telefono.presence || "—" } %>
+        <% t.columna("Contacto") { |p| p.contacto.presence || "—" } %>
+        <% if @ver_compras %>
+          <% t.columna("Compras", alinear: :derecha) do |p| %>
+            <% total = @compras_por_proveedor.fetch(p.id, 0) %>
+            <%= total.zero? ? "0" : link_to(total.to_s, inventario_compras_path(proveedor_id: p.id), aria: { label: "Ver las compras a #{p.nombre}" }) %>
+          <% end %>
+        <% end %>
+        <% t.columna("Estado") do |p| %>
+          <%= render BadgeComponent.new(tono: (p.activo? ? :exito : :neutro), punto: true).with_content(p.activo? ? "Activo" : "Inactivo") %>
+        <% end %>
+        <% t.columna(tag.span("Acciones", class: "sr-only")) do |p| %>
+          <% if policy(p).update? %>
+            <span class="flex justify-end whitespace-nowrap">
+              <%= link_to "Editar", edit_inventario_proveedor_path(p), aria: { label: "Editar #{p.nombre}" } %>
+            </span>
+          <% end %>
+        <% end %>
+      <% end %>
+      <%= render "inventario/paginacion", mostrando: @proveedores.size, filtros: filtros %>
+    <% end %>
+  </section>
+<% end %>

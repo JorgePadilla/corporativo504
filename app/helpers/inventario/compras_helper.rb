@@ -11,6 +11,13 @@ module Inventario::ComprasHelper
     end
   end
 
+  # Proveedor de una compra como texto: "PR01 · Distribuidora del Norte" si es un proveedor registrado (el código de hoy
+  # y el nombre con el que se registró la compra), o solo el nombre escrito (compras sin proveedor registrado).
+  def compras_proveedor(compra)
+    codigo = compra.proveedor_registrado&.codigo
+    codigo ? "#{codigo} · #{compra.proveedor}" : compra.proveedor
+  end
+
   # Subtotal de una línea ya registrada: cantidad × costo / 1000, medio centavo hacia arriba (igual que el total).
   def compras_subtotal(movimiento)
     (movimiento.cantidad_milesimas * movimiento.costo_unit_centavos + Cantidad::ESCALA / 2) / Cantidad::ESCALA

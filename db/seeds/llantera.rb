@@ -9,9 +9,10 @@
 #     solo letras y números (LL + medida + marca), para que la pistola los teclee bien con cualquier teclado.
 #   - Llantas de carro, de camioneta y de moto, accesorios (válvulas, pesas, parches, sensores, rines) y
 #     servicios con receta: montaje y balanceo gasta una válvula y media tira de pesas; el pinchazo, un parche.
-#   - Una compra al distribuidor, ventas en caja (llantas con su montaje) y dos medidas bajo el mínimo.
-#   - Medida y condición en cada llanta (buscar "205/55" trae todas las marcas), dos llantas usadas, el proveedor de la
-#     compra (su código sale en la etiqueta) y la clave del costo MURCIELAGO (1=M, 2=U, ... 0=O).
+#   - Proveedores con código (PR01, PR02, PR03): el código va en la etiqueta para saber a quién se le compró (garantías).
+#   - Una compra al distribuidor (PR01), ventas en caja (llantas con su montaje) y dos medidas bajo el mínimo.
+#   - Medida y condición en cada llanta (buscar "205/55" trae todas las marcas), dos llantas usadas y la clave del
+#     costo MURCIELAGO (1=M, 2=U, ... 0=O).
 #   - ISV: llantas, accesorios y servicios de taller al 15 % (no están en el Anexo I de la Ley del ISV).
 if Rails.env.production? && ENV["SEED_DEMO"] != "1"
   puts "llantera: en producción no se carga (para cargarlo a propósito: SEED_DEMO=1)."
@@ -135,14 +136,25 @@ ActsAsTenant.without_tenant do
       [ codigo, servicio ]
     end
 
-    # La compra de la semana al distribuidor (una sola vez), con su proveedor registrado: el código DLN sale en la
-    # etiqueta de lo que entró en esa compra.
-    distribuidora = Proveedor.find_or_initialize_by(codigo: "DLN")
-    distribuidora.update!(nombre: "Distribuidora de Llantas del Norte (demo)", telefono: "2552-0000", activo: true)
+    # Proveedores (nombres, RTN y teléfonos inventados). El código va en la etiqueta junto al QR.
+    proveedores = [
+      [ "PR01", "Distribuidora de Llantas del Norte", "05019015123450", "2556-1200", "Ventas mayoristas" ],
+      [ "PR02", "Importadora de Accesorios Automotrices del Valle", "05019018654320", "2553-4410", "Mostrador de mayoreo" ],
+      [ "PR03", "Comercial de Rines y Repuestos Centroamericana", nil, "2550-7788", nil ]
+    ].to_h do |codigo, nombre, rtn, telefono, contacto|
+      proveedor = Proveedor.find_or_initialize_by(codigo: codigo)
+      proveedor.update!(nombre: nombre, rtn: rtn, telefono: telefono, contacto: contacto, activo: true)
+      [ codigo, proveedor ]
+    end
+    distribuidor = proveedores.fetch("PR01")
+    # Una base que ya tenía la compra demo de antes de los proveedores: se le enlaza el distribuidor.
+    Compra.where(proveedor_id: nil, referencia: "000-001-01-00012870").update_all(proveedor_id: distribuidor.id)
+
+    # La compra de la semana al distribuidor (una sola vez).
     unless Compra.exists?
       compra = Inventario::Compra.new(
         bodegas: Bodega.where(id: bodega.id), usuario: bodeguero, bodega_id: bodega.id,
-        proveedor: "Distribuidora de Llantas del Norte (demo)", referencia: "000-001-01-00012870",
+        proveedor_id: distribuidor.id.to_s, referencia: "000-001-01-00012870",
         nota: "Pedido semanal",
         lineas: [ [ "LL2055516MI", "8", "2010.00" ], [ "LL1956515WL", "8", "1090.00" ],
                   [ "LL2657516BF", "4", "4350.00" ], [ "ACVALVULA", "100", "9.00" ] ]
@@ -150,7 +162,6 @@ ActsAsTenant.without_tenant do
       )
       compra.guardar or raise "No se pudo registrar la compra demo: #{compra.errors.full_messages.to_sentence}"
     end
-    Compra.where(proveedor: distribuidora.nombre, proveedor_id: nil).find_each { |c| c.update!(proveedor_registrado: distribuidora) }
 
     # Ventas en el mostrador: llantas con su montaje, que gasta válvulas y pesas.
     unless Factura.exists?

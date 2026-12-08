@@ -13,3 +13,6 @@
   <% end %>
 <% end %>
 <%= render "form", producto: @producto %>
+<% if policy(MovimientoInventario).index? && !@producto.servicio_was %>
+  <%= render "ultimas_compras", producto: @producto, movimientos: ultimas_compras %>
+<% end %>
