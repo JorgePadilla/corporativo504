@@ -148,9 +148,10 @@ module Inventario
 
         filas.each do |fila|
           codigo = fila.codigo
+          # Repetido sin distinguir mayúsculas: LL1 y ll1 serían dos productos que el escáner no distingue.
           fila.analizar!(existente: existentes[codigo], parecido: parecidos[codigo.downcase],
-                         repetida_en: codigo.empty? ? nil : vistas[codigo], bodegas: bodegas)
-          vistas[codigo] ||= fila.numero unless codigo.empty?
+                         repetida_en: codigo.empty? ? nil : vistas[codigo.downcase], bodegas: bodegas)
+          vistas[codigo.downcase] ||= fila.numero unless codigo.empty?
         end
       end
 

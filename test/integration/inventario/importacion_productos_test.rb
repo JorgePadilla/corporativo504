@@ -98,6 +98,7 @@ class Inventario::ImportacionProductosTest < ActionDispatch::IntegrationTest
     follow_redirect!
     assert_select "#resultado-importacion", text: /Productos creados\s*3/
     assert_select "#resultado-importacion", text: /Con existencia inicial\s*2/
+    assert_select "#flash", count: 0 # los conteos viajan en el flash pero no se pintan como mensaje
 
     llanta, usada, valvula = sin_tenant { Producto.where(empresa: empresas(:principal), codigo: %w[LL1 LL2 LL3]).order(:codigo).to_a }
     assert_equal [ 175_050, 120_000, "205/55R16", "nueva", "g15", 4_000 ],

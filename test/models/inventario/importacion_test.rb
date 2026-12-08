@@ -68,6 +68,9 @@ class Inventario::ImportacionTest < ActiveSupport::TestCase
     imp = importacion([ "A1;Uno;;;;;10;;15;;;", "A2;Dos;;;;;10;;15;;;", "A1;Otra vez;;;;;10;;15;;;" ])
     assert_equal [ :nuevo, :nuevo, :error ], imp.filas.map(&:estado)
     assert_match(/repetido en el archivo \(fila 2\)/, fila(imp, 4).errores.join)
+
+    otras_mayusculas = importacion([ "LL1;Uno;;;;;10;;15;;;", "ll1;Dos;;;;;10;;15;;;" ])
+    assert_equal [ :nuevo, :error ], otras_mayusculas.filas.map(&:estado)
   end
 
   test "un código que ya existe se actualiza; las celdas vacías dejan lo que tenía; costo, existencia y unidad no se tocan" do

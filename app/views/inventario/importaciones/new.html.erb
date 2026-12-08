@@ -14,5 +14,6 @@
     <li><strong class="text-texto">existencia</strong> (solo productos nuevos) entra a la bodega de la fila o a la escogida arriba, al <strong class="text-texto">costo</strong> de la fila, que es obligatorio. Queda en el kardex como CARGA-INICIAL.</li>
     <li>Si el código ya existe, se actualizan nombre, medida, condición, categoría, precio, impuesto y mínimo. Una celda vacía deja lo que tenía; la existencia, el costo y la unidad no se tocan.</li>
     <li>Si una fila tiene un error no se importa nada: corrija el archivo y vuelva a subirlo.</li>
+    <li>Con cientos de filas con existencia, guardar tarda varios segundos y mientras tanto las ventas esperan: importe fuera del horario de ventas.</li>
   </ul>
 </section>
