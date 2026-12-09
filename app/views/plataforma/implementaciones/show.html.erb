@@ -58,7 +58,10 @@
         <% t.columna("Fecha") { |a| tag.span(a.pagado_el.strftime("%d/%m/%Y"), class: "cifra") } %>
         <% t.columna("Monto", alinear: :derecha) { |a| tag.span(lempiras(a.monto_centavos), class: "cifra font-semibold") } %>
         <% t.columna("Método") { |a| Suscripcion::Implementacion::METODOS_ABONO.fetch(a.metodo, a.metodo) } %>
-        <% t.columna("Referencia") { |a| a.referencia.presence || tag.span("—", class: "text-tenue") } %>
+        <% t.columna("Referencia") do |a| %>
+          <%= a.referencia.presence || tag.span("—", class: "text-tenue") %>
+          <% if a.nota.present? %><p class="text-xs text-tenue"><%= a.nota %></p><% end %>
+        <% end %>
         <% t.columna("Registrado por") { |a| a.registrado_por&.nombre || tag.span("—", class: "text-tenue") } %>
       <% end %>
     </section>

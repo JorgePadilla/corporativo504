@@ -15,9 +15,9 @@ class PlataformaImplementacionIntegracionTest < ActionDispatch::IntegrationTest
     css_select("#form-abono [name='abono[#{campo}]']").first["value"]
   end
 
-  def enviar_abono(monto, visto:, metodo: "transferencia", referencia: nil, pagado_el: Date.current)
+  def enviar_abono(monto, visto:, metodo: "transferencia", referencia: nil, nota: "", pagado_el: Date.current)
     post plataforma_empresa_implementacion_abonos_path(@empresa),
-         params: { abono: { monto: monto, metodo: metodo, referencia: referencia, nota: "", pagado_el: pagado_el.iso8601,
+         params: { abono: { monto: monto, metodo: metodo, referencia: referencia, nota: nota, pagado_el: pagado_el.iso8601,
                             ultimo_abono_visto: visto } }
   end
 
@@ -33,7 +33,8 @@ class PlataformaImplementacionIntegracionTest < ActionDispatch::IntegrationTest
     assert_select "#abonos-implementacion", /Todavía no hay abonos/
     assert_equal Date.current.iso8601, valor_del_formulario(:pagado_el)
 
-    enviar_abono(valor_del_formulario(:monto), visto: valor_del_formulario(:ultimo_abono_visto), referencia: "BAC 1234")
+    enviar_abono(valor_del_formulario(:monto), visto: valor_del_formulario(:ultimo_abono_visto), referencia: "BAC 1234",
+                                                  nota: "Pago completo al firmar")
     assert_redirected_to plataforma_empresa_implementacion_path(@empresa)
     assert_equal "Abono de L 8,000.00 registrado. La implementación quedó pagada.", flash[:notice]
 
@@ -41,6 +42,7 @@ class PlataformaImplementacionIntegracionTest < ActionDispatch::IntegrationTest
     assert_select "#estado-implementacion", /Pagada/
     assert_select "#kpi-saldo", /L 0.00/
     assert_select "#abonos-implementacion", /BAC 1234/
+    assert_select "#abonos-implementacion", /Pago completo al firmar/
     assert_select "#abonos-implementacion", /Transferencia/
     assert_select "#abonos-implementacion", /#{usuarios(:plataforma).nombre}/
     assert_select "#form-abono", 0
