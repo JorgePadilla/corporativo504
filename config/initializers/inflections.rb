@@ -27,4 +27,9 @@ ActiveSupport::Inflector.inflections(:en) do |inflect|
   inflect.irregular "conteo_inventario", "conteos_inventario"
   inflect.irregular "caja_chica", "cajas_chicas"
   inflect.irregular "movimiento_caja_chica", "movimientos_caja_chica"
+  inflect.irregular "suscripcion", "suscripciones"
+  inflect.irregular "pago_suscripcion", "pagos_suscripcion"
+  inflect.irregular "implementacion", "implementaciones" # antes que pago_implementacion: la última regla gana
+  inflect.irregular "pago_implementacion", "pagos_implementacion"
+  inflect.irregular "acceso_soporte", "accesos_soporte"
 end

@@ -47,13 +47,18 @@ module Dinero
 
   module_function
 
-  def lempiras(centavos, vacio: "—")
+  def lempiras(centavos, vacio: "—") = con_moneda("L", centavos, vacio)
+
+  # dolares(7595) => "US$ 75.95". Solo para la consola plataforma (mensualidad de las suscripciones, en USD).
+  def dolares(centavos, vacio: "—") = con_moneda("US$", centavos, vacio)
+
+  def con_moneda(simbolo, centavos, vacio)
     return vacio if centavos.nil?
     raise TypeError, "centavos debe ser Integer, no #{centavos.class}" unless centavos.is_a?(Integer)
 
     signo = centavos.negative? ? "-" : ""
     enteros, fraccion = centavos.abs.divmod(100)
-    "#{signo}L #{enteros.to_s.reverse.scan(/\d{1,3}/).join(",").reverse}.#{format("%02d", fraccion)}"
+    "#{signo}#{simbolo} #{enteros.to_s.reverse.scan(/\d{1,3}/).join(",").reverse}.#{format("%02d", fraccion)}"
   end
 
   def parse(texto, maximo: MAXIMO_CENTAVOS)
@@ -85,5 +90,5 @@ module Dinero
   end
 
   def citar(texto) = texto.strip.truncate(TEXTO_EN_MENSAJE).inspect
-  private_class_method :citar
+  private_class_method :citar, :con_moneda
 end

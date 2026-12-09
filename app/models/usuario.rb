@@ -9,6 +9,7 @@ class Usuario < ApplicationRecord
   has_many :sesiones_usuario, class_name: "SesionUsuario", dependent: :destroy
   has_many :membresias, dependent: :destroy
   has_many :empresas, through: :membresias
+  has_many :accesos_soporte, class_name: "AccesoSoporte", dependent: :restrict_with_error
 
   normalizes :email, with: ->(email) { email.strip.downcase }
 
