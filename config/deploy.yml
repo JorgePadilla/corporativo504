@@ -35,6 +35,7 @@ env:
     - RESPALDO2_BUCKET
     - RESPALDO2_ENDPOINT            # ej. https://s3.us-east-005.backblazeb2.com
     - RESPALDO2_REGION              # ej. us-east-005
+    - RESEND_API_KEY                # Resend: API key de solo envío para corporativo504.com (RUNBOOK.md, "Correo")
   clear:
     SOLID_QUEUE_IN_PUMA: true      # jobs dentro de Puma: un solo contenedor
     WEB_CONCURRENCY: 2             # 2 workers caben bien en 2 GB

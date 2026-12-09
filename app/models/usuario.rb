@@ -23,6 +23,15 @@ class Usuario < ApplicationRecord
   # Desactivar a un usuario cierra todas sus sesiones de login.
   after_update :cerrar_sesiones, if: -> { saved_change_to_activo?(from: true, to: false) }
 
+  # Invitaciones (docs/DECISIONES.md, 9 de diciembre de 2026). clave_creada_at NULL = invitación pendiente: la cuenta
+  # tiene una contraseña al azar que nadie conoce. Cualquier contraseña escogida por la persona (seeds,
+  # plataforma:crear_usuario, "¿Olvidó su contraseña?", la invitación) la marca sola; la alta usa clave_al_azar!.
+  INVITACION_VIGENCIA = 72.hours
+  generates_token_for :invitacion, expires_in: INVITACION_VIGENCIA do
+    password_salt&.last(10) # al crear la contraseña cambia la sal: el enlace deja de servir
+  end
+  before_save :marcar_clave_creada, if: :will_save_change_to_password_digest?
+
   scope :activos, -> { where(activo: true) }
 
   # Membresías con las que puede entrar: activas, de empresas activas y, si están limitadas a una tienda,
@@ -38,6 +47,19 @@ class Usuario < ApplicationRecord
               .includes(:empresa).order("empresas.razon_social")
   end
 
+  def pendiente_de_invitacion? = clave_creada_at.nil?
+
+  # Contraseña al azar para una cuenta nueva que crea su contraseña con la invitación: queda pendiente.
+  def clave_al_azar!
+    @clave_al_azar = true
+    self.password = SecureRandom.base58(32)
+  end
+
   private
     def cerrar_sesiones = sesiones_usuario.destroy_all
+
+    def marcar_clave_creada
+      self.clave_creada_at = @clave_al_azar ? nil : Time.current
+      @clave_al_azar = false
+    end
 end

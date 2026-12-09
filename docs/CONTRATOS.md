@@ -444,6 +444,27 @@ implementación en lempiras. Antes del 13 de diciembre nada se bloquea por venci
   - `#saldo_implementacion_centavos` e `#implementacion_pagada_centavos`;
   - `dolares(centavos)` (ayudante de vista y `Dinero.dolares`): "US$ 75.95". Las lempiras siguen con `lempiras`.
 
+## Correo (9 de diciembre de 2026): Resend, invitaciones y avisos
+
+Esquema en `20261210000023_correo_invitaciones_avisos.rb`. La configuración (Resend en producción, `tmp/correos` en
+desarrollo, reintentos en `config/initializers/correo.rb`) y el diseño (`layouts/mailer`, `CorreoHelper#boton_correo`)
+son del PR base: los frentes no los editan.
+
+| Frente | Rutas | Archivos |
+|---|---|---|
+| correo-invitaciones | `config/routes/invitaciones.rb` (lo agrega en `config/routes.rb` con `draw(:invitaciones)`), `post :reenviar_invitacion` en `admin/membresias` (`config/routes/admin.rb`) y en `plataforma/empresas/:id/usuarios` (`config/routes/plataforma_panel.rb`) | `InvitacionesMailer`, `InvitacionesController`, `Admin::AltaMembresia` (el correo que manda), las listas de usuarios de admin y plataforma, `PasswordsController` (extraer su validación a un concern) |
+| correo-avisos | ninguna | `SuscripcionesMailer`, `PlataformaMailer`, `AvisosSuscripcionJob`, `ResumenPlataformaJob`, `config/recurring.yml` |
+
+- Del PR base, para los dos frentes:
+  - `Usuario#pendiente_de_invitacion?` (`clave_creada_at` vacío), `Usuario#clave_al_azar!` (la cuenta queda
+    pendiente) y `Usuario::INVITACION_VIGENCIA` (72 horas). Cualquier otra contraseña que se guarde marca
+    `clave_creada_at` sola (seeds, `plataforma:crear_usuario`, "¿Olvidó su contraseña?").
+  - Token: `usuario.generate_token_for(:invitacion)` / `Usuario.find_by_token_for(:invitacion, token)`; deja de
+    servir al crear la contraseña.
+  - `usuarios.invitado_at` (límite de reenvío) y `suscripciones.ultimo_aviso` (clave del último aviso, p. ej.
+    `"2026-12-31:7"`).
+  - Cada correo nuevo lleva su vista previa en `test/mailers/previews/` y versión HTML y texto.
+
 ## Clínica dental (diciembre 2026): compras, consumo y servicios
 
 La fundación ya trae el esquema (migración `20261206000017`, Active Storage instalado sin rutas públicas), los modelos

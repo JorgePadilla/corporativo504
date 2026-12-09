@@ -29,6 +29,7 @@ RESPALDO2_SECRET=
 RESPALDO2_BUCKET=corporativo504-respaldos
 RESPALDO2_ENDPOINT=https://s3.<region>.backblazeb2.com
 RESPALDO2_REGION=<region>     # ej. us-east-005
+RESEND_API_KEY=               # Resend: API key de solo envío, limitada al dominio corporativo504.com
 ```
 
 Para comprobar que Kamal los lee todos: `bin/kamal secrets print`. Imprime los valores, así que úsalo solo en tu terminal.
@@ -110,7 +111,25 @@ vacía, y Litestream podría respaldar esa base vacía encima de la buena.
 
 ## Correo
 
-Producción todavía no tiene SMTP. **Esto bloquea dar de alta a los usuarios de un cliente**: un usuario nuevo crea su
-contraseña con el enlace que le llega por correo, y "Olvidé mi contraseña" usa el mismo camino. La app no falla, porque
-el correo sale en segundo plano, pero el correo no llega. Hay que escoger un proveedor (Postmark, Resend o Amazon SES)
-antes de cargar el primer cliente. El usuario plataforma no depende del correo: se crea con `plataforma:crear_usuario`.
+Los correos salen por **Resend** (SMTP `smtp.resend.com:587`, usuario `resend`, contraseña `RESEND_API_KEY`) desde
+`no-responder@corporativo504.com`. Salen en segundo plano (Solid Queue): una falla pasajera se reintenta sola hasta 5
+veces (`config/initializers/correo.rb`); un rechazo permanente queda como job fallido y aparece en el resumen diario
+de la plataforma. En desarrollo no sale nada: cada correo se guarda en `tmp/correos/` y se ven en `/rails/mailers`.
+
+**Alta del dominio (una vez):**
+1. En Resend: *Domains → Add domain* `corporativo504.com`, región us-east-1.
+2. En Namecheap (*Advanced DNS*), los registros que muestra Resend: el TXT de DKIM `resend._domainkey`, y en el
+   subdominio `send` el MX y el TXT de SPF. Además un TXT `_dmarc` con `v=DMARC1; p=none;`. No tocan el correo
+   que pudiera tener la raíz del dominio.
+3. Esperar a que Resend diga *Verified*. Antes de eso solo deja mandar al correo de la cuenta de Resend.
+4. *API Keys → Create*: permiso *Sending access*, dominio `corporativo504.com`. Va a `kamal.env` como
+   `RESEND_API_KEY=` (nunca al repo ni a un chat) y a `.kamal/secrets` como
+   `RESEND_API_KEY=$(bin/kamal-secreto RESEND_API_KEY)`. Después, `kamal deploy`.
+
+**Comprobar:** pedir "¿Olvidó su contraseña?" con un correo propio y ver el envío en *Resend → Emails*
+(Delivered). Si cae en spam, revisar que DKIM y SPF digan *Verified*.
+
+**Un correo que no salió:**
+`bin/kamal app exec --reuse 'bin/rails runner "p SolidQueue::FailedExecution.joins(:job).where(solid_queue_jobs: { class_name: %q(ActionMailer::MailDeliveryJob) }).count"'`.
+Para una invitación, lo normal es "Reenviar invitación" desde la lista de usuarios: el enlace viejo sigue sirviendo
+hasta que venza. El usuario plataforma no depende del correo: se crea con `plataforma:crear_usuario`.

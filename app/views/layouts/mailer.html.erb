@@ -1,13 +1,33 @@
 <!DOCTYPE html>
-<html>
+<html lang="es">
   <head>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
-    <style>
-      /* Email styles need to be inline */
-    </style>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
   </head>
-
-  <body>
-    <%= yield %>
+  <%# Estilos en línea: los clientes de correo ignoran <style>. Primario #4F46E5 (paleta "Vidrio Claro"). %>
+  <body style="margin:0; padding:0; background:#F4F5FB; font-family:-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color:#1F2937;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F4F5FB; padding:24px 12px;">
+      <tr>
+        <td align="center">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;">
+            <tr>
+              <td style="padding:0 4px 16px; font-size:18px; font-weight:700; color:#4F46E5;">
+                <%= Rails.configuration.x.app_name %>
+              </td>
+            </tr>
+            <tr>
+              <td style="background:#FFFFFF; border:1px solid #E5E7EB; border-radius:12px; padding:28px 24px; font-size:15px; line-height:1.55;">
+                <%= yield %>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:16px 4px 0; font-size:12px; line-height:1.5; color:#6B7280;">
+                <%= Rails.configuration.x.app_name %> · Este correo se envió automáticamente; no lo responda.
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
   </body>
 </html>
