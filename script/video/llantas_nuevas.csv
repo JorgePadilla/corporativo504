@@ -1,0 +1,7 @@
+codigo,nombre,medida,condicion,categoria,unidad,precio,costo,isv,minimo,existencia
+LL1756514BS,Llanta 175/65R14 Bridgestone Ecopia,175/65R14,nueva,Llantas de carro,UND,"1,950.00","1,320.00",15,4,8
+LL1856014MI,Llanta 185/60R14 Michelin Energy XM2,185/60R14,nueva,Llantas de carro,UND,"2,350.00","1,610.00",15,4,8
+LL2156517HK,Llanta 215/65R17 Hankook Dynapro HP2,215/65R17,nueva,Llantas de camioneta,UND,"3,450.00","2,380.00",15,4,6
+LL2256018GY,Llanta 225/60R18 Goodyear Assurance,225/60R18,nueva,Llantas de camioneta,UND,"4,150.00","2,900.00",15,2,4
+LU1956515US,Llanta 195/65R15 usada (revisada),195/65R15,usada,Llantas usadas,UND,650.00,380.00,15,0,4
+LU2156016US,Llanta 215/60R16 usada (revisada),215/60R16,usada,Llantas usadas,UND,850.00,500.00,15,0,2

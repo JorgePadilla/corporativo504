@@ -13,6 +13,7 @@
 #   - Una compra al distribuidor (PR01), ventas en caja (llantas con su montaje) y dos medidas bajo el mínimo.
 #   - Medida y condición en cada llanta (buscar "205/55" trae todas las marcas), dos llantas usadas y la clave del
 #     costo MURCIELAGO (1=M, 2=U, ... 0=O).
+#   - Una segunda sucursal (Salida a La Lima) con su caja y tres ventas, para el reporte de ventas por tienda.
 #   - Caja chica de la tienda con un fondo de L 1,000 y dos gastos (combustible y limpieza).
 #   - Un conteo físico semanal ya aplicado (CONTEO-<id>): faltó un juego de tapones, que quedó como ajuste en el kardex.
 #   - ISV: llantas, accesorios y servicios de taller al 15 % (no están en el Anexo I de la Ley del ISV).
@@ -184,6 +185,38 @@ ActsAsTenant.without_tenant do
                       cliente_documento: cliente&.first, cliente_nombre: cliente&.last,
                       efectivo_recibido_centavos: (3_000_000 if i.even?), referencia: ("POS-#{2000 + i}" if i.odd?),
                       token_cobro: SecureRandom.hex(16))
+      end
+    end
+
+    # Segunda sucursal, para el reporte de ventas por tienda: su bodega con unas llantas, su caja con CAI y tres ventas
+    # de llantas sueltas (sin montaje: los accesorios solo están en la bodega del bulevar).
+    sucursal = Tienda.find_or_initialize_by(establecimiento: "001")
+    sucursal.update!(nombre: "Llantera Salida a La Lima", direccion: "Salida a La Lima, San Pedro Sula", telefono: "2557-3030",
+                     plan: "total", modulos: { "inventario" => true, "reportes" => true })
+    bodega_sucursal = Bodega.find_or_create_by!(tienda: sucursal, nombre: "Bodega La Lima")
+    caja_sucursal = Caja.find_or_initialize_by(tienda: sucursal, punto_emision: "001")
+    caja_sucursal.update!(nombre: "Mostrador La Lima", bodega: bodega_sucursal)
+    { "01" => 3_000, "06" => 1_000 }.each do |tipo, final|
+      cai = Digest::SHA256.hexdigest("llantera-#{empresa.rtn}-001-#{tipo}").upcase
+      cai = [ cai[0, 6], cai[6, 6], cai[12, 6], cai[18, 6], cai[24, 6], cai[30, 2] ].join("-")
+      CaiRango.find_or_initialize_by(caja: caja_sucursal, tipo_documento: tipo, cai: cai)
+              .update!(rango_inicial: 1, rango_final: final, fecha_limite: hoy + 300, activo: true)
+      SerieDocumento.find_or_create_by!(caja: caja_sucursal, tipo_documento: tipo)
+    end
+    unless Existencia.exists?(bodega: bodega_sucursal)
+      { "LL1956515WL" => [ 12, 109_000 ], "LL2156016FS" => [ 8, 162_000 ], "LL2357016BS" => [ 6, 248_000 ],
+        "LL2457016KU" => [ 6, 265_000 ] }.each do |codigo, (unidades, costo)|
+        Inventario::Kardex.registrar!(bodega: bodega_sucursal, producto: productos.fetch(codigo), tipo: :compra,
+                                      cantidad_milesimas: unidades * 1_000, costo_unit_centavos: costo,
+                                      referencia: "INVENTARIO-INICIAL", usuario: bodeguero, proveedor: "Inventario inicial")
+      end
+    end
+    unless Factura.exists?(tienda: sucursal)
+      sesion = caja_sucursal.sesion_abierta || SesionCaja.abrir!(caja: caja_sucursal, usuario: dueno, fondo_inicial_centavos: 150_000)
+      cobro = Ventas::Cobrar.new(sesion_caja: sesion, usuario: dueno)
+      [ [ "LL2156016FS", 2 ], [ "LL1956515WL", 2 ], [ "LL2357016BS", 1 ] ].each do |codigo, unidades|
+        cobro.cobrar!(lineas: [ { producto: productos.fetch(codigo), cantidad_milesimas: unidades * 1_000, descuento_centavos: 0 } ],
+                      forma: :efectivo, efectivo_recibido_centavos: 3_000_000, token_cobro: SecureRandom.hex(16))
       end
     end
 
