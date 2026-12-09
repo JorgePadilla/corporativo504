@@ -1,6 +1,11 @@
 require "test_helper"
 
 class DineroTest < ActiveSupport::TestCase
+  test "dólares (consola plataforma)" do
+    assert_equal [ "US$ 75.95", "US$ 1,250.00", "-US$ 0.05", "—" ],
+                 [ Dinero.dolares(7_595), Dinero.dolares(125_000), Dinero.dolares(-5), Dinero.dolares(nil) ]
+  end
+
   test "lempiras" do
     assert_equal "L 85.50", Dinero.lempiras(8_550)
     assert_equal "L 0.05", Dinero.lempiras(5)

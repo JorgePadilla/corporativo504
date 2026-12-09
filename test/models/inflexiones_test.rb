@@ -9,7 +9,9 @@ class InflexionesTest < ActiveSupport::TestCase
       "sesion_caja" => "sesiones_caja", "movimiento_inventario" => "movimientos_inventario",
       "serie_documento" => "series_documento", "nota_credito" => "notas_credito",
       "conteo_inventario" => "conteos_inventario", "conteo_linea" => "conteo_lineas", "caja_chica" => "cajas_chicas",
-      "movimiento_caja_chica" => "movimientos_caja_chica"
+      "movimiento_caja_chica" => "movimientos_caja_chica", "suscripcion" => "suscripciones",
+      "pago_suscripcion" => "pagos_suscripcion", "pago_implementacion" => "pagos_implementacion",
+      "implementacion" => "implementaciones", "acceso_soporte" => "accesos_soporte"
     }.each do |singular, plural|
       assert_equal plural, singular.pluralize, "pluralize(#{singular})"
       assert_equal singular, plural.singularize, "singularize(#{plural})"
@@ -31,7 +33,8 @@ class InflexionesTest < ActiveSupport::TestCase
       MovimientoCaja => "movimientos_caja", Factura => "facturas", FacturaItem => "factura_items", Pago => "pagos",
       CierreSesion => "v_cierre_sesion", VentaDiaria => "v_ventas_diarias", NotaCreditoDiaria => "v_notas_credito_diarias",
       Proveedor => "proveedores", ConteoInventario => "conteos_inventario", ConteoLinea => "conteo_lineas",
-      CajaChica => "cajas_chicas", MovimientoCajaChica => "movimientos_caja_chica"
+      CajaChica => "cajas_chicas", MovimientoCajaChica => "movimientos_caja_chica", Suscripcion => "suscripciones",
+      PagoSuscripcion => "pagos_suscripcion", PagoImplementacion => "pagos_implementacion", AccesoSoporte => "accesos_soporte"
     }.each do |modelo, tabla|
       assert_equal tabla, modelo.table_name
       assert modelo.table_exists?, "No existe #{tabla}"

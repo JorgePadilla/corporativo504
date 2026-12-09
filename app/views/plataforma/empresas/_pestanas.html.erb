@@ -1,0 +1,14 @@
+<%# Pestañas del detalle de una empresa en la consola plataforma (9 de diciembre de 2026). Locales: empresa, activa
+    (:resumen, :usuarios, :suscripcion o :implementacion). Cada pestaña es de un frente (docs/CONTRATOS.md). %>
+<% pestanas = [
+     [ :resumen, "Resumen", plataforma_empresa_path(empresa) ],
+     [ :usuarios, "Usuarios", plataforma_empresa_usuarios_path(empresa) ],
+     [ :suscripcion, "Suscripción", plataforma_empresa_suscripcion_path(empresa) ],
+     [ :implementacion, "Implementación", plataforma_empresa_implementacion_path(empresa) ]
+   ] %>
+<nav aria-label="Secciones de la empresa" id="pestanas-empresa" class="flex flex-wrap gap-2">
+  <% pestanas.each do |clave, texto, ruta| %>
+    <%= link_to texto, ruta, class: (clave == activa ? "boton-primario px-3 py-1.5" : "boton-secundario px-3 py-1.5"),
+                             aria: { current: (clave == activa ? "page" : nil) } %>
+  <% end %>
+</nav>

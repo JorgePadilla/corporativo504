@@ -1,0 +1,116 @@
+<%# Pestaña "Implementación" de una empresa en la consola plataforma (frente plataforma-implementacion). %>
+<% content_for :title, "Implementación · #{@empresa.nombre_visible}" %>
+<%= render PageHeaderComponent.new(titulo: @empresa.nombre_visible, subtitulo: "Implementación: pago único en lempiras, en uno o varios abonos") do |c| %>
+  <% if @suscripcion %>
+    <% c.with_acciones { link_to "Editar monto pactado y notas", edit_plataforma_empresa_implementacion_path(@empresa), class: "boton-secundario", id: "editar-implementacion" } %>
+  <% end %>
+<% end %>
+<p><%= link_to "← Todas las empresas", plataforma_empresas_path, class: "text-sm" %></p>
+
+<%= render "plataforma/empresas/pestanas", empresa: @empresa, activa: :implementacion %>
+
+<% if @suscripcion.nil? %>
+  <div id="implementacion-sin-suscripcion">
+    <%= render EstadoVacioComponent.new(titulo: "Esta empresa todavía no tiene suscripción",
+                                        descripcion: "El monto de la implementación y sus abonos se guardan en la suscripción de la empresa. Créela primero.") do |c| %>
+      <% c.with_accion { link_to "Crear la suscripción", new_plataforma_empresa_suscripcion_path(@empresa), class: "boton-primario" } %>
+    <% end %>
+  </div>
+<% else %>
+  <% estado = @suscripcion.estado_implementacion %>
+  <section aria-label="Resumen de la implementación" class="grid gap-4 sm:grid-cols-3" id="resumen-implementacion">
+    <div id="kpi-pactado">
+      <%= render KpiCardComponent.new(titulo: "Pactado", valor: lempiras(@suscripcion.implementacion_centavos), tono: :primario) %>
+    </div>
+    <div id="kpi-pagado">
+      <%= render KpiCardComponent.new(titulo: "Pagado", valor: lempiras(@suscripcion.implementacion_pagada_centavos),
+                                      detalle: (@abonos.size == 1 ? "1 abono" : "#{@abonos.size} abonos"), tono: :exito) %>
+    </div>
+    <div id="kpi-saldo">
+      <%= render KpiCardComponent.new(titulo: "Saldo pendiente", valor: lempiras(@saldo), tono: (@saldo.positive? ? :aviso : :neutro)) %>
+    </div>
+  </section>
+
+  <div class="flex flex-wrap items-center gap-2" id="estado-implementacion">
+    <% case estado %>
+    <% when :pagada %>
+      <%= render BadgeComponent.new(tono: :exito, punto: true).with_content("Pagada") %>
+    <% when :pendiente %>
+      <%= render BadgeComponent.new(tono: :aviso, punto: true).with_content("Pendiente") %>
+    <% else %>
+      <%= render BadgeComponent.new(tono: :neutro, punto: true).with_content("Sin pactar") %>
+    <% end %>
+  </div>
+
+  <section class="tarjeta animate-entra flex flex-col gap-2 p-5" id="notas-implementacion" aria-labelledby="titulo-notas">
+    <h2 id="titulo-notas" class="font-semibold">Notas</h2>
+    <% if @suscripcion.implementacion_notas.present? %>
+      <p class="whitespace-pre-line text-sm"><%= @suscripcion.implementacion_notas %></p>
+    <% else %>
+      <p class="text-sm text-tenue">Sin notas.</p>
+    <% end %>
+  </section>
+
+  <div class="grid gap-4 xl:grid-cols-5">
+    <section class="flex flex-col gap-3 xl:col-span-3" id="abonos-implementacion" aria-labelledby="titulo-abonos">
+      <h2 id="titulo-abonos" class="text-lg font-bold">Abonos</h2>
+      <%= render TablaComponent.new(filas: @abonos, vacio: "Todavía no hay abonos.") do |t| %>
+        <% t.columna("Fecha") { |a| tag.span(a.pagado_el.strftime("%d/%m/%Y"), class: "cifra") } %>
+        <% t.columna("Monto", alinear: :derecha) { |a| tag.span(lempiras(a.monto_centavos), class: "cifra font-semibold") } %>
+        <% t.columna("Método") { |a| Suscripcion::Implementacion::METODOS_ABONO.fetch(a.metodo, a.metodo) } %>
+        <% t.columna("Referencia") do |a| %>
+          <%= a.referencia.presence || tag.span("—", class: "text-tenue") %>
+          <% if a.nota.present? %><p class="text-xs text-tenue"><%= a.nota %></p><% end %>
+        <% end %>
+        <% t.columna("Registrado por") { |a| a.registrado_por&.nombre || tag.span("—", class: "text-tenue") } %>
+      <% end %>
+    </section>
+
+    <section class="tarjeta animate-entra flex flex-col gap-4 p-5 xl:col-span-2" aria-labelledby="titulo-registrar-abono" id="registrar-abono">
+      <h2 id="titulo-registrar-abono" class="font-semibold">Registrar abono</h2>
+      <% if estado == :sin_pactar %>
+        <p class="text-sm text-tenue" id="abono-sin-pactar">
+          Primero escriba el monto pactado de la implementación.
+          <%= link_to "Escribir el monto pactado", edit_plataforma_empresa_implementacion_path(@empresa) %>
+        </p>
+      <% elsif estado == :pagada %>
+        <p class="text-sm text-tenue" id="abono-pagada">La implementación está pagada: no queda saldo pendiente.</p>
+      <% else %>
+        <%= render "admin/errores", modelo: @abono %>
+        <%= form_with url: plataforma_empresa_implementacion_abonos_path(@empresa), scope: :abono, class: "flex flex-col gap-4", id: "form-abono" do |f| %>
+          <%= f.hidden_field :ultimo_abono_visto, value: @ultimo_abono_visto %>
+          <div>
+            <%= f.label :monto, "Monto", class: "etiqueta" %>
+            <div class="relative">
+              <span class="pointer-events-none absolute inset-y-0 left-3.5 flex items-center font-semibold text-tenue">L</span>
+              <%= f.text_field :monto, value: @monto_abono, class: "campo cifra pl-8 text-lg", inputmode: "decimal", autocomplete: "off",
+                                       placeholder: "0.00", required: true, aria: { describedby: "ayuda-monto-abono" } %>
+            </div>
+            <p class="mt-1 text-xs text-tenue" id="ayuda-monto-abono">Viene lleno con el saldo pendiente (<%= lempiras(@saldo) %>): cámbielo si es un abono parcial.</p>
+          </div>
+          <div class="grid gap-4 sm:grid-cols-2">
+            <div>
+              <%= f.label :metodo, "Método", class: "etiqueta" %>
+              <%= f.select :metodo, Suscripcion::Implementacion::METODOS_ABONO.map { |valor, texto| [ texto, valor ] },
+                           { selected: @abono.metodo }, class: "campo" %>
+            </div>
+            <div>
+              <%= f.label :pagado_el, "Fecha", class: "etiqueta" %>
+              <%= f.date_field :pagado_el, value: @abono.pagado_el&.iso8601, max: Date.current.iso8601, class: "campo", required: true %>
+            </div>
+          </div>
+          <div>
+            <%= f.label :referencia, "Referencia", class: "etiqueta" %>
+            <%= f.text_field :referencia, value: @abono.referencia, class: "campo", maxlength: 120, autocomplete: "off",
+                                          placeholder: "Número de transferencia o depósito" %>
+          </div>
+          <div>
+            <%= f.label :nota, "Nota", class: "etiqueta" %>
+            <%= f.text_field :nota, value: @abono.nota, class: "campo", maxlength: Suscripcion::Implementacion::NOTA_ABONO_MAXIMO, autocomplete: "off" %>
+          </div>
+          <%= f.submit "Registrar abono", class: "boton-primario w-full cursor-pointer py-3 text-base", data: { turbo_submits_with: "Registrando..." } %>
+        <% end %>
+      <% end %>
+    </section>
+  </div>
+<% end %>

@@ -5,6 +5,10 @@ class Empresa < ApplicationRecord
   has_many :tiendas, dependent: :restrict_with_error
   has_many :membresias, dependent: :restrict_with_error
   has_many :usuarios, through: :membresias
+  # Datos de la plataforma (consola super admin): no son tenant.
+  has_one :suscripcion, dependent: :restrict_with_error
+  has_many :pagos_suscripcion, class_name: "PagoSuscripcion", dependent: :restrict_with_error
+  has_many :accesos_soporte, class_name: "AccesoSoporte", dependent: :restrict_with_error
 
   # Etiquetas de productos: QR (pistola 2D, por defecto) o Code 128 (pistolas 1D viejas), y el tamaño del rollo en mm.
   enum :formato_etiqueta, { qr: "qr", code128: "code128" }, prefix: :etiqueta, validate: true

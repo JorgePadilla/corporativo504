@@ -1,0 +1,13 @@
+<%# Píldora del estado de la suscripción de una empresa. Locales: suscripcion (o nil: "Sin control"), hoy (opcional).
+    render "plataforma/suscripciones/estado", suscripcion: empresa.suscripcion %>
+<% hoy = local_assigns.fetch(:hoy, Date.current) %>
+<% estado = Suscripcion.estado_de(suscripcion, hoy: hoy) %>
+<% texto, tono = case estado
+                 when :prueba then [ "Prueba", :acento ]
+                 when :activa then [ "Activa", :exito ]
+                 when :por_vencer then [ "Por vencer", :aviso ]
+                 when :vencida then [ (suscripcion.en_gracia?(hoy: hoy) ? "Vencida (en gracia)" : "Vencida"), :error ]
+                 when :suspendida then [ "Suspendida", :error ]
+                 else [ "Sin control", :neutro ]
+                 end %>
+<span data-estado-suscripcion="<%= estado %>"><%= render BadgeComponent.new(tono: tono, punto: true).with_content(texto) %></span>

@@ -76,7 +76,10 @@ El frente la reemplaza por las suyas **dentro del mismo `scope`** y conserva el 
 ## Modelos y esquema
 
 - Todos los modelos de negocio tienen `acts_as_tenant :empresa` y su propio `empresa_id`.
-  **No son tenant:** `Empresa`, `Usuario`, `Membresia`, `SesionUsuario`.
+  **No son tenant:** `Empresa`, `Usuario`, `Membresia`, `SesionUsuario`, y los datos de la plataforma: `Suscripcion`,
+  `PagoSuscripcion` (montos en centavos de USD), `PagoImplementacion` (abonos a `suscripciones.implementacion_centavos`, en
+  centavos de lempiras) y `AccesoSoporte` (bitácora de "entrar como soporte"). `usuarios.ultimo_acceso_at`
+  es el último request con sesión (se escribe como máximo cada 5 minutos).
 - `ActsAsTenant.configure { require_tenant = true }`: consultar un modelo de negocio sin empresa fijada lanza
   `ActsAsTenant::Errors::NoTenantSet`. Sin tenant a propósito (plataforma, jobs, seeds):
   `ActsAsTenant.without_tenant { ... }`; una empresa: `ActsAsTenant.with_tenant(empresa) { ... }`.
@@ -419,6 +422,27 @@ La fundación ya trae el esquema (migración `20261208000020`), los modelos `Pro
 | reporte-tiendas | varias tiendas y la tabla tienda × día en `/reportes/cierre` |
 | caja-chica | `CajaChicaController`, `app/views/caja_chica/`, `CajaChicaPolicy`, la reposición desde la caja de ventas, el aviso de turnos abiertos |
 | importar-productos | `Inventario::ImportacionesController`, `app/models/inventario/importacion*.rb` (CSV de la librería estándar) |
+
+## Consola de super admin (9 de diciembre de 2026): ingresos, suscripciones e implementaciones
+
+Esquema en `20261209000022_plataforma_suscripciones_soporte.rb`. Todo cuelga de `Plataforma::BaseController`
+(`exigir_plataforma`, `con_tenant_de_la_empresa`); las consultas de todas las empresas van en
+`ActsAsTenant.without_tenant` con `# sin_tenant: <motivo>`. Las monedas no se mezclan: mensualidad en USD,
+implementación en lempiras. Antes del 13 de diciembre nada se bloquea por vencimiento: solo se muestra el estado.
+
+| Frente | Rutas | Archivos |
+|---|---|---|
+| plataforma-suscripciones | `config/routes/plataforma_suscripcion.rb` | `Plataforma::SuscripcionesController`, `Plataforma::PagosSuscripcionController`, `app/views/plataforma/suscripciones/`, `Suscripcion#registrar_pago!` |
+| plataforma-implementacion | `config/routes/plataforma_implementacion.rb` | `Plataforma::ImplementacionesController`, `Plataforma::PagosImplementacionController`, `app/views/plataforma/implementaciones/`, `Suscripcion#registrar_abono!` |
+| plataforma-panel | `config/routes/plataforma_panel.rb` y, en `config/routes/plataforma.rb`, solo la línea de `plataforma_root` y el `only:` de empresas | `Plataforma::PanelController`, `Plataforma::UsuariosController`, `Plataforma::EmpresasController` (index, show, aplicar_plan), `app/views/plataforma/panel/`, `app/views/plataforma/usuarios/`, `app/views/plataforma/empresas/index` y `show`, `app/views/plataforma/tiendas/edit`, `Authentication#resume_session` (último acceso) |
+
+- `app/views/plataforma/empresas/_pestanas.html.erb` (locales `empresa`, `activa`) es compartido: cada frente lo pinta
+  arriba de su pestaña y no lo edita.
+- Del PR de esquema, para los tres frentes:
+  - `Suscripcion#estado` (`prueba activa por_vencer vencida suspendida`), `Suscripcion.estado_de(suscripcion_o_nil)`
+    (`:sin_control` si no hay), `#vence_el`, `#dias_para_vencer`, `#en_gracia?`;
+  - `#saldo_implementacion_centavos` e `#implementacion_pagada_centavos`;
+  - `dolares(centavos)` (ayudante de vista y `Dinero.dolares`): "US$ 75.95". Las lempiras siguen con `lempiras`.
 
 ## Clínica dental (diciembre 2026): compras, consumo y servicios
 

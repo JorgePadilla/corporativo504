@@ -1,0 +1,29 @@
+<%# Monto pactado de la implementación (L) y sus notas (frente plataforma-implementacion). %>
+<% content_for :title, "Implementación · #{@empresa.nombre_visible}" %>
+<%= render PageHeaderComponent.new(titulo: "Monto pactado y notas", subtitulo: "#{@empresa.nombre_visible} · implementación") %>
+<%= render "plataforma/empresas/pestanas", empresa: @empresa, activa: :implementacion %>
+
+<%= form_with url: plataforma_empresa_implementacion_path(@empresa), method: :patch, scope: :implementacion,
+      class: "tarjeta animate-entra flex max-w-xl flex-col gap-4 p-6", id: "form-implementacion" do |f| %>
+  <%= render "admin/errores", modelo: @suscripcion %>
+  <div>
+    <%= f.label :pactado, "Monto pactado", class: "etiqueta" %>
+    <div class="relative">
+      <span class="pointer-events-none absolute inset-y-0 left-3.5 flex items-center font-semibold text-tenue">L</span>
+      <%= f.text_field :pactado, value: @pactado, class: "campo cifra pl-8 text-lg", inputmode: "decimal", autocomplete: "off",
+                                 placeholder: "0.00", required: true, aria: { describedby: "ayuda-pactado" } %>
+    </div>
+    <p class="mt-1 text-xs text-tenue" id="ayuda-pactado">
+      Pago único por la implementación. Ya abonado: <%= lempiras(@suscripcion.implementacion_pagada_centavos) %> (el pactado no puede ser menor).
+    </p>
+  </div>
+  <div>
+    <%= f.label :implementacion_notas, "Notas", class: "etiqueta" %>
+    <%= f.text_area :implementacion_notas, value: @suscripcion.implementacion_notas, rows: 4, maxlength: Suscripcion::Implementacion::NOTAS_MAXIMO, class: "campo",
+                                           placeholder: "Qué incluye, acuerdos de pago..." %>
+  </div>
+  <div class="flex gap-2">
+    <%= f.submit "Guardar", class: "boton-primario cursor-pointer" %>
+    <%= link_to "Cancelar", plataforma_empresa_implementacion_path(@empresa), class: "boton-secundario" %>
+  </div>
+<% end %>

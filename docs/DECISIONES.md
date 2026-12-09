@@ -174,3 +174,15 @@
 - **No se construyen** recibos de venta que no se declaran ni facturas de "ajuste" con numeración manual para nivelar
   lo declarado: toda venta se factura con CAI (Art. 9, `docs/SAR.md`); al cliente sin RTN, factura a consumidor final.
   Si hace falta un documento que no sea venta, sería una cotización o proforma, que no mueve inventario.
+
+## Consola de super admin (9 de diciembre de 2026)
+- El super usuario es un usuario plataforma (`usuarios.plataforma`): en producción, el correo de Jorge. Se crea con
+  `plataforma:crear_usuario`, que pide la contraseña por la terminal.
+- **Panel de ingresos de Jorge**, no de las ventas de los clientes: MRR en USD, lo cobrado en el mes y el año
+  (suscripciones en USD e implementaciones en lempiras, por separado) y lo que falta cobrar de implementaciones.
+- **Por cliente:** tiendas, usuarios, plan y módulos, suscripción con sus pagos e implementación con sus abonos. No hay
+  "entrar como soporte" por ahora.
+- **Implementación:** monto pactado en lempiras (`suscripciones.implementacion_centavos`) con abonos
+  (`pagos_implementacion`); un pago único es un abono por el total. Un abono no puede pasar del saldo.
+- El bloqueo por vencimiento, el correo con Resend y "entrar como soporte" quedan para después del 13 de diciembre.
+

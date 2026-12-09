@@ -1,24 +1,57 @@
-<% content_for :title, "Plataforma" %>
-<%= render PageHeaderComponent.new(titulo: "Consola plataforma", subtitulo: "Empresas clientes, sus tiendas, planes y administradores") do |c| %>
-  <% c.with_acciones { link_to "+ Nueva empresa", new_plataforma_empresa_path, class: "boton-primario" } %>
+<% content_for :title, "Empresas" %>
+<%= render PageHeaderComponent.new(titulo: "Empresas clientes", subtitulo: "Tiendas, usuarios, plan, suscripción (US$) e implementación (L) de cada empresa") do |c| %>
+  <% c.with_acciones do %>
+    <%= link_to "Panel", plataforma_root_path, class: "boton-secundario" %>
+    <%= link_to "+ Nueva empresa", new_plataforma_empresa_path, class: "boton-primario" %>
+  <% end %>
 <% end %>
 
-<% if @empresas.empty? %>
+<% conteo = @panel.conteo_por_estado %>
+<nav aria-label="Filtrar por estado de la suscripción" id="filtro-estado" class="flex flex-wrap gap-2">
+  <%= link_to "Todas (#{@panel.filas.size})", plataforma_empresas_path,
+              class: (@estado.nil? ? "boton-primario px-3 py-1.5" : "boton-secundario px-3 py-1.5"), aria: { current: (@estado.nil? ? "page" : nil) } %>
+  <% conteo.each do |estado, n| %>
+    <% activo = @estado == estado.to_s %>
+    <%= link_to "#{Plataforma::Panel::ESTADOS.fetch(estado).first} (#{n})", plataforma_empresas_path(estado: estado),
+                class: (activo ? "boton-primario px-3 py-1.5" : "boton-secundario px-3 py-1.5"), aria: { current: (activo ? "page" : nil) } %>
+  <% end %>
+</nav>
+
+<% if @panel.filas.empty? %>
   <%= render EstadoVacioComponent.new(titulo: "Sin empresas", descripcion: "Cree la primera empresa cliente.") do |c| %>
     <% c.with_accion { link_to "Nueva empresa", new_plataforma_empresa_path, class: "boton-primario" } %>
   <% end %>
 <% else %>
-  <%= render TablaComponent.new(filas: @empresas, id: "empresas-plataforma") do |t| %>
-    <% t.columna("Empresa") do |empresa| %>
-      <%= link_to empresa.nombre_visible, plataforma_empresa_path(empresa), class: "font-semibold" %>
-      <span class="block text-xs text-tenue"><%= empresa.razon_social %></span>
+  <%= render TablaComponent.new(filas: @filas, id: "empresas-plataforma", vacio: "Ninguna empresa en este estado.") do |t| %>
+    <% t.columna("Empresa") do |fila| %>
+      <%= link_to fila.empresa.nombre_visible, plataforma_empresa_path(fila.empresa), class: "font-semibold" %>
+      <span class="block text-xs text-tenue"><%= fila.empresa.razon_social %></span>
+      <% unless fila.empresa.activa %><%= badge_activo(false, no: "Desactivada") %><% end %>
     <% end %>
-    <% t.columna("RTN") { |empresa| tag.span(empresa.rtn.presence || "—", class: "cifra") } %>
-    <% t.columna("Tiendas", alinear: :derecha) { |empresa| @tiendas_por_empresa.fetch(empresa.id, 0) } %>
-    <% t.columna("Admins activos", alinear: :derecha) do |empresa| %>
-      <% admins = @admins_por_empresa.fetch(empresa.id, 0) %>
-      <%= admins.zero? ? render(BadgeComponent.new(tono: :aviso).with_content("Sin admin")) : admins %>
+    <% t.columna("Tiendas", alinear: :derecha) { |fila| tag.span(fila.tiendas, data: { conteo: "tiendas" }) } %>
+    <% t.columna("Usuarios activos", alinear: :derecha) do |fila| %>
+      <%= tag.span(fila.usuarios_activos, data: { conteo: "usuarios" }) %>
+      <% if fila.admins_activos.zero? %><%= render BadgeComponent.new(tono: :aviso).with_content("Sin admin") %><% end %>
     <% end %>
-    <% t.columna("Estado") { |empresa| badge_activo(empresa.activa) } %>
+    <% t.columna("Plan") do |fila| %>
+      <% if fila.planes.empty? %>
+        <span class="text-tenue">—</span>
+      <% else %>
+        <%= safe_join(fila.planes.sort.map { |plan, n| "#{nombre_plan(plan)}#{" ×#{n}" if fila.planes.size > 1}" }, ", ") %>
+      <% end %>
+    <% end %>
+    <% t.columna("Estado") { |fila| render "plataforma/panel/estado", estado: fila.estado } %>
+    <% t.columna("Vence") { |fila| fila.vence_el ? tag.span(l(fila.vence_el, format: "%d/%m/%Y"), class: "cifra") : tag.span("—", class: "text-tenue") } %>
+    <% t.columna("Mensual", alinear: :derecha) { |fila| dolares(fila.monto_mensual_centavos) } %>
+    <% t.columna("Implementación (L)", alinear: :derecha) do |fila| %>
+      <% if fila.implementacion_centavos.zero? && fila.implementacion_pagada_centavos.zero? %>
+        <span class="text-tenue">—</span>
+      <% else %>
+        <span class="block">Pactada <%= lempiras(fila.implementacion_centavos) %></span>
+        <span class="block text-xs text-tenue">Pagada <%= lempiras(fila.implementacion_pagada_centavos) %></span>
+        <span class="block text-xs <%= fila.saldo_implementacion_centavos.positive? ? "text-aviso" : "text-tenue" %>">Saldo <%= lempiras(fila.saldo_implementacion_centavos) %></span>
+      <% end %>
+    <% end %>
+    <% t.columna("Último pago") { |fila| fila.ultimo_pago_el ? tag.span(l(fila.ultimo_pago_el, format: "%d/%m/%Y"), class: "cifra") : tag.span("—", class: "text-tenue") } %>
   <% end %>
 <% end %>

@@ -1,4 +1,9 @@
 <% content_for :title, "Editar tienda" %>
 <%= render PageHeaderComponent.new(titulo: @tienda.nombre_was.presence || @tienda.nombre, subtitulo: "#{@empresa.nombre_visible} · plan y módulos") %>
-<%= render "admin/tiendas/form", tienda: @tienda, plataforma: true, url: plataforma_empresa_tienda_path(@empresa, @tienda),
-      cancelar: plataforma_empresa_path(@empresa) %>
+<%# Al cambiar el plan, Stimulus marca sus módulos sugeridos (MODULOS_POR_PLAN); se pueden ajustar a mano. %>
+<%= tag.div id: "modulos-por-plan",
+            data: { controller: "plataforma--modulos-plan", action: "change->plataforma--modulos-plan#cambiar",
+                    "plataforma--modulos-plan-modulos-value": Tienda::Administracion::MODULOS_POR_PLAN.to_json } do %>
+  <%= render "admin/tiendas/form", tienda: @tienda, plataforma: true, url: plataforma_empresa_tienda_path(@empresa, @tienda),
+        cancelar: plataforma_empresa_path(@empresa) %>
+<% end %>

@@ -46,7 +46,8 @@ usuarios con roles, y reportes de cierre diario, semanal y mensual.
 - Dinero siempre en centavos `INTEGER`. Nunca float.
 - Todo modelo de negocio con `acts_as_tenant :empresa`, incluidas las tablas hijas (`existencias`,
   `factura_items`, `pagos`, `movimientos_caja`): todas tienen su propio `empresa_id`.
-  Excepciones: `Usuario` (global, un correo para todo el sistema) y `Membresia` (se lee sin tenant para escoger empresa).
+  Excepciones: `Usuario` (global, un correo para todo el sistema), `Membresia` (se lee sin tenant para escoger empresa)
+  y los datos de la plataforma (`Suscripcion`, `PagoSuscripcion`, `PagoImplementacion`, `AccesoSoporte`), que solo usa la consola plataforma.
   Cada feature lleva una prueba de aislamiento entre empresas.
 - Cantidades en milésimas `INTEGER` (1.5 lb = 1500). Nunca float: `invoicehn` lo rechaza.
 - Todo cálculo fiscal (ISV, correlativo, CAI, contenido de la factura) pasa por la gem `invoicehn`. Si le falta algo,

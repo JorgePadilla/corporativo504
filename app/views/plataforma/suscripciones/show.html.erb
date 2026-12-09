@@ -1,0 +1,126 @@
+<%# Pestaña "Suscripción" de la empresa en la consola plataforma. También la pinta Plataforma::PagosSuscripcionController
+    (422) cuando el pago no se pudo registrar, con lo escrito en @pago y @monto_texto. %>
+<% s = @suscripcion %>
+<% nombres_metodo = Plataforma::SuscripcionesController::NOMBRES_METODO %>
+<% content_for :title, "Suscripción · #{@empresa.nombre_visible}" %>
+<%= render PageHeaderComponent.new(titulo: "Suscripción", subtitulo: @empresa.nombre_visible) do |c| %>
+  <% if s %>
+    <% c.with_acciones do %>
+      <%= link_to "Editar", edit_plataforma_empresa_suscripcion_path(@empresa), class: "boton-secundario", id: "accion-editar-suscripcion" %>
+      <% if s.suspendida_manual %>
+        <%= button_to "Reactivar", reactivar_plataforma_empresa_suscripcion_path(@empresa), method: :patch, class: "boton-primario",
+                                                                                          form: { id: "accion-reactivar" } %>
+      <% else %>
+        <%= button_to "Suspender", suspender_plataforma_empresa_suscripcion_path(@empresa), method: :patch,
+                                    class: "boton-secundario text-error",
+                                    form: { id: "accion-suspender",
+                                            data: { turbo_confirm: "Solo queda marcada como suspendida: por ahora no se bloquea nada. ¿Suspender?" } } %>
+      <% end %>
+    <% end %>
+  <% end %>
+<% end %>
+<p><%= link_to "← Todas las empresas", plataforma_empresas_path, class: "text-sm" %></p>
+<%= render "plataforma/empresas/pestanas", empresa: @empresa, activa: :suscripcion %>
+
+<div class="flex items-center gap-2" id="estado-suscripcion">
+  <%= render "plataforma/suscripciones/estado", suscripcion: s %>
+  <% if s&.suspendida_manual %>
+    <span class="text-sm text-tenue">Marcada a mano. Por ahora no se bloquea nada.</span>
+  <% end %>
+</div>
+
+<% if s.nil? %>
+  <%= render EstadoVacioComponent.new(titulo: "Sin control de suscripción",
+                                      descripcion: "#{@empresa.nombre_visible} todavía no tiene suscripción: no se sabe hasta cuándo puede usar el sistema.") do |c| %>
+    <% c.with_accion { link_to "Crear suscripción", new_plataforma_empresa_suscripcion_path(@empresa), class: "boton-primario", id: "crear-suscripcion" } %>
+  <% end %>
+<% else %>
+  <% dias = s.dias_para_vencer %>
+  <section aria-label="Datos de la suscripción" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" id="datos-suscripcion">
+    <div id="kpi-vence">
+      <%= render KpiCardComponent.new(titulo: "Vence el", valor: Reportes::Formato.fecha(s.vence_el),
+                                      detalle: (s.pagado_hasta ? "Pagado hasta esa fecha" : "Fin de la prueba"), tono: :primario) %>
+    </div>
+    <div id="kpi-dias">
+      <%= render KpiCardComponent.new(titulo: "Días para vencer", valor: dias.to_s,
+                                      detalle: (if dias.positive? then "Faltan #{pluralize(dias, "día", plural: "días")}"
+                                                elsif dias.zero? then "Vence hoy"
+                                                else "Venció hace #{pluralize(-dias, "día", plural: "días")}" end),
+                                      tono: (if dias.negative? then :error elsif dias <= Suscripcion::AVISO_DIAS then :aviso else :exito end)) %>
+    </div>
+    <div id="kpi-monto">
+      <%= render KpiCardComponent.new(titulo: "Monto mensual", valor: dolares(s.monto_mensual_centavos), detalle: "En dólares", tono: :acento) %>
+    </div>
+    <div id="kpi-ciclo">
+      <%= render KpiCardComponent.new(titulo: "Ciclo", valor: (s.ciclo_meses == 12 ? "Anual" : "Mensual"),
+                                      detalle: (s.ciclo_meses == 12 ? "Cobro de #{dolares(s.monto_mensual_centavos * 12)} cada 12 meses" : "Cobro cada mes"),
+                                      tono: :neutro) %>
+    </div>
+  </section>
+
+  <% if s.notas.present? %>
+    <section class="tarjeta animate-entra p-5" id="notas-suscripcion" aria-labelledby="titulo-notas">
+      <h2 id="titulo-notas" class="font-semibold">Notas</h2>
+      <p class="mt-1 whitespace-pre-line text-sm text-tenue"><%= s.notas %></p>
+    </section>
+  <% end %>
+
+  <div class="grid gap-4 xl:grid-cols-5">
+    <section class="flex flex-col gap-3 xl:col-span-3" id="pagos-suscripcion" aria-labelledby="titulo-pagos">
+      <h2 id="titulo-pagos" class="text-lg font-bold">Historial de pagos</h2>
+      <%= render TablaComponent.new(filas: @pagos, vacio: "Todavía no hay pagos registrados.") do |t| %>
+        <% t.columna("Fecha") { |pago| Reportes::Formato.fecha(pago.pagado_el) } %>
+        <% t.columna("Monto", alinear: :derecha) { |pago| dolares(pago.monto_centavos) } %>
+        <% t.columna("Meses", alinear: :derecha) { |pago| pago.meses.to_s } %>
+        <% t.columna("Método") { |pago| nombres_metodo.fetch(pago.metodo, pago.metodo) } %>
+        <% t.columna("Referencia") { |pago| pago.referencia.presence || tag.span("—", class: "text-tenue") } %>
+        <% t.columna("Registró") { |pago| pago.registrado_por&.nombre || tag.span("—", class: "text-tenue") } %>
+        <% t.columna("Nota") { |pago| tag.span(pago.nota, class: "text-tenue") } %>
+      <% end %>
+    </section>
+
+    <section class="tarjeta animate-entra flex flex-col gap-4 p-5 xl:col-span-2" id="registrar-pago" aria-labelledby="titulo-registrar-pago">
+      <h2 id="titulo-registrar-pago" class="text-lg font-bold">Registrar pago</h2>
+      <p class="text-sm text-tenue">
+        "Pagado hasta" avanza los meses que cubre desde <%= Reportes::Formato.fecha([ Date.current, s.vence_el ].max) %>
+        (el vencimiento actual, o hoy si ya venció).
+      </p>
+      <%= form_with model: @pago, scope: :pago, url: plataforma_empresa_suscripcion_pagos_path(@empresa), method: :post,
+                    class: "flex flex-col gap-4", id: "form-pago-suscripcion" do |f| %>
+        <%= render "admin/errores", modelo: @pago %>
+        <%= f.hidden_field :token, value: @token %>
+        <div>
+          <%= f.label :monto, "Monto (USD)", class: "etiqueta" %>
+          <div class="relative">
+            <span class="pointer-events-none absolute inset-y-0 left-3.5 flex items-center font-semibold text-tenue">US$</span>
+            <%= f.text_field :monto, value: @monto_texto, class: "campo cifra pl-12 text-lg", inputmode: "decimal", autocomplete: "off",
+                                     placeholder: "25.00", required: true %>
+          </div>
+        </div>
+        <div class="grid gap-4 sm:grid-cols-2">
+          <div>
+            <%= f.label :meses, "Meses que cubre", class: "etiqueta" %>
+            <%= f.number_field :meses, value: @pago.meses, min: 1, max: 24, class: "campo cifra", required: true %>
+          </div>
+          <div>
+            <%= f.label :pagado_el, "Fecha del pago", class: "etiqueta" %>
+            <%= f.date_field :pagado_el, value: @pago.pagado_el&.iso8601, max: Date.current.iso8601, class: "campo", required: true %>
+          </div>
+        </div>
+        <div>
+          <%= f.label :metodo, "Método", class: "etiqueta" %>
+          <%= f.select :metodo, PagoSuscripcion::METODOS.map { |m| [ nombres_metodo.fetch(m, m), m ] }, { selected: @pago.metodo }, class: "campo" %>
+        </div>
+        <div>
+          <%= f.label :referencia, "Referencia", class: "etiqueta" %>
+          <%= f.text_field :referencia, value: @pago.referencia, maxlength: 120, class: "campo", placeholder: "Número de transferencia o depósito" %>
+        </div>
+        <div>
+          <%= f.label :nota, "Nota", class: "etiqueta" %>
+          <%= f.text_field :nota, value: @pago.nota, class: "campo" %>
+        </div>
+        <%= f.submit "Registrar pago", class: "boton-primario w-full cursor-pointer py-3 text-base" %>
+      <% end %>
+    </section>
+  </div>
+<% end %>

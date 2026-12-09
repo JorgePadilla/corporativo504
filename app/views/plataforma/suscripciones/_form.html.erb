@@ -1,0 +1,45 @@
+<%# Alta y edición de la suscripción. Locales: suscripcion, url, cancelar. Alta: días de prueba (@dias_prueba);
+    edición: la fecha de fin de la prueba. Monto mensual en dólares (@monto_texto), leído con Suscripcion.centavos_usd. %>
+<%= form_with model: suscripcion, scope: :suscripcion, url: url, method: (suscripcion.persisted? ? :patch : :post),
+      class: "tarjeta animate-entra flex max-w-xl flex-col gap-4 p-6", id: "form-suscripcion" do |f| %>
+  <%= render "admin/errores", modelo: suscripcion %>
+
+  <% if suscripcion.persisted? %>
+    <div>
+      <%= f.label :prueba_hasta, "Prueba hasta", class: "etiqueta" %>
+      <%= f.date_field :prueba_hasta, value: suscripcion.prueba_hasta&.iso8601, class: "campo", aria: { describedby: "ayuda-prueba" } %>
+      <p class="mt-1 text-xs text-tenue" id="ayuda-prueba">Mientras no haya pagos, la empresa vence este día. Los pagos mueven "pagado hasta".</p>
+    </div>
+  <% else %>
+    <div>
+      <%= f.label :dias_prueba, "Días de prueba", class: "etiqueta" %>
+      <%= f.number_field :dias_prueba, value: @dias_prueba, min: 0, max: Plataforma::SuscripcionesController::MAXIMO_DIAS_PRUEBA,
+                         class: "campo cifra", required: true, aria: { describedby: "ayuda-dias" } %>
+      <p class="mt-1 text-xs text-tenue" id="ayuda-dias">La prueba empieza hoy; por defecto dura <%= Plataforma::SuscripcionesController::DIAS_PRUEBA %> días.</p>
+    </div>
+  <% end %>
+
+  <div>
+    <%= f.label :monto_mensual, "Monto mensual (USD)", class: "etiqueta" %>
+    <div class="relative">
+      <span class="pointer-events-none absolute inset-y-0 left-3.5 flex items-center font-semibold text-tenue">US$</span>
+      <%= f.text_field :monto_mensual, value: @monto_texto, class: "campo cifra pl-12 text-lg", inputmode: "decimal",
+                       autocomplete: "off", placeholder: "25.00", required: true %>
+    </div>
+  </div>
+
+  <div>
+    <%= f.label :ciclo_meses, "Ciclo de cobro", class: "etiqueta" %>
+    <%= f.select :ciclo_meses, [ [ "Mensual", 1 ], [ "Anual (12 meses)", 12 ] ], { selected: suscripcion.ciclo_meses }, class: "campo" %>
+  </div>
+
+  <div>
+    <%= f.label :notas, "Notas", class: "etiqueta" %>
+    <%= f.text_area :notas, rows: 3, class: "campo", placeholder: "Acuerdos con el cliente, descuentos..." %>
+  </div>
+
+  <div class="flex gap-2">
+    <%= f.submit (suscripcion.persisted? ? "Guardar suscripción" : "Crear suscripción"), class: "boton-primario cursor-pointer" %>
+    <%= link_to "Cancelar", cancelar, class: "boton-secundario" %>
+  </div>
+<% end %>
