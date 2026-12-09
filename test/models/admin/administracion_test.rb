@@ -51,24 +51,35 @@ class Admin::AdministracionTest < ActiveSupport::TestCase
     refute empresa.emisor_completo?
   end
 
-  test "AltaMembresia: correo nuevo crea usuario y le manda el enlace; existente solo la membresía" do
-    alta = Admin::AltaMembresia.new(empresa: empresas(:secundaria), email: "NUEVO@x.test", nombre: "Nuevo", rol: "bodeguero")
-    assert_enqueued_email_with PasswordsMailer, :reset, args: ->(args) { args.first.email == "nuevo@x.test" } do
-      assert alta.guardar, alta.errors.full_messages.to_sentence
+  test "AltaMembresia: correo nuevo crea usuario y le manda la invitación (no el reset); existente solo la membresía" do
+    alta = Admin::AltaMembresia.new(empresa: empresas(:secundaria), email: "NUEVO@x.test", nombre: "Nuevo", rol: "bodeguero",
+                                    invitado_por: usuarios(:dueno))
+    freeze_time do
+      assert_enqueued_email_with InvitacionesMailer, :bienvenida,
+                                 args: ->(args) { args.first.email == "nuevo@x.test" && args.second == empresas(:secundaria) && args.third == usuarios(:dueno) } do
+        assert alta.guardar, alta.errors.full_messages.to_sentence
+      end
+      assert_equal Time.current, alta.usuario.invitado_at, "anota invitado_at (límite de reenvío)"
     end
+    assert_enqueued_emails 1 # solo la bienvenida: ya no sale PasswordsMailer.reset
     assert alta.usuario_nuevo?
     assert alta.usuario.pendiente_de_invitacion?, "la cuenta nueva queda Pendiente hasta crear su contraseña"
     assert_equal "nuevo@x.test", alta.usuario.email
     assert_match "Le enviamos a nuevo@x.test el enlace", alta.aviso("se agregó a la empresa")
+    assert_match "vence en 72 horas", alta.aviso("se agregó a la empresa")
 
     assert_raises(ActiveModel::UnknownAttributeError, "quien da de alta no escoge la contraseña") do
       Admin::AltaMembresia.new(empresa: empresas(:secundaria), email: "otro@x.test", nombre: "Otro", password: "clave-segura-1")
     end
 
     digest = usuarios(:admin).password_digest
-    alta = Admin::AltaMembresia.new(empresa: empresas(:secundaria), email: usuarios(:admin).email, rol: "cajero")
-    assert_no_enqueued_emails { assert alta.guardar, alta.errors.full_messages.to_sentence }
+    alta = Admin::AltaMembresia.new(empresa: empresas(:secundaria), email: usuarios(:admin).email, rol: "cajero",
+                                    invitado_por: usuarios(:dueno))
+    assert_enqueued_email_with InvitacionesMailer, :agregado, args: [ usuarios(:admin), empresas(:secundaria), usuarios(:dueno) ] do
+      assert alta.guardar, alta.errors.full_messages.to_sentence
+    end
     refute alta.usuario_nuevo?
+    refute alta.invitacion_enviada?
     assert_equal digest, usuarios(:admin).reload.password_digest
     assert_match "no se cambió", alta.aviso("se agregó a la empresa")
 
