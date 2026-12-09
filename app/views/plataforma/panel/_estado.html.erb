@@ -1,0 +1,3 @@
+<%# Badge del estado de la suscripción de una empresa (Plataforma::Panel::ESTADOS). Local: estado (símbolo). %>
+<% texto, tono = Plataforma::Panel::ESTADOS.fetch(estado.to_sym, [ estado.to_s.humanize, :neutro ]) %>
+<%= render BadgeComponent.new(tono: tono, punto: true).with_content(texto) %>

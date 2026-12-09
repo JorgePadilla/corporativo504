@@ -5,7 +5,7 @@
     <% c.with_acciones { link_to "Editar monto pactado y notas", edit_plataforma_empresa_implementacion_path(@empresa), class: "boton-secundario", id: "editar-implementacion" } %>
   <% end %>
 <% end %>
-<p><%= link_to "← Todas las empresas", plataforma_root_path, class: "text-sm" %></p>
+<p><%= link_to "← Todas las empresas", plataforma_empresas_path, class: "text-sm" %></p>
 
 <%= render "plataforma/empresas/pestanas", empresa: @empresa, activa: :implementacion %>
 

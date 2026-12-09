@@ -6,13 +6,17 @@ class Admin::PlataformaTest < ActionDispatch::IntegrationTest
 
   setup { iniciar_sesion(usuarios(:plataforma)) }
 
-  test "lista todas las empresas con sus tiendas y admins" do
-    get plataforma_root_path
+  test "lista todas las empresas con sus tiendas y admins (en /plataforma/empresas; /plataforma es el panel)" do
+    get plataforma_empresas_path
 
     assert_response :success
     assert_select "#empresas-plataforma", /Pulpería La Principal/
     assert_select "#empresas-plataforma", /Ferretería La Segunda/
     assert_nil ActsAsTenant.current_tenant
+
+    get plataforma_root_path
+    assert_response :success
+    assert_select "a[href='#{plataforma_empresas_path}']", text: "Empresas"
   end
 
   test "crea una empresa, su primera tienda con plan y módulos, y su primer admin que puede entrar" do

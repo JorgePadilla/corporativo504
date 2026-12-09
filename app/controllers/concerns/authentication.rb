@@ -3,6 +3,9 @@
 module Authentication
   extend ActiveSupport::Concern
 
+  # usuarios.ultimo_acceso_at (consola plataforma, pestaña "Usuarios") se escribe como máximo una vez en este lapso.
+  ULTIMO_ACCESO_CADA = 5.minutes
+
   included do
     before_action :require_authentication
     helper_method :authenticated?
@@ -23,8 +26,19 @@ module Authentication
       resume_session || request_authentication
     end
 
+    # La sesión se busca en la cookie una vez por request; solo entonces se anota el último acceso.
     def resume_session
-      Current.sesion_usuario ||= find_sesion_by_cookie
+      Current.sesion_usuario ||= find_sesion_by_cookie&.tap { |sesion| registrar_ultimo_acceso(sesion.usuario) }
+    end
+
+    # Barato y seguro: compara en Ruby con lo que ya se cargó (sin consulta extra), escribe con update_column (sin
+    # validaciones, callbacks ni updated_at) y, si la base no puede escribir, el request sigue igual.
+    def registrar_ultimo_acceso(usuario)
+      return if usuario.ultimo_acceso_at&.after?(ULTIMO_ACCESO_CADA.ago)
+
+      usuario.update_column(:ultimo_acceso_at, Time.current)
+    rescue ActiveRecord::ActiveRecordError => error
+      Rails.logger.warn("No se anotó el último acceso del usuario #{usuario.id}: #{error.class}")
     end
 
     def find_sesion_by_cookie
@@ -42,10 +56,12 @@ module Authentication
       session.delete(:return_to_after_authenticating) || root_url
     end
 
-    # Con una sola membresía vigente, la empresa queda escogida de una vez.
+    # Con una sola membresía vigente, la empresa queda escogida de una vez. Entrar también cuenta como último acceso
+    # (así el primer request después del login no escribe).
     def start_new_session_for(usuario)
       vigentes = usuario.membresias_vigentes.to_a
       empresa_id = vigentes.first.empresa_id if vigentes.one?
+      registrar_ultimo_acceso(usuario)
 
       usuario.sesiones_usuario.create!(user_agent: request.user_agent, ip_address: request.remote_ip,
                                        empresa_id: empresa_id).tap do |sesion|
