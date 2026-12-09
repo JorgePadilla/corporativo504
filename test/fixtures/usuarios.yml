@@ -4,53 +4,63 @@ plataforma:
   nombre: Paula Plataforma
   email: plataforma@corporativo504.test
   password_digest: <%= digest %>
+  clave_creada_at: <%= 1.week.ago.to_fs(:db) %>
   plataforma: true
 
 admin:
   nombre: Ana Admin
   email: admin@principal.test
   password_digest: <%= digest %>
+  clave_creada_at: <%= 1.week.ago.to_fs(:db) %>
 
 supervisor:
   nombre: Sergio Supervisor
   email: supervisor@principal.test
   password_digest: <%= digest %>
+  clave_creada_at: <%= 1.week.ago.to_fs(:db) %>
 
 cajero:
   nombre: María Cajera
   email: cajero@principal.test
   password_digest: <%= digest %>
+  clave_creada_at: <%= 1.week.ago.to_fs(:db) %>
 
 bodeguero:
   nombre: Bruno Bodeguero
   email: bodeguero@principal.test
   password_digest: <%= digest %>
+  clave_creada_at: <%= 1.week.ago.to_fs(:db) %>
 
 # Admin en principal, cajero en secundaria.
 dueno:
   nombre: Diego Dueño
   email: dueno@corporativo504.test
   password_digest: <%= digest %>
+  clave_creada_at: <%= 1.week.ago.to_fs(:db) %>
 
 cajero_segunda:
   nombre: Carla Cajera Segunda
   email: cajero@segunda.test
   password_digest: <%= digest %>
+  clave_creada_at: <%= 1.week.ago.to_fs(:db) %>
 
 # Membresía desactivada en principal.
 membresia_inactiva:
   nombre: Iván Inactivo
   email: membresia-inactiva@principal.test
   password_digest: <%= digest %>
+  clave_creada_at: <%= 1.week.ago.to_fs(:db) %>
 
 # Usuario desactivado (con membresía activa).
 desactivado:
   nombre: Delia Desactivada
   email: desactivada@principal.test
   password_digest: <%= digest %>
+  clave_creada_at: <%= 1.week.ago.to_fs(:db) %>
   activo: false
 
 sin_membresia:
   nombre: Simón Sin Empresa
   email: sin-empresa@corporativo504.test
   password_digest: <%= digest %>
+  clave_creada_at: <%= 1.week.ago.to_fs(:db) %>

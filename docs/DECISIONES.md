@@ -186,3 +186,15 @@
   (`pagos_implementacion`); un pago único es un abono por el total. Un abono no puede pasar del saldo.
 - El bloqueo por vencimiento, el correo con Resend y "entrar como soporte" quedan para después del 13 de diciembre.
 
+## Correo con Resend (9 de diciembre de 2026)
+- **Proveedor:** Resend por SMTP, sin gem. Remitente `no-responder@corporativo504.com`; el dominio se verifica con
+  DKIM, SPF (subdominio `send`) y DMARC en Namecheap. La API key va en `kamal.env` (`RESEND_API_KEY`).
+- **Invitación propia** en lugar del enlace de "¿Olvidó su contraseña?" (que vence en 15 minutos): el enlace vale
+  **72 horas** y deja de servir en cuanto la persona crea su contraseña. Una cuenta sin contraseña creada sale como
+  **"Pendiente"** (`usuarios.clave_creada_at` vacío) y se le puede reenviar la invitación, como máximo cada 5 minutos.
+- **Avisos de suscripción** a los admins de la empresa a 7, 3, 1 y 0 días del vencimiento y el primer día vencida,
+  sin repetir (`suscripciones.ultimo_aviso`). No mencionan bloqueo, porque todavía no existe.
+- **Resumen diario para la plataforma** (Jorge): lo que requiere atención, lo cobrado ayer y los correos que no
+  salieron. Solo se manda si hay algo que reportar.
+- Todo antes de la prueba de la llantera (12 y 13 de diciembre). Plan B si Resend no está listo: crear las cuentas
+  con `plataforma:crear_usuario`.

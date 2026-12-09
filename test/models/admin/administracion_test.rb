@@ -57,6 +57,7 @@ class Admin::AdministracionTest < ActiveSupport::TestCase
       assert alta.guardar, alta.errors.full_messages.to_sentence
     end
     assert alta.usuario_nuevo?
+    assert alta.usuario.pendiente_de_invitacion?, "la cuenta nueva queda Pendiente hasta crear su contraseña"
     assert_equal "nuevo@x.test", alta.usuario.email
     assert_match "Le enviamos a nuevo@x.test el enlace", alta.aviso("se agregó a la empresa")
 

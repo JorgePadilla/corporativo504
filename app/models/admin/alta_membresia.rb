@@ -88,7 +88,8 @@ class Admin::AltaMembresia
 
   private
     def crear_usuario
-      nuevo = Usuario.new(email: email, nombre: nombre, password: SecureRandom.base58(32))
+      nuevo = Usuario.new(email: email, nombre: nombre)
+      nuevo.clave_al_azar! # queda "Pendiente" hasta que cree su contraseña con el enlace
       return nuevo if nuevo.save
 
       nuevo.errors.each { |error| errors.add(error.attribute, error.message) unless error.attribute.in?(%i[password password_digest]) }
