@@ -1,0 +1,5 @@
+<% if @suscripcion.monto_mensual_centavos.positive? -%>
+La mensualidad es de <%= dolares(@suscripcion.monto_mensual_centavos) %><%= " (pago anual)" if @suscripcion.ciclo_meses == 12 %>.
+
+<% end -%>
+Para renovar, contáctenos en <%= @contacto %>.

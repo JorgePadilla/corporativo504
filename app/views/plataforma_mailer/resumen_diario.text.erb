@@ -1,0 +1,39 @@
+Hola, <%= @usuario.nombre %>. Este es el resumen de la plataforma de hoy.
+<% if @resumen.requieren_atencion.any? -%>
+
+REQUIEREN ATENCIÓN
+<% @resumen.requieren_atencion.each do |grupo, avisos| -%>
+
+<%= Plataforma::ResumenDiario::GRUPOS.fetch(grupo) %> (<%= avisos.size %>)
+<% avisos.each do |aviso| -%>
+- <%= @resumen.detalle(grupo, aviso) %>
+<% end -%>
+<% end -%>
+<% end -%>
+<% if @resumen.pagos_suscripcion_ayer.any? || @resumen.pagos_implementacion_ayer.any? -%>
+
+COBRADO AYER (<%= l(@resumen.ayer, format: :long) %>)
+<% if @resumen.pagos_suscripcion_ayer.any? -%>
+
+Suscripciones: <%= dolares(@resumen.cobrado_ayer.suscripciones_centavos) %>
+<% @resumen.pagos_suscripcion_ayer.each do |pago| -%>
+- <%= pago.empresa.nombre_visible %>: <%= dolares(pago.monto_centavos) %>
+<% end -%>
+<% end -%>
+<% if @resumen.pagos_implementacion_ayer.any? -%>
+
+Implementaciones: <%= lempiras(@resumen.cobrado_ayer.implementaciones_centavos) %>
+<% @resumen.pagos_implementacion_ayer.each do |pago| -%>
+- <%= pago.empresa.nombre_visible %>: <%= lempiras(pago.monto_centavos) %>
+<% end -%>
+<% end -%>
+<% end -%>
+<% if @resumen.correos_fallidos.any? -%>
+
+CORREOS QUE NO SALIERON EN LAS ÚLTIMAS 24 HORAS (<%= @resumen.correos_fallidos.size %>)
+<% @resumen.correos_fallidos.each do |correo| -%>
+- <%= correo.nombre || "Correo sin detalle" %><%= " a #{correo.destinatario}" if correo.destinatario %> · <%= l(correo.fallo_at.in_time_zone, format: :short) %>
+<% end -%>
+<% end -%>
+
+Abrir la consola: <%= plataforma_root_url %>
