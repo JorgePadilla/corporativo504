@@ -2,8 +2,8 @@
 # correos que no salieron. Solo se manda si hay algo que reportar. Programado en config/recurring.yml:
 # every day at 7:15am America/Tegucigalpa.
 #
-# deliver_now (no deliver_later): el resumen es un objeto en memoria que Active Job no serializa, y este job ya corre en
-# segundo plano. Si el envío falla, el job queda fallido en Solid Queue.
+# deliver_later con la fecha (no el resumen, que Active Job no serializa): el mailer vuelve a armar el resumen, y cada
+# correo tiene los reintentos de MailDeliveryJob (config/initializers/correo.rb) ante una falla pasajera de Resend.
 class ResumenPlataformaJob < ApplicationJob
   queue_as :default
 
@@ -12,7 +12,7 @@ class ResumenPlataformaJob < ApplicationJob
     return if resumen.vacio?
 
     Usuario.activos.where(plataforma: true).order(:id).each do |usuario|
-      PlataformaMailer.resumen_diario(usuario, resumen).deliver_now
+      PlataformaMailer.resumen_diario(usuario, hoy).deliver_later
     end
   end
 end
