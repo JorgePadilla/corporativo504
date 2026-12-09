@@ -1,0 +1,105 @@
+<% content_for :title, "Plataforma" %>
+<% mes = l(@panel.hoy, format: "%B") %>
+<% cobrado_mes = @panel.cobrado_mes %>
+<% cobrado_anio = @panel.cobrado_anio %>
+<% conteo = @panel.conteo_por_estado %>
+<%= render PageHeaderComponent.new(titulo: "Consola plataforma",
+                                   subtitulo: "Sus ingresos: suscripciones en dólares e implementaciones en lempiras, por separado") do |c| %>
+  <% c.with_acciones do %>
+    <%= link_to "Empresas", plataforma_empresas_path, class: "boton-secundario" %>
+    <%= link_to "+ Nueva empresa", new_plataforma_empresa_path, class: "boton-primario" %>
+  <% end %>
+<% end %>
+
+<section aria-label="Indicadores" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" id="kpis-plataforma">
+  <div id="kpi-mrr">
+    <%= render KpiCardComponent.new(titulo: "Ingreso mensual recurrente (MRR)", valor: dolares(@panel.mrr_centavos, vacio: "US$ 0.00"),
+                                    detalle: "Suscripciones activas o por vencer: #{conteo[:activa] + conteo[:por_vencer]}", tono: :primario) %>
+  </div>
+  <div id="kpi-suscripciones-mes">
+    <%= render KpiCardComponent.new(titulo: "Suscripciones cobradas en #{mes}", valor: dolares(cobrado_mes.suscripciones_centavos),
+                                    detalle: "En #{@panel.hoy.year}: #{dolares(cobrado_anio.suscripciones_centavos)}", tono: :exito) %>
+  </div>
+  <div id="kpi-implementacion-mes">
+    <%= render KpiCardComponent.new(titulo: "Implementación cobrada en #{mes}", valor: lempiras(cobrado_mes.implementaciones_centavos),
+                                    detalle: "En #{@panel.hoy.year}: #{lempiras(cobrado_anio.implementaciones_centavos)}", tono: :acento) %>
+  </div>
+  <div id="kpi-suscripciones-anio">
+    <%= render KpiCardComponent.new(titulo: "Suscripciones cobradas en #{@panel.hoy.year}", valor: dolares(cobrado_anio.suscripciones_centavos),
+                                    detalle: "En dólares", tono: :exito) %>
+  </div>
+  <div id="kpi-implementacion-anio">
+    <%= render KpiCardComponent.new(titulo: "Implementación cobrada en #{@panel.hoy.year}", valor: lempiras(cobrado_anio.implementaciones_centavos),
+                                    detalle: "En lempiras", tono: :acento) %>
+  </div>
+  <div id="kpi-por-cobrar">
+    <%= render KpiCardComponent.new(titulo: "Implementación por cobrar", valor: lempiras(@panel.implementacion_por_cobrar_centavos),
+                                    detalle: "Saldos pendientes de las implementaciones pactadas", tono: :aviso) %>
+  </div>
+</section>
+
+<section class="flex flex-col gap-3" aria-labelledby="titulo-estados">
+  <h2 class="text-lg font-bold" id="titulo-estados">Empresas por estado de la suscripción</h2>
+  <ul class="flex flex-wrap gap-2" id="estados-plataforma">
+    <% conteo.each do |estado, n| %>
+      <li data-estado="<%= estado %>">
+        <%= link_to plataforma_empresas_path(estado: estado), class: "tarjeta tarjeta-viva flex items-center gap-2 px-3 py-2 text-sm" do %>
+          <%= render "plataforma/panel/estado", estado: estado %>
+          <span class="cifra font-semibold"><%= n %></span>
+        <% end %>
+      </li>
+    <% end %>
+  </ul>
+</section>
+
+<div class="grid gap-6 lg:grid-cols-2">
+  <section class="flex flex-col gap-3" aria-labelledby="titulo-ingresos">
+    <h2 class="text-lg font-bold" id="titulo-ingresos">Ingresos por mes</h2>
+    <%= render TablaComponent.new(filas: @panel.ingresos_por_mes, id: "ingresos-por-mes") do |t| %>
+      <% t.columna("Mes") { |ingreso| l(ingreso.mes, format: "%B de %Y").upcase_first } %>
+      <% t.columna("Suscripciones (US$)", alinear: :derecha) { |ingreso| dolares(ingreso.suscripciones_centavos) } %>
+      <% t.columna("Implementaciones (L)", alinear: :derecha) { |ingreso| lempiras(ingreso.implementaciones_centavos) } %>
+    <% end %>
+  </section>
+
+  <section class="flex flex-col gap-3" aria-labelledby="titulo-atencion">
+    <h2 class="text-lg font-bold" id="titulo-atencion">Requieren atención</h2>
+    <% avisos = @panel.requieren_atencion %>
+    <% if avisos.empty? %>
+      <%= render EstadoVacioComponent.new(titulo: "Todo al día", descripcion: "Ninguna empresa necesita atención.") %>
+    <% else %>
+      <ul class="tarjeta divide-y divide-borde" id="requieren-atencion">
+        <% avisos.each do |aviso| %>
+          <% fila = aviso.fila %>
+          <% empresa = fila.empresa %>
+          <li class="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm" data-aviso="<%= aviso.tipo %>">
+            <div>
+              <%= link_to empresa.nombre_visible, plataforma_empresa_path(empresa), class: "font-semibold" %>
+              <span class="block text-tenue">
+                <% case aviso.tipo %>
+                <% when :vence %>
+                  <% dias = fila.suscripcion.dias_para_vencer(hoy: @panel.hoy) %>
+                  <%= dias.negative? ? "Venció el #{l(fila.vence_el, format: "%d/%m/%Y")}" : "Vence el #{l(fila.vence_el, format: "%d/%m/%Y")} (#{dias.zero? ? "hoy" : "en #{dias} #{dias == 1 ? "día" : "días"}"})" %>
+                <% when :sin_suscripcion %>
+                  Sin suscripción registrada
+                <% when :saldo_implementacion %>
+                  Implementación con saldo de <%= lempiras(fila.saldo_implementacion_centavos) %>
+                <% when :sin_admin %>
+                  Sin administrador activo
+                <% end %>
+              </span>
+            </div>
+            <% case aviso.tipo %>
+            <% when :vence, :sin_suscripcion %>
+              <%= link_to "Suscripción", plataforma_empresa_suscripcion_path(empresa), class: "boton-secundario px-3 py-1.5" %>
+            <% when :saldo_implementacion %>
+              <%= link_to "Implementación", plataforma_empresa_implementacion_path(empresa), class: "boton-secundario px-3 py-1.5" %>
+            <% when :sin_admin %>
+              <%= link_to "Crear admin", new_plataforma_empresa_admin_path(empresa), class: "boton-secundario px-3 py-1.5" %>
+            <% end %>
+          </li>
+        <% end %>
+      </ul>
+    <% end %>
+  </section>
+</div>

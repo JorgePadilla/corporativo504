@@ -1,20 +1,50 @@
-# Consola plataforma: empresas (crear, editar, activar y desactivar) con sus tiendas y administradores.
+# Consola plataforma: empresas (crear, editar, activar y desactivar) con sus tiendas y administradores. La lista (index),
+# el Resumen (show) y aplicar el plan a todas las tiendas son del frente plataforma-panel.
 class Plataforma::EmpresasController < Plataforma::BaseController
   CAMPOS = %i[razon_social nombre_comercial rtn direccion telefono email].freeze
 
-  around_action :con_tenant_de_la_empresa, only: %i[show edit update estado]
+  around_action :con_tenant_de_la_empresa, only: %i[show edit update estado aplicar_plan]
 
+  # Lista de clientes: una fila por empresa con tiendas, usuarios, planes, suscripción e implementación
+  # (Plataforma::Panel, consultas agrupadas). ?estado= filtra por el estado de la suscripción.
   def index
     authorize [ :plataforma, Empresa ]
-    @empresas = Empresa.order(:razon_social).to_a
-    @tiendas_por_empresa = ActsAsTenant.without_tenant { Tienda.group(:empresa_id).count } # sin_tenant: conteo de tiendas de todas las empresas para la consola plataforma
-    @admins_por_empresa = Membresia.activas.where(rol: "admin").group(:empresa_id).count
+    @panel = Plataforma::Panel.new
+    @estado = params[:estado].to_s.presence_in(Suscripcion::ESTADOS.map(&:to_s))
+    @filas = @panel.filas(estado: @estado)
   end
 
+  # Pestaña "Resumen": tiendas con su plan y módulos, administradores y conteos.
   def show
     authorize [ :plataforma, @empresa ]
     @tiendas = Tienda.order(:establecimiento).to_a
     @admins = Membresia.de_empresa(@empresa).where(rol: "admin").includes(:usuario).order(:id).to_a
+    @usuarios_activos = Membresia.de_empresa(@empresa).activas.joins(:usuario).merge(Usuario.activos).count
+    @suscripcion = Suscripcion.find_by(empresa_id: @empresa.id)
+  end
+
+  # Pone el plan escogido a todas las tiendas de la empresa, con sus módulos sugeridos (MODULOS_POR_PLAN), todo o nada.
+  # Después se pueden ajustar los módulos de cada tienda a mano.
+  def aplicar_plan
+    authorize [ :plataforma, @empresa ]
+    plan = params[:plan].to_s
+    unless Tienda.plans.key?(plan)
+      return redirect_to plataforma_empresa_path(@empresa), alert: "Escoja un plan válido."
+    end
+
+    tiendas = Tienda.order(:id).to_a
+    Tienda.transaction do
+      tiendas.each do |tienda|
+        tienda.plan = plan
+        tienda.modulos_activos = Tienda::Administracion::MODULOS_POR_PLAN.fetch(plan)
+        tienda.save!(context: :administracion)
+      end
+    end
+    redirect_to plataforma_empresa_path(@empresa),
+                notice: "Plan #{helpers.nombre_plan(plan)} aplicado a #{tiendas.size} #{tiendas.one? ? "tienda" : "tiendas"}, con sus módulos."
+  rescue ActiveRecord::RecordInvalid => e
+    redirect_to plataforma_empresa_path(@empresa),
+                alert: "No se aplicó el plan: #{e.record.nombre} — #{e.record.errors.full_messages.to_sentence}."
   end
 
   def new

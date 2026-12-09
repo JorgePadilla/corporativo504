@@ -1,0 +1,26 @@
+<% content_for :title, "Usuarios · #{@empresa.nombre_visible}" %>
+<%= render PageHeaderComponent.new(titulo: @empresa.nombre_visible, subtitulo: "Usuarios: rol, tienda, estado y último acceso (hora de Honduras)") %>
+<p><%= link_to "← Todas las empresas", plataforma_empresas_path, class: "text-sm" %></p>
+
+<%= render "plataforma/empresas/pestanas", empresa: @empresa, activa: :usuarios %>
+
+<%= render TablaComponent.new(filas: @membresias, id: "usuarios-plataforma", vacio: "La empresa todavía no tiene usuarios.") do |t| %>
+  <% t.columna("Nombre") { |m| tag.span(m.usuario.nombre, class: "font-semibold") } %>
+  <% t.columna("Correo") { |m| tag.span(m.usuario.email, class: "text-tenue") } %>
+  <% t.columna("Rol") { |m| nombre_rol(m.rol) } %>
+  <% t.columna("Tienda") { |m| m.tienda&.nombre || "Todas" } %>
+  <% t.columna("Activa") do |m| %>
+    <% if m.usuario.activo %>
+      <%= badge_activo(m.activa) %>
+    <% else %>
+      <%= render BadgeComponent.new(tono: :neutro, punto: true).with_content("Usuario desactivado") %>
+    <% end %>
+  <% end %>
+  <% t.columna("Último acceso") do |m| %>
+    <% if (acceso = m.usuario.ultimo_acceso_at) %>
+      <%= tag.span(l(acceso.in_time_zone("America/Tegucigalpa"), format: "%d/%m/%Y %H:%M"), class: "cifra") %>
+    <% else %>
+      <span class="text-tenue">Nunca</span>
+    <% end %>
+  <% end %>
+<% end %>
