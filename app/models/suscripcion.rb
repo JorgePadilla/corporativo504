@@ -9,6 +9,8 @@ class Suscripcion < ApplicationRecord
   AVISO_DIAS = 7  # por_vencer: faltan 7 días o menos
   GRACIA_DIAS = 5 # vencida hace 5 días o menos: en gracia (antes del 13 de diciembre solo es una etiqueta)
 
+  include Suscripcion::Implementacion # frente plataforma-implementacion: registrar_abono!
+
   belongs_to :empresa
   has_many :pagos, -> { order(pagado_el: :desc, id: :desc) }, class_name: "PagoSuscripcion", dependent: :restrict_with_error
   has_many :pagos_implementacion, -> { order(pagado_el: :desc, id: :desc) }, class_name: "PagoImplementacion",
