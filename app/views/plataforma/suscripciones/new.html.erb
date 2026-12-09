@@ -1,0 +1,5 @@
+<% content_for :title, "Nueva suscripción · #{@empresa.nombre_visible}" %>
+<%= render PageHeaderComponent.new(titulo: "Nueva suscripción", subtitulo: @empresa.nombre_visible) %>
+<%= render "plataforma/empresas/pestanas", empresa: @empresa, activa: :suscripcion %>
+<%= render "plataforma/suscripciones/form", suscripcion: @suscripcion, url: plataforma_empresa_suscripcion_path(@empresa),
+      cancelar: plataforma_empresa_suscripcion_path(@empresa) %>
