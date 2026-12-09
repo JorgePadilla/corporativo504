@@ -9,8 +9,9 @@
 # vencimiento (vence_el: lo pagado o el fin de la prueba) o el primer día vencida (-1). La clave del aviso es
 # "<vence_el>:<días>" (p. ej. "2026-12-31:7") y se guarda en suscripciones.ultimo_aviso: correr dos veces el mismo día
 # no repite el correo, y una renovación (otro vence_el) vuelve a avisar en sus días. Si la empresa no tiene a quién
-# avisar (ningún admin activo con contraseña creada), no se guarda la clave: queda en el resumen diario de la plataforma
-# ("sin admin") y, si aparece un admin ese mismo día, la siguiente corrida le avisa.
+# avisar (ningún admin activo con contraseña creada; p. ej. el único admin tiene la invitación pendiente), no se guarda la
+# clave: el resumen diario de la plataforma la muestra en "Avisos que no salieron" y, si aparece un admin ese mismo día,
+# la siguiente corrida le avisa.
 #
 # Suscripcion, Membresia, Usuario y Empresa no son tenant: estas consultas cruzan empresas sin salir de ninguno.
 class Plataforma::AvisosSuscripcion

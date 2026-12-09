@@ -34,6 +34,23 @@ class Plataforma::ResumenDiarioTest < ActiveSupport::TestCase
     assert_equal "Pulpería La Principal: saldo de L 5,000.00", resumen.detalle(:saldo_implementacion, grupos[:saldo_implementacion].sole)
   end
 
+  test "una empresa cuyo único admin tiene la invitación pendiente: el aviso no sale y el resumen lo dice" do
+    dejar_todo_al_dia!
+    pendiente = Usuario.new(nombre: "Pedro Pendiente", email: "pendiente@nueva.test").tap { |u| u.clave_al_azar! && u.save! }
+    nueva = Empresa.create!(razon_social: "Empresa Nueva, S. A.")
+    Membresia.create!(empresa: nueva, usuario: pendiente, rol: "admin")
+    Suscripcion.create!(empresa: nueva, prueba_hasta: HOY + 3)
+
+    assert_enqueued_emails(0) { Plataforma::AvisosSuscripcion.new(hoy: HOY).enviar! }
+    resumen = resumen()
+    refute resumen.requieren_atencion.key?(:sin_admin), "el panel cuenta al admin pendiente como admin"
+    assert_equal [ nueva ], resumen.avisos_sin_destinatario.map { |a| a.suscripcion.empresa }
+
+    texto = PlataformaMailer.resumen_diario(usuarios(:plataforma), resumen).text_part.body.decoded
+    assert_includes texto, "AVISOS DE VENCIMIENTO QUE NO SALIERON HOY (1)"
+    assert_includes texto, "- Empresa Nueva, S. A.: vence el 13 de diciembre de 2026 (en 3 días)"
+  end
+
   test "lo cobrado ayer, suscripciones en USD e implementaciones en lempiras, sin mezclarlas" do
     dejar_todo_al_dia!
     suscripcion = Suscripcion.find_by!(empresa: empresas(:principal))
@@ -106,6 +123,44 @@ class Plataforma::ResumenDiarioTest < ActiveSupport::TestCase
     assert_equal [], resumen.correos_fallidos
   end
 
+  test "la consulta real a Solid Queue: solo los MailDeliveryJob fallidos de las últimas 24 horas" do
+    conexion = SolidQueue::Record.connection
+    # Las dos tablas como en db/queue_schema.rb, dentro de la transacción de la prueba (SQLite deshace el DDL).
+    conexion.create_table(:solid_queue_jobs) do |t|
+      t.string :queue_name, null: false
+      t.string :class_name, null: false
+      t.text :arguments
+      t.integer :priority, default: 0, null: false
+      t.string :active_job_id
+      t.datetime :scheduled_at
+      t.datetime :finished_at
+      t.string :concurrency_key
+      t.bigint :batch_id
+      t.timestamps
+    end
+    conexion.create_table(:solid_queue_failed_executions) do |t|
+      t.bigint :job_id, null: false
+      t.text :error
+      t.datetime :created_at, null: false
+    end
+    olvidar_esquema_de_solid_queue!
+
+    ahora = Time.current
+    correo = serializado("PasswordsMailer", "reset", usuarios(:cajero))
+    fallido!(ahora - 2.hours, "ActionMailer::MailDeliveryJob", correo)
+    fallido!(ahora - 3.hours, "RespaldoNocturnoJob", { "arguments" => [] })
+    fallido!(ahora - 30.hours, "ActionMailer::MailDeliveryJob", correo)
+
+    filas = Plataforma::ResumenDiario.new(hoy: HOY, ahora: ahora).ejecuciones_fallidas
+    assert_equal 1, filas.size
+    assert_kind_of Hash, filas.first.first
+    fallido = Plataforma::ResumenDiario.new(hoy: HOY, ahora: ahora).correos_fallidos.sole
+    assert_equal [ "PasswordsMailer#reset", "cajero@principal.test" ], [ fallido.nombre, fallido.destinatario ]
+    assert_in_delta (ahora - 2.hours).to_f, fallido.fallo_at.to_f, 1
+  ensure
+    olvidar_esquema_de_solid_queue!
+  end
+
   test "el job lo manda a cada usuario plataforma activo y a nadie más" do
     Usuario.create!(nombre: "Pablo Plataforma", email: "inactivo@corporativo504.test", password: "clave-segura-1",
                     plataforma: true, activo: false)
@@ -130,6 +185,22 @@ class Plataforma::ResumenDiarioTest < ActiveSupport::TestCase
     def pago(modelo, suscripcion, fecha, monto, **extra)
       modelo.create!(suscripcion: suscripcion, empresa: suscripcion.empresa, monto_centavos: monto, metodo: "transferencia",
                      pagado_el: fecha, **extra)
+    end
+
+    # Un job fallido en las tablas de Solid Queue, con SQL directo (los callbacks del modelo necesitan otras tablas).
+    def fallido!(cuando, clase, argumentos)
+      conexion = SolidQueue::Record.connection
+      conexion.insert("INSERT INTO solid_queue_jobs (queue_name, class_name, arguments, priority, created_at, updated_at) " \
+                      "VALUES ('default', #{conexion.quote(clase)}, #{conexion.quote(argumentos.to_json)}, 0, " \
+                      "#{conexion.quote(cuando)}, #{conexion.quote(cuando)})")
+      job_id = conexion.select_value("SELECT MAX(id) FROM solid_queue_jobs")
+      conexion.insert("INSERT INTO solid_queue_failed_executions (job_id, error, created_at) " \
+                      "VALUES (#{job_id}, '{}', #{conexion.quote(cuando)})")
+    end
+
+    def olvidar_esquema_de_solid_queue!
+      SolidQueue::Record.connection.schema_cache.clear!
+      [ SolidQueue::Job, SolidQueue::FailedExecution ].each(&:reset_column_information)
     end
 
     # Los argumentos como los guarda Solid Queue (solid_queue_jobs.arguments, JSON).

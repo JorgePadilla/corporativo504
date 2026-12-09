@@ -14,7 +14,17 @@
   <% end %>
 <% end %>
 
-<% if @resumen.pagos_suscripcion_ayer.any? || @resumen.pagos_implementacion_ayer.any? %>
+<% if @resumen.avisos_sin_destinatario.any? %>
+  <p style="<%= titulo %>">Avisos de vencimiento que no salieron hoy (<%= @resumen.avisos_sin_destinatario.size %>)</p>
+  <p style="margin:0 0 4px; font-size:13px; color:#6B7280;">La empresa no tiene un admin activo que ya haya creado su contraseña.</p>
+  <ul style="<%= lista %>">
+    <% @resumen.avisos_sin_destinatario.each do |aviso| %>
+      <li><%= @resumen.detalle_aviso(aviso) %></li>
+    <% end %>
+  </ul>
+<% end %>
+
+<% if @resumen.pagos_suscripcion_ayer.any? ||@resumen.pagos_implementacion_ayer.any? %>
   <p style="<%= titulo %>">Cobrado ayer (<%= l(@resumen.ayer, format: :long) %>)</p>
   <% if @resumen.pagos_suscripcion_ayer.any? %>
     <p style="margin:8px 0 4px; font-weight:600;">Suscripciones: <%= dolares(@resumen.cobrado_ayer.suscripciones_centavos) %></p>

@@ -10,7 +10,15 @@ REQUIEREN ATENCIÓN
 <% end -%>
 <% end -%>
 <% end -%>
-<% if @resumen.pagos_suscripcion_ayer.any? || @resumen.pagos_implementacion_ayer.any? -%>
+<% if @resumen.avisos_sin_destinatario.any? -%>
+
+AVISOS DE VENCIMIENTO QUE NO SALIERON HOY (<%= @resumen.avisos_sin_destinatario.size %>)
+La empresa no tiene un admin activo que ya haya creado su contraseña.
+<% @resumen.avisos_sin_destinatario.each do |aviso| -%>
+- <%= @resumen.detalle_aviso(aviso) %>
+<% end -%>
+<% end -%>
+<% if @resumen.pagos_suscripcion_ayer.any? ||@resumen.pagos_implementacion_ayer.any? -%>
 
 COBRADO AYER (<%= l(@resumen.ayer, format: :long) %>)
 <% if @resumen.pagos_suscripcion_ayer.any? -%>

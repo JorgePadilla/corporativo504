@@ -3,7 +3,8 @@
 #
 #   resumen = Plataforma::ResumenDiario.new             # hoy: Date.current (fecha de Honduras)
 #   resumen.requieren_atencion                          # { por_vencer: [Panel::Aviso], vencidas: [...], ... } sin grupos vacíos
-#   resumen.cobrado_ayer                                # Panel::Cobro (suscripciones USD, implementaciones L)
+#   resumen.avisos_sin_destinatario                     # [AvisosSuscripcion::Aviso] que hoy no salieron: sin admin a quién
+#   resumen.cobrado_ayer                               # Panel::Cobro (suscripciones USD, implementaciones L)
 #   resumen.pagos_suscripcion_ayer / pagos_implementacion_ayer
 #   resumen.correos_fallidos                            # [CorreoFallido] de las últimas 24 horas
 #   resumen.vacio?
@@ -34,7 +35,21 @@ class Plataforma::ResumenDiario
   def ayer = hoy - 1
 
   def vacio?
-    requieren_atencion.empty? && pagos_suscripcion_ayer.empty? && pagos_implementacion_ayer.empty? && correos_fallidos.empty?
+    requieren_atencion.empty? && avisos_sin_destinatario.empty? && pagos_suscripcion_ayer.empty? &&
+      pagos_implementacion_ayer.empty? && correos_fallidos.empty?
+  end
+
+  # Avisos de vencimiento que tocaban hoy y no salieron porque la empresa no tiene admin activo con contraseña creada
+  # (p. ej. su único admin tiene la invitación pendiente: el panel sí lo cuenta como admin). Plataforma::AvisosSuscripcion
+  # no guardó su clave, así que siguen pendientes a las 7:15.
+  def avisos_sin_destinatario
+    @avisos_sin_destinatario ||= Plataforma::AvisosSuscripcion.new(hoy: hoy).pendientes.select { |aviso| aviso.destinatarios.empty? }
+  end
+
+  def detalle_aviso(aviso)
+    cuando = { 0 => "hoy", 1 => "mañana", -1 => "ayer" }.fetch(aviso.dias) { "en #{aviso.dias} días" }
+    verbo = aviso.vencida? ? "venció" : "vence"
+    "#{aviso.suscripcion.empresa.nombre_visible}: #{verbo} el #{I18n.l(aviso.suscripcion.vence_el, format: :long)} (#{cuando})"
   end
 
   # Los avisos del panel por grupo, en el orden de GRUPOS. El :vence del panel se parte en por vencer (0 a 7 días) y
