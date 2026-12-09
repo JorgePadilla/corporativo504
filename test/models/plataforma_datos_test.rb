@@ -29,6 +29,30 @@ class PlataformaDatosTest < ActiveSupport::TestCase
     end
   end
 
+  test "estado con la fecha de Honduras: prueba, activa, por vencer, vencida (con gracia), suspendida y sin control" do
+    hoy = Date.new(2026, 12, 10)
+    s = Suscripcion.new(empresa: empresas(:secundaria), prueba_hasta: hoy + 3)
+    assert_equal :prueba, s.estado(hoy: hoy)
+    s.prueba_hasta = hoy - 1
+    assert_equal [ :vencida, true ], [ s.estado(hoy: hoy), s.en_gracia?(hoy: hoy) ]
+
+    s.pagado_hasta = hoy + 8
+    assert_equal :activa, s.estado(hoy: hoy)
+    s.pagado_hasta = hoy + 7
+    assert_equal :por_vencer, s.estado(hoy: hoy)
+    s.pagado_hasta = hoy
+    assert_equal :por_vencer, s.estado(hoy: hoy), "el día del vencimiento todavía puede usarlo"
+    s.pagado_hasta = hoy - 5
+    assert_equal [ :vencida, true ], [ s.estado(hoy: hoy), s.en_gracia?(hoy: hoy) ]
+    s.pagado_hasta = hoy - 6
+    assert_equal [ :vencida, false ], [ s.estado(hoy: hoy), s.en_gracia?(hoy: hoy) ]
+
+    s.suspendida_manual = true
+    assert_equal :suspendida, s.estado(hoy: hoy)
+    assert_equal :sin_control, Suscripcion.estado_de(nil)
+    refute Suscripcion.new(empresa: empresas(:secundaria)).valid?, "sin prueba ni pago no se sabe cuándo vence"
+  end
+
   test "implementación pactada en lempiras: abonos y saldo pendiente" do
     @suscripcion.update!(implementacion_centavos: 800_000)
     refute Suscripcion.new(empresa: empresas(:secundaria), implementacion_centavos: -1).valid?

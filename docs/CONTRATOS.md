@@ -432,14 +432,17 @@ implementación en lempiras. Antes del 13 de diciembre nada se bloquea por venci
 
 | Frente | Rutas | Archivos |
 |---|---|---|
-| plataforma-suscripciones | `config/routes/plataforma_suscripcion.rb` | `Plataforma::SuscripcionesController`, `Plataforma::PagosSuscripcionController`, `app/views/plataforma/suscripciones/`, `Suscripcion#estado`, `Suscripcion#registrar_pago!` |
+| plataforma-suscripciones | `config/routes/plataforma_suscripcion.rb` | `Plataforma::SuscripcionesController`, `Plataforma::PagosSuscripcionController`, `app/views/plataforma/suscripciones/`, `Suscripcion#registrar_pago!` |
 | plataforma-implementacion | `config/routes/plataforma_implementacion.rb` | `Plataforma::ImplementacionesController`, `Plataforma::PagosImplementacionController`, `app/views/plataforma/implementaciones/`, `Suscripcion#registrar_abono!` |
 | plataforma-panel | `config/routes/plataforma_panel.rb` y, en `config/routes/plataforma.rb`, solo la línea de `plataforma_root` y el `only:` de empresas | `Plataforma::PanelController`, `Plataforma::UsuariosController`, `Plataforma::EmpresasController` (index, show, aplicar_plan), `app/views/plataforma/panel/`, `app/views/plataforma/usuarios/`, `app/views/plataforma/empresas/index` y `show`, `app/views/plataforma/tiendas/edit`, `Authentication#resume_session` (último acceso) |
 
 - `app/views/plataforma/empresas/_pestanas.html.erb` (locales `empresa`, `activa`) es compartido: cada frente lo pinta
   arriba de su pestaña y no lo edita.
-- `Suscripcion#saldo_implementacion_centavos` e `#implementacion_pagada_centavos` (PR de esquema) los usan B y C.
-  `Suscripcion#estado` es de A; mientras no se fusione, C lo llama con `respond_to?` o espera a A.
+- Del PR de esquema, para los tres frentes:
+  - `Suscripcion#estado` (`prueba activa por_vencer vencida suspendida`), `Suscripcion.estado_de(suscripcion_o_nil)`
+    (`:sin_control` si no hay), `#vence_el`, `#dias_para_vencer`, `#en_gracia?`;
+  - `#saldo_implementacion_centavos` e `#implementacion_pagada_centavos`;
+  - `dolares(centavos)` (ayudante de vista y `Dinero.dolares`): "US$ 75.95". Las lempiras siguen con `lempiras`.
 
 ## Clínica dental (diciembre 2026): compras, consumo y servicios
 
