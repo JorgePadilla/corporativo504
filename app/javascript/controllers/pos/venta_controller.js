@@ -49,13 +49,15 @@ export default class extends Controller {
   static targets = [ "busqueda", "busquedaForm", "frame", "lineas", "plantilla", "vacio", "total", "totalBoton",
                      "articulos", "descuentos", "forma", "panelEfectivo", "panelReferencia", "recibido", "vuelto",
                      "cobrar", "cotizar", "formulario", "tipoCliente", "clienteDocumento", "clienteNombre",
-                     "clienteAviso", "ventaLista", "cotizacionLista" ]
-  static values = { lineas: Array, umbralIdentidad: Number, bloqueado: Boolean, clientesUrl: String, productosUrl: String }
+                     "clienteAviso", "ventaLista", "cotizacionLista", "demoNumero" ]
+  static values = { lineas: Array, umbralIdentidad: Number, bloqueado: Boolean, clientesUrl: String, productosUrl: String,
+                    demoUrl: String, demoActivo: Boolean }
 
   connect() {
     this.carrito = this.lineasValue.map((l) => this.nuevaLinea(l, l.cantidad, l.descuento))
     this.enviando = false
     this.clienteRegistrado = null
+    this.demoResuelto = false
     this.cambiarForma()
     this.pintar()
   }
@@ -371,6 +373,12 @@ export default class extends Controller {
       evento.preventDefault()
       return
     }
+    // Demo activo: COBRAR pregunta primero (sin marcar enviando). cobrarReal() deja pasar el siguiente submit.
+    if (this.demoActivoValue && !this.demoResuelto) {
+      evento.preventDefault()
+      this.abrirModalDemo()
+      return
+    }
     this.enviando = true
     requestAnimationFrame(() => {
       this.cobrarTarget.disabled = true
@@ -381,7 +389,45 @@ export default class extends Controller {
   // La respuesta llegó (o falló la red): se puede volver a intentar.
   terminado() {
     this.enviando = false
+    this.demoResuelto = false
     this.actualizar()
+  }
+
+  // --- Demo (entrenamiento) --------------------------------------------------------------------------------
+
+  // El usuario eligió el cobro real: la próxima vez que entre a cobrar() pasa de largo y empieza el envío.
+  cobrarReal() {
+    this.demoResuelto = true
+    this.cerrarModalDemo()
+    this.formularioTarget.requestSubmit()
+  }
+
+  // El modal lo maneja Flowbite (ModalComponent): la instancia se crea al cargar con data-modal-target
+  // (se registra en window.FlowbiteInstances) o aquí si no existiera (p. ej. tras re-renderizar con Turbo).
+  abrirModalDemo() {
+    const modal = document.getElementById("demo")
+    if (!modal) return
+    if (!window.FlowbiteInstances.instanceExists("Modal", "demo")) new window.Modal(modal)
+    window.FlowbiteInstances.getInstance("Modal", "demo").show()
+  }
+
+  cerrarModalDemo() {
+    window.FlowbiteInstances.getInstance("Modal", "demo")?.hide()
+  }
+
+  imprimirDemo() {
+    const numero = this.demoNumeroTarget.value.trim()
+    if (!numero) {
+      this.demoNumeroTarget.focus()
+      return
+    }
+    const datos = new FormData(this.formularioTarget)
+    const params = new URLSearchParams({ numero_demo: numero })
+    datos.forEach((valor, clave) => {
+      if (clave.startsWith("lineas[")) params.append(clave, valor)
+    })
+    this.cerrarModalDemo()
+    window.open(`${this.demoUrlValue}?${params.toString()}`, "_blank")
   }
 
   nuevaVenta() {

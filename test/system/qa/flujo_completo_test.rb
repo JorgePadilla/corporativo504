@@ -14,6 +14,9 @@ class QaFlujoCompletoTest < ApplicationSystemTestCase
     @caja = cajas(:caja1)
     # La Caja 1 trae un turno abierto en las fixtures: se quita para que la cajera la abra por la pantalla.
     sin_tenant { SesionCaja.where(id: sesiones_caja(:abierta).id).delete_all }
+    # El demo está activo por defecto: se apaga explícitamente (sin tocar los demás módulos) para que el cobro
+    # siga sin el modal y los reportes del final sigan visibles.
+    sin_tenant { tiendas(:centro).update_columns(modulos: tiendas(:centro).modulos.merge("demo" => false)) }
   end
 
   def tocar(etiqueta) = find("button[aria-label='#{etiqueta}']").click

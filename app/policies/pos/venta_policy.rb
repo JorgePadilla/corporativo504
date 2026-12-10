@@ -17,7 +17,7 @@ class Pos::VentaPolicy < ApplicationPolicy
 
   def create? = show? && sesion.present?
 
-  def demo? = show? && record.is_a?(Caja) && record.tienda.modulo?(:demo)
+  def demo? = show? && record.is_a?(Caja) && record.tienda.demo_activo?
 
   def vender_con_turno?(sesion_abierta)
     permite?(:vender) && record.is_a?(Caja) && tienda_permitida?(record.tienda_id) && turno_permitido?(sesion_abierta)

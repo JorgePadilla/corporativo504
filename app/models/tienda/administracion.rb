@@ -15,6 +15,11 @@ module Tienda::Administracion
 
   def modulos_activos = MODULOS.select { |modulo| modulo?(modulo) }
 
+  # Demo arranca ACTIVO POR DEFECTO (entrenamiento): la llave "demo" ausente de tiendas.modulos significa
+  # ENCENDIDO. La consola plataforma lo apaga explícitamente ({"demo" => false}); los demás módulos siguen con
+  # modulo? (ausente = apagado).
+  def demo_activo? = modulos.to_h.fetch("demo", true)
+
   # Recibe la lista de módulos marcados (checkboxes) y los guarda como booleanos reales
   # (modulo? compara con true). Conserva las llaves que no son de MODULOS.
   def modulos_activos=(lista)

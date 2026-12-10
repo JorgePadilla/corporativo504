@@ -84,6 +84,16 @@ class Pos::DemoTicketTest < ActiveSupport::TestCase
     end
   end
 
+  test "la llave demo ausente deja el módulo activo por defecto" do
+    con_tenant(empresas(:principal)) do
+      tiendas(:centro).update!(modulos: { "inventario" => true, "reportes" => true })
+    end
+    ticket = con_tenant(empresas(:principal)) do
+      Pos::DemoTicket.new(caja: cajas(:caja1), numero: "120", lineas: lineas_arroz).calcular!
+    end
+    assert_equal "000-001-01-00000120", ticket.correlativo
+  end
+
   test "rechaza número vacío o con caracteres no permitidos" do
     con_demo(true)
     con_tenant(empresas(:principal)) do

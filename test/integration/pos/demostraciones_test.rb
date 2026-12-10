@@ -18,12 +18,17 @@ class PosDemostracionesTest < ActionDispatch::IntegrationTest
     con_tenant(@empresa) { tiendas(:centro).update!(modulos: { "demo" => activo }) }
   end
 
+  # Sin la llave demo: el módulo queda activo por defecto (entrenamiento).
+  def con_demo_por_defecto
+    con_tenant(@empresa) { tiendas(:centro).update!(modulos: { "inventario" => true, "reportes" => true }) }
+  end
+
   def lineas_demo(producto = productos(:arroz))
     [ { producto_id: producto.id, cantidad: "2", descuento: "" } ]
   end
 
   test "imprime demo sin tocar CAI, series, kardex ni pagos" do
-    con_demo(true)
+    con_demo_por_defecto
     iniciar_sesion(usuarios(:cajero), empresa: @empresa)
     serie_antes = sin_tenant { series_documento(:caja1_factura).reload.ultimo_numero }
     conteos_antes = sin_tenant { [ Factura.count, Pago.count, MovimientoInventario.count ] }
@@ -53,7 +58,7 @@ class PosDemostracionesTest < ActionDispatch::IntegrationTest
   end
 
   test "sin número rechaza con mensaje y vuelve a la venta" do
-    con_demo(true)
+    con_demo_por_defecto
     iniciar_sesion(usuarios(:cajero), empresa: @empresa)
 
     get pos_caja_demo_path(@caja), params: { lineas: lineas_demo }
@@ -64,7 +69,7 @@ class PosDemostracionesTest < ActionDispatch::IntegrationTest
   end
 
   test "un producto de otra empresa se rechaza (aislamiento)" do
-    con_demo(true)
+    con_demo_por_defecto
     iniciar_sesion(usuarios(:cajero), empresa: @empresa)
 
     # clavos es de la empresa secundaria: bajo el tenant principal el producto no existe.

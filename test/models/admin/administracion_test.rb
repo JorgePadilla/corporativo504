@@ -55,6 +55,21 @@ class Admin::AdministracionTest < ActiveSupport::TestCase
     refute tienda.modulo?(:demo)
   end
 
+  test "demo_activo?: la llave demo ausente significa activo por defecto" do
+    sin_tenant do
+      tienda = tiendas(:centro)
+
+      tienda.update!(modulos: { "inventario" => true })
+      assert tienda.demo_activo?, "llave ausente → activo por defecto (entrenamiento)"
+
+      tienda.update!(modulos: { "demo" => false })
+      refute tienda.demo_activo?, "la consola plataforma lo apaga explícitamente"
+
+      tienda.update!(modulos: { "demo" => true })
+      assert tienda.demo_activo?
+    end
+  end
+
   test "faltantes del emisor según invoicehn" do
     assert_empty empresas(:principal).faltantes_emisor
     empresa = Empresa.new(razon_social: "Solo Razón")

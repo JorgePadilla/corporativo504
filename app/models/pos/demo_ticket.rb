@@ -35,7 +35,7 @@ class Pos::DemoTicket
       raise ArgumentError, "caja debe ser una Caja" unless @caja.is_a?(Caja)
 
       tienda = @caja.tienda
-      raise Ventas::Error, "La tienda #{tienda.nombre} no tiene el modo demo activo." unless tienda.modulo?(:demo)
+      raise Ventas::Error, "La tienda #{tienda.nombre} no tiene el modo demo activo." unless tienda.demo_activo?
       raise Ventas::Error, "La tienda #{tienda.nombre} está inactiva." unless tienda.activa?
     end
 

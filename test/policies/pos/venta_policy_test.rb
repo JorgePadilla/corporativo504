@@ -22,6 +22,13 @@ class Pos::VentaPolicyTest < ActiveSupport::TestCase
     end
   end
 
+  def con_demo_ausente
+    con_tenant(empresas(:principal)) do
+      tiendas(:centro).update!(modulos: { "inventario" => true, "reportes" => true })
+      @caja.reload
+    end
+  end
+
   test "demo? exige vender en la caja y el módulo demo de su tienda" do
     # La política consulta el turno abierto de la caja, así que se evalúa dentro del tenant.
     con_demo(true)
@@ -32,6 +39,12 @@ class Pos::VentaPolicyTest < ActiveSupport::TestCase
 
       # El bodeguero no vende, aunque la tienda tenga el módulo.
       assert_not Pos::VentaPolicy.new(membresias(:bodeguero), @caja).demo?
+    end
+
+    # Llave demo ausente: activo por defecto (entrenamiento).
+    con_demo_ausente
+    con_tenant(empresas(:principal)) do
+      assert Pos::VentaPolicy.new(membresias(:admin), @caja).demo?
     end
 
     con_demo(false)

@@ -5,6 +5,9 @@ class PosCotizacionesSistemaTest < ApplicationSystemTestCase
 
   setup do
     @caja = cajas(:caja1)
+    # El demo está activo por defecto: se apaga explícitamente (sin tocar los demás módulos) para que esta
+    # prueba siga cobrando sin el modal.
+    sin_tenant { tiendas(:centro).update_columns(modulos: tiendas(:centro).modulos.merge("demo" => false)) }
   end
 
   def tocar(etiqueta) = find("button[aria-label='#{etiqueta}']").click

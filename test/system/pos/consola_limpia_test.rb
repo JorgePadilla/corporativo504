@@ -7,6 +7,12 @@ class PosConsolaLimpiaTest < ApplicationSystemTestCase
   include PosConsolaLimpia
   i_suck_and_my_tests_are_order_dependent!
 
+  setup do
+    # El demo está activo por defecto: se apaga explícitamente (sin tocar los demás módulos) para que el cobro
+    # rechazado siga sin el modal.
+    sin_tenant { tiendas(:centro).update_columns(modulos: tiendas(:centro).modulos.merge("demo" => false)) }
+  end
+
   test "1 un cobro rechazado por la regla de L 10,000 deja un 422 en la consola" do
     iniciar_sesion(usuarios(:cajero))
     visit pos_venta_path(cajas(:caja1))
