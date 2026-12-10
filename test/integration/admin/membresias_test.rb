@@ -17,7 +17,8 @@ class Admin::MembresiasTest < ActionDispatch::IntegrationTest
 
   test "crea un usuario nuevo con rol y tienda; la contraseña la crea él con el enlace de su correo" do
     assert_difference -> { Usuario.count } => 1, -> { Membresia.count } => 1 do
-      assert_enqueued_emails 1 do
+      assert_enqueued_email_with InvitacionesMailer, :bienvenida,
+                                 args: ->(args) { args.first.email == "nueva@principal.test" && args.third == usuarios(:admin) } do
         post admin_membresias_path, params: { membresia: { email: " Nueva@Principal.test ", nombre: "Nora Nueva",
                                                            password: "clave-del-admin", rol: "supervisor", tienda_id: tiendas(:norte).id } }
       end
@@ -46,7 +47,7 @@ class Admin::MembresiasTest < ActionDispatch::IntegrationTest
 
     assert_no_difference -> { Usuario.count } do
       assert_difference -> { Membresia.count } => 1 do
-        assert_no_enqueued_emails do
+        assert_enqueued_email_with InvitacionesMailer, :agregado, args: [ otro, empresas(:principal), usuarios(:admin) ] do
           post admin_membresias_path, params: { membresia: { email: otro.email.upcase, nombre: "Otro Nombre",
                                                              password: "clave-de-ataque", rol: "cajero", tienda_id: "" } }
         end

@@ -10,7 +10,9 @@
   <% t.columna("Rol") { |m| nombre_rol(m.rol) } %>
   <% t.columna("Tienda") { |m| m.tienda&.nombre || "Todas" } %>
   <% t.columna("Activa") do |m| %>
-    <% if m.usuario.activo %>
+    <% if invitacion_pendiente?(m) %>
+      <%= badge_invitacion_pendiente %>
+    <% elsif m.usuario.activo %>
       <%= badge_activo(m.activa) %>
     <% else %>
       <%= render BadgeComponent.new(tono: :neutro, punto: true).with_content("Usuario desactivado") %>
@@ -21,6 +23,11 @@
       <%= tag.span(l(acceso.in_time_zone("America/Tegucigalpa"), format: "%d/%m/%Y %H:%M"), class: "cifra") %>
     <% else %>
       <span class="text-tenue">Nunca</span>
+    <% end %>
+  <% end %>
+  <% t.columna("Acciones", alinear: :derecha) do |m| %>
+    <% if invitacion_pendiente?(m) %>
+      <%= button_to "Reenviar invitación", reenviar_invitacion_plataforma_empresa_usuario_path(@empresa, m), class: "hover:underline" %>
     <% end %>
   <% end %>
 <% end %>

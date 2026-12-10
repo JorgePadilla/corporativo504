@@ -81,6 +81,6 @@
   <%= render TablaComponent.new(filas: @admins, vacio: "Sin administrador: nadie puede configurar esta empresa todavía.") do |t| %>
     <% t.columna("Nombre") { |m| m.usuario.nombre } %>
     <% t.columna("Correo") { |m| tag.span(m.usuario.email, class: "text-tenue") } %>
-    <% t.columna("Estado") { |m| badge_activo(m.activa && m.usuario.activo) } %>
+    <% t.columna("Estado") { |m| invitacion_pendiente?(m) ? badge_invitacion_pendiente : badge_activo(m.activa && m.usuario.activo) } %>
   <% end %>
 </section>

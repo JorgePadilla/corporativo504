@@ -1,0 +1,15 @@
+<p style="margin:0 0 16px;">Hola, <%= @usuario.nombre %>:</p>
+<p style="margin:0 0 16px;">
+  <% if @invitado_por %>
+    <strong><%= @invitado_por.nombre %></strong> lo invitó a trabajar en <strong><%= @empresa.nombre_visible %></strong>
+    en <%= Rails.configuration.x.app_name %>.
+  <% else %>
+    Lo invitaron a trabajar en <strong><%= @empresa.nombre_visible %></strong> en <%= Rails.configuration.x.app_name %>.
+  <% end %>
+</p>
+<p style="margin:0;">Para entrar, cree su contraseña con este botón. Su usuario es <strong><%= @usuario.email %></strong>.</p>
+<%= boton_correo "Crear mi contraseña", edit_invitacion_url(@token) %>
+<p style="margin:24px 0 0; font-size:13px; color:#6B7280;">
+  El enlace vale <%= @vigencia_horas %> horas; si vence, pida que se lo reenvíen.
+  Si no esperaba esta invitación, puede ignorar este correo.
+</p>

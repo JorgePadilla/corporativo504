@@ -1,0 +1,12 @@
+Hola, <%= @usuario.nombre %>:
+
+<% if @invitado_por -%>
+<%= @invitado_por.nombre %> lo agregó a <%= @empresa.nombre_visible %> en <%= Rails.configuration.x.app_name %>.
+<% else -%>
+Lo agregaron a <%= @empresa.nombre_visible %> en <%= Rails.configuration.x.app_name %>.
+<% end -%>
+
+Entre con su correo (<%= @usuario.email %>) y su contraseña de siempre; en su cuenta no cambió nada.
+Al entrar puede escoger la empresa.
+
+Aviso de seguridad: si no lo esperaba, avise a su administrador.
