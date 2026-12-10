@@ -45,7 +45,7 @@ class Admin::AdministracionTest < ActiveSupport::TestCase
 
   test "demo es un módulo que se activa y desactiva sin migración" do
     assert_includes Tienda::Administracion::MODULOS, "demo"
-    refute Tienda::Administracion::MODULOS_POR_PLAN.values.flatten.include?("demo"),
+    assert Tienda::Administracion::MODULOS_POR_PLAN.values.none? { |mods| mods.include?("demo") },
            "ningún plan lo sugiere: se activa solo a mano desde la consola"
 
     tienda = sin_tenant { tiendas(:centro) }

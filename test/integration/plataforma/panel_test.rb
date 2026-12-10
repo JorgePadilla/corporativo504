@@ -144,17 +144,18 @@ class Plataforma::PanelIntegracionTest < ActionDispatch::IntegrationTest
     assert_equal [ "total", [] ], sin_tenant { [ tiendas(:norte).reload.plan, tiendas(:norte).modulos_activos ] }
   end
 
-  test "editar tienda: la consola plataforma ve el checkbox demo y el admin de la empresa no" do
+  test "editar tienda: solo la consola plataforma ve los checkboxes de módulos (el formulario del admin no muestra ninguno)" do
     iniciar_sesion(usuarios(:plataforma))
     get edit_plataforma_empresa_tienda_path(empresas(:principal), tiendas(:centro))
     assert_response :success
     assert_select "#tienda_modulo_demo"
+    assert_select "#tienda_modulo_inventario"
 
     cerrar_sesion
     iniciar_sesion(usuarios(:admin))
     get edit_admin_tienda_path(tiendas(:centro))
     assert_response :success
-    assert_select "#tienda_modulo_demo", count: 0
+    assert_select "#tienda_modulo_inventario", count: 0
   end
 
   test "pestaña Usuarios: todas las membresías con rol, tienda, activa y último acceso en hora de Honduras" do

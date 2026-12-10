@@ -8,8 +8,6 @@ module Tienda::Administracion
   # Sugerencia de módulos por plan (la consola plataforma puede ajustarlos a mano).
   # Demo no va en MODULOS_POR_PLAN: es un módulo de entrenamiento que solo activa la consola plataforma.
   MODULOS_POR_PLAN = { "basico" => [], "pro" => %w[inventario], "total" => %w[inventario reportes] }.freeze
-  # Módulos que solo la consola plataforma puede marcar (el admin de la empresa no los ve).
-  MODULOS_SOLO_PLATAFORMA = %w[demo].freeze
 
   included do
     validate :establecimiento_fijo_con_cai, on: :administracion
