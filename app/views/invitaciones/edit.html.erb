@@ -1,0 +1,54 @@
+<% content_for :title, "Crear mi contraseña" %>
+<div class="mb-6">
+  <p class="animate-entra text-xs font-semibold uppercase tracking-[0.2em] text-primario">Invitación</p>
+  <h1 class="animate-entra retraso-1 mt-1 font-display text-3xl font-bold tracking-tight">Bienvenido, <%= @usuario.nombre %></h1>
+  <p class="animate-entra retraso-2 mt-1.5 text-tenue">
+    Cree su contraseña para entrar con <strong class="text-texto"><%= @usuario.email %></strong>.
+    Use al menos <%= Usuario::CLAVE_MINIMA %> caracteres.
+  </p>
+</div>
+
+<% if @membresias.any? %>
+  <div class="animate-entra retraso-2 mb-5" id="empresas-invitacion">
+    <p class="etiqueta">Lo invitaron a</p>
+    <ul class="flex flex-col gap-2">
+      <% @membresias.each do |membresia| %>
+        <li class="tarjeta flex items-center gap-3 px-4 py-2.5">
+          <span class="marca-504 size-9 text-xs" aria-hidden="true"><%= membresia.empresa.nombre_visible.split.first(2).map { |palabra| palabra[0] }.join.upcase %></span>
+          <span class="min-w-0 flex-1">
+            <span class="block truncate font-semibold text-texto"><%= membresia.empresa.nombre_visible %></span>
+            <span class="block text-sm text-tenue"><%= t("roles.#{membresia.rol}", default: membresia.rol.capitalize) %></span>
+          </span>
+        </li>
+      <% end %>
+    </ul>
+  </div>
+<% end %>
+
+<%= form_with url: invitacion_path(params[:token]), method: :patch, class: "flex flex-col gap-4", id: "form-invitacion" do |form| %>
+  <div class="animate-entra retraso-2" data-controller="ui--clave">
+    <%= form.label :password, "Contraseña nueva", class: "etiqueta" %>
+    <div class="relative">
+      <%= form.password_field :password, required: true, autocomplete: "new-password", maxlength: 72,
+                                         class: "campo pr-12", data: { "ui--clave-target": "campo" } %>
+      <button type="button" class="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-tenue transition-colors hover:bg-fondo hover:text-primario"
+              aria-label="Mostrar contraseña" aria-pressed="false" data-action="ui--clave#alternar" data-ui--clave-target="boton">
+        <svg class="size-5" data-ui--clave-target="cerrado" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>
+        </svg>
+        <svg class="hidden size-5" data-ui--clave-target="abierto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 3l18 18M10.6 10.6a2 2 0 002.8 2.8M9.9 5.1A10.4 10.4 0 0112 5c6.5 0 10 7 10 7a17.6 17.6 0 01-3.2 4.2M6.6 6.6A17.4 17.4 0 002 12s3.5 7 10 7a10 10 0 005.4-1.6"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+  <div class="animate-entra retraso-3">
+    <%= form.label :password_confirmation, "Repita la contraseña", class: "etiqueta" %>
+    <%= form.password_field :password_confirmation, required: true, autocomplete: "new-password", maxlength: 72, class: "campo" %>
+  </div>
+  <div class="animate-entra retraso-4">
+    <%= form.submit "Crear mi contraseña y entrar", class: "boton-primario w-full cursor-pointer py-3" %>
+  </div>
+<% end %>
