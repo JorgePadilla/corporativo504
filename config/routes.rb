@@ -2,6 +2,7 @@
 # Este archivo es de la fundación: no se edita en los frentes.
 Rails.application.routes.draw do
   draw(:auth)
+  draw(:invitaciones)
   draw(:plataforma)
   draw(:fiscal)
   draw(:pos)

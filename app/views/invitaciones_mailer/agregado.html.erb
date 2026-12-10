@@ -1,0 +1,14 @@
+<p style="margin:0 0 16px;">Hola, <%= @usuario.nombre %>:</p>
+<p style="margin:0 0 16px;">
+  <% if @invitado_por %>
+    <strong><%= @invitado_por.nombre %></strong> lo agregó a <strong><%= @empresa.nombre_visible %></strong>
+    en <%= Rails.configuration.x.app_name %>.
+  <% else %>
+    Lo agregaron a <strong><%= @empresa.nombre_visible %></strong> en <%= Rails.configuration.x.app_name %>.
+  <% end %>
+</p>
+<p style="margin:0 0 16px;">
+  Entre con su correo (<%= @usuario.email %>) y su contraseña de siempre; en su cuenta no cambió nada.
+  Al entrar puede escoger la empresa.
+</p>
+<p style="margin:0; font-size:13px; color:#6B7280;">Aviso de seguridad: si no lo esperaba, avise a su administrador.</p>

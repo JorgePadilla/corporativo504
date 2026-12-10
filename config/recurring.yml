@@ -19,3 +19,15 @@ production:
     class: RespaldoNocturnoJob
     queue: default
     schedule: every day at 2am America/Tegucigalpa
+
+  # Avisos de vencimiento a los admins de cada empresa (7, 3, 1 y 0 días antes y el primer día vencida).
+  avisos_suscripcion:
+    class: AvisosSuscripcionJob
+    queue: default
+    schedule: every day at 7am America/Tegucigalpa
+
+  # Resumen para los usuarios plataforma: requieren atención, cobrado ayer y correos que no salieron (si hay algo).
+  resumen_plataforma:
+    class: ResumenPlataformaJob
+    queue: default
+    schedule: every day at 7:15am America/Tegucigalpa

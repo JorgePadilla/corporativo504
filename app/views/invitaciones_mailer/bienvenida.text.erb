@@ -1,0 +1,13 @@
+Hola, <%= @usuario.nombre %>:
+
+<% if @invitado_por -%>
+<%= @invitado_por.nombre %> lo invitó a trabajar en <%= @empresa.nombre_visible %> en <%= Rails.configuration.x.app_name %>.
+<% else -%>
+Lo invitaron a trabajar en <%= @empresa.nombre_visible %> en <%= Rails.configuration.x.app_name %>.
+<% end -%>
+
+Para entrar, cree su contraseña en este enlace (su usuario es <%= @usuario.email %>):
+<%= edit_invitacion_url(@token) %>
+
+El enlace vale <%= @vigencia_horas %> horas; si vence, pida que se lo reenvíen.
+Si no esperaba esta invitación, puede ignorar este correo.

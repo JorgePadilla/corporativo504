@@ -1,0 +1,59 @@
+<% titulo = "margin:20px 0 8px; font-size:15px; font-weight:700; color:#111827;" %>
+<% lista = "margin:0; padding-left:20px;" %>
+<p style="margin:0 0 4px;">Hola, <%= @usuario.nombre %>. Este es el resumen de la plataforma de hoy.</p>
+
+<% if @resumen.requieren_atencion.any? %>
+  <p style="<%= titulo %>">Requieren atención</p>
+  <% @resumen.requieren_atencion.each do |grupo, avisos| %>
+    <p style="margin:12px 0 4px; font-weight:600;"><%= Plataforma::ResumenDiario::GRUPOS.fetch(grupo) %> (<%= avisos.size %>)</p>
+    <ul style="<%= lista %>">
+      <% avisos.each do |aviso| %>
+        <li><%= @resumen.detalle(grupo, aviso) %></li>
+      <% end %>
+    </ul>
+  <% end %>
+<% end %>
+
+<% if @resumen.avisos_sin_destinatario.any? %>
+  <p style="<%= titulo %>">Avisos de vencimiento que no salieron hoy (<%= @resumen.avisos_sin_destinatario.size %>)</p>
+  <p style="margin:0 0 4px; font-size:13px; color:#6B7280;">La empresa no tiene un admin activo que ya haya creado su contraseña.</p>
+  <ul style="<%= lista %>">
+    <% @resumen.avisos_sin_destinatario.each do |aviso| %>
+      <li><%= @resumen.detalle_aviso(aviso) %></li>
+    <% end %>
+  </ul>
+<% end %>
+
+<% if @resumen.pagos_suscripcion_ayer.any? ||@resumen.pagos_implementacion_ayer.any? %>
+  <p style="<%= titulo %>">Cobrado ayer (<%= l(@resumen.ayer, format: :long) %>)</p>
+  <% if @resumen.pagos_suscripcion_ayer.any? %>
+    <p style="margin:8px 0 4px; font-weight:600;">Suscripciones: <%= dolares(@resumen.cobrado_ayer.suscripciones_centavos) %></p>
+    <ul style="<%= lista %>">
+      <% @resumen.pagos_suscripcion_ayer.each do |pago| %>
+        <li><%= pago.empresa.nombre_visible %>: <%= dolares(pago.monto_centavos) %></li>
+      <% end %>
+    </ul>
+  <% end %>
+  <% if @resumen.pagos_implementacion_ayer.any? %>
+    <p style="margin:8px 0 4px; font-weight:600;">Implementaciones: <%= lempiras(@resumen.cobrado_ayer.implementaciones_centavos) %></p>
+    <ul style="<%= lista %>">
+      <% @resumen.pagos_implementacion_ayer.each do |pago| %>
+        <li><%= pago.empresa.nombre_visible %>: <%= lempiras(pago.monto_centavos) %></li>
+      <% end %>
+    </ul>
+  <% end %>
+<% end %>
+
+<% if @resumen.correos_fallidos.any? %>
+  <p style="<%= titulo %>">Correos que no salieron en las últimas 24 horas (<%= @resumen.correos_fallidos.size %>)</p>
+  <ul style="<%= lista %>">
+    <% @resumen.correos_fallidos.each do |correo| %>
+      <li>
+        <%= correo.nombre || "Correo sin detalle" %><%= " a #{correo.destinatario}" if correo.destinatario %>
+        · <%= l(correo.fallo_at.in_time_zone, format: :short) %>
+      </li>
+    <% end %>
+  </ul>
+<% end %>
+
+<%= boton_correo("Abrir la consola", plataforma_root_url) %>

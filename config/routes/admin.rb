@@ -6,6 +6,7 @@ scope "admin", module: "admin", as: "admin" do
   # Usuarios = membresías de la empresa activa (el usuario es global; aquí solo se maneja su membresía).
   resources :membresias, path: "usuarios", only: %i[index new create edit update] do
     patch :estado, on: :member
+    post :reenviar_invitacion, on: :member # cuenta pendiente (frente correo-invitaciones)
   end
   resources :tiendas, only: %i[index new create edit update]
   resources :cajas, only: %i[index new create edit update] do

@@ -2,7 +2,7 @@
 # que filtra por la empresa activa (y por tienda si el admin está limitado a una).
 class Admin::MembresiasController < ApplicationController
   helper Admin::AyudantesDeVista
-  before_action :cargar_membresia, only: %i[edit update estado]
+  before_action :cargar_membresia, only: %i[edit update estado reenviar_invitacion]
 
   def index
     authorize Membresia
@@ -18,7 +18,7 @@ class Admin::MembresiasController < ApplicationController
 
   def create
     authorize Membresia
-    @alta = Admin::AltaMembresia.new(empresa: Current.empresa, **params_alta)
+    @alta = Admin::AltaMembresia.new(empresa: Current.empresa, invitado_por: Current.usuario, **params_alta)
     @tiendas = tiendas_asignables
 
     unless policy(Membresia).tienda_asignable?(@alta.tienda_id)
@@ -66,6 +66,15 @@ class Admin::MembresiasController < ApplicationController
       aviso = "Membresía de #{@membresia.usuario.nombre} #{accion}."
     end
     redirect_to admin_membresias_path, notice: aviso
+  end
+
+  # "Reenviar invitación" a una cuenta pendiente (sin contraseña creada). Autoriza como update? (solo quien
+  # administra usuarios, dentro de su empresa y su tienda). Máximo una vez cada 5 minutos por usuario.
+  def reenviar_invitacion
+    usuario = @membresia.usuario
+    resultado = usuario.reenviar_invitacion!(membresia: @membresia, invitado_por: Current.usuario)
+    aviso = usuario.aviso_reenvio_invitacion(resultado)
+    redirect_to admin_membresias_path, (resultado == :enviada ? :notice : :alert) => aviso
   end
 
   private

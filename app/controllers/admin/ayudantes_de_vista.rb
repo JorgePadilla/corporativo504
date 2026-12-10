@@ -12,6 +12,14 @@ module Admin::AyudantesDeVista
     render BadgeComponent.new(tono: activo ? :exito : :neutro, punto: true).with_content(activo ? si : no)
   end
 
+  # Invitación sin aceptar (frente correo-invitaciones): la cuenta no ha creado su contraseña. Solo para membresías
+  # y usuarios activos, que son los que pueden recibir "Reenviar invitación".
+  def invitacion_pendiente?(membresia) = membresia.activa && membresia.usuario.activo && membresia.usuario.pendiente_de_invitacion?
+
+  def badge_invitacion_pendiente
+    render BadgeComponent.new(tono: :aviso, punto: true).with_content("Pendiente")
+  end
+
   def nombre_rol(rol) = t("roles.#{rol}", default: rol.to_s.capitalize)
   def nombre_plan(plan) = t("admin.planes.#{plan}", default: plan.to_s.capitalize)
   def nombre_tipo_documento(tipo) = t("admin.tipos_documento.#{tipo}", default: tipo.to_s)

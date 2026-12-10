@@ -59,13 +59,13 @@ class Admin::PlataformaTest < ActionDispatch::IntegrationTest
 
   test "el primer admin con un correo existente no cambia su contraseña y el aviso lo dice" do
     digest = usuarios(:cajero).password_digest
-    assert_no_enqueued_emails do
+    assert_enqueued_email_with InvitacionesMailer, :agregado, args: [ usuarios(:cajero), empresas(:secundaria), usuarios(:plataforma) ] do
       post plataforma_empresa_admins_path(empresas(:secundaria)), params: { membresia: { email: usuarios(:cajero).email, password: "otra-clave-9" } }
     end
 
     assert_redirected_to plataforma_empresa_path(empresas(:secundaria))
     assert_equal "#{usuarios(:cajero).nombre} ya tenía cuenta: es administrador de #{empresas(:secundaria).nombre_visible}. " \
-                 "Entra con su contraseña de siempre; no se cambió.", flash[:notice]
+                 "Entra con su contraseña de siempre; no se cambió. Le avisamos por correo.", flash[:notice]
     assert_equal digest, usuarios(:cajero).reload.password_digest
     assert usuarios(:cajero).membresias.exists?(empresa: empresas(:secundaria), rol: "admin")
   end
