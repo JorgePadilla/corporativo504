@@ -42,7 +42,13 @@ class PosDemoSistemaTest < ApplicationSystemTestCase
       assert_selector "body[data-impresion='pedida']", visible: :all
       assert_selector "#demo-80mm"
       assert_selector "#demo-numero", text: "000-001-01-00000120"
-      assert_selector "#demo-leyenda", text: /SIN VALIDEZ FISCAL/
+      # Solo la etiqueta DEMO arriba; el bloque de autorización es el CAI vigente real de la caja (caja1_factura).
+      assert_selector "#demo-etiqueta", text: "DEMO"
+      rango = cai_rangos(:caja1_factura)
+      assert_selector "#autorizacion", text: /CAI: #{Regexp.escape(rango.cai)}/
+      assert_selector "#autorizacion", text: /#{rango.rango_inicial} al/
+      assert_selector "#autorizacion", text: /#{rango.rango_final}/
+      assert_no_selector "#demo-leyenda"
     end
     ventana.close
 

@@ -2,10 +2,11 @@
   Ticket demo de entrenamiento en 80 mm (layout print: negro sobre blanco, sin tema). Replica la factura real
   (app/views/fiscal/facturas/imprimir.html.erb) para que el cajero practique con el documento idéntico que va a
   imprimir. Diferencias con la factura: etiqueta DEMO arriba, el número es manual y se muestra como correlativo
-  completo de la caja (sin CAI real), la sección de autorización se reemplaza por la leyenda de práctica, el
-  cliente es fijo CONSUMIDOR FINAL y no hay sección de pagos (el demo no registra pagos).
+  completo de la caja, el cliente es fijo CONSUMIDOR FINAL y no hay sección de pagos (el demo no registra pagos).
+  La sección de autorización muestra el CAI vigente de la caja, igual que la factura.
 %>
 <% emisor = @caja.tienda.empresa.emisor(tienda: @caja.tienda) %>
+<% fecha = ->(d) { d&.strftime("%d/%m/%Y") } %>
 <%# El label de cada tratamiento sale de invoicehn (Invoicehn::TaxTreatment), igual que la factura real. %>
 <% etiquetas_isv = { "exento" => Invoicehn::TaxTreatment::EXENTO.label,
                     "exonerado" => Invoicehn::TaxTreatment::EXONERADO.label,
@@ -16,15 +17,12 @@
   <link rel="icon" href="/icon.png" type="image/png">
   <style>
     .titulo { font-size: 15px; letter-spacing: 1px; }
-    .anulada { font-size: 18px; border: 2px solid #000; padding: 1mm 0; margin: 1mm 0; }
     .grande { font-size: 15px; }
     #resumen td.derecha, #detalle td.derecha { white-space: nowrap; padding-left: 2mm; }
     .tenue { font-size: 11px; }
     .detalle td { padding-top: 1mm; }
     .acciones button, .acciones a { font: inherit; padding: 2mm 3mm; border: 1px solid #000; background: #fff; color: #000; text-decoration: none; cursor: pointer; }
     .demo-chico { font-size: 10px; letter-spacing: 2px; text-align: center; margin-bottom: 1mm; }
-    /* La leyenda demo es más larga que la de anulada: mismo borde, letra más chica para que quepa en 80 mm. */
-    #demo-leyenda { font-size: 12px; padding: 1mm 0; }
   </style>
 <% end %>
 
@@ -45,10 +43,19 @@
     <%# La factura usa Invoicehn::Renderers::Text.title_for(@documento), que pide el Invoice emitido; el demo no
         emite documento, así que el título va fijo con la misma clase. %>
     <p class="negrita titulo">FACTURA</p>
-    <p class="negrita anulada" id="demo-leyenda">DEMO · DOCUMENTO DE PRÁCTICA — SIN VALIDEZ FISCAL</p>
     <p class="negrita">No. <span id="demo-numero"><%= @ticket.correlativo %></span></p>
     <p>Fecha de emisión: <%= Time.current.in_time_zone(Reportes::Periodo::ZONA).strftime("%d/%m/%Y %H:%M") %></p>
   </section>
+  <%# Igual que la factura real: el CAI vigente de la caja. Sin rango vigente (caja bloqueada) no se imprime. %>
+  <% unless @estado_cai.bloqueado? %>
+    <section id="autorizacion">
+      <p>CAI: <%= @estado_cai.rango&.cai %></p>
+      <p>Rango autorizado:</p>
+      <p><%= @estado_cai.rango&.rango_inicial %> al</p>
+      <p><%= @estado_cai.rango&.rango_final %></p>
+      <p>Fecha límite de emisión: <%= fecha.(@estado_cai.rango&.fecha_limite) %></p>
+    </section>
+  <% end %>
 
   <div class="linea"></div>
   <section id="cliente">
@@ -109,7 +116,6 @@
   <div class="linea"></div>
   <footer id="pie">
     <p class="tenue"><%= @caja.nombre %> · <%= Current.usuario.nombre %></p>
-    <p class="centro negrita">DEMO — NO SUSTITUYE COMPROBANTE FISCAL DEL SAR</p>
   </footer>
 </article>
 

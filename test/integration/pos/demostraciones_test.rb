@@ -1,7 +1,7 @@
 require "test_helper"
 
 # Impresión del ticket demo de entrenamiento (GET /pos/cajas/:caja_id/demo): replica la factura de 80 mm con el
-# correlativo completo de la caja, pero no toca CAI, series, kardex, pagos ni ninguna tabla.
+# correlativo completo de la caja y su bloque de CAI real, pero no modifica CAI, series, kardex, pagos ni ninguna tabla.
 class PosDemostracionesTest < ActionDispatch::IntegrationTest
   setup do
     @empresa = empresas(:principal)
@@ -27,7 +27,7 @@ class PosDemostracionesTest < ActionDispatch::IntegrationTest
     [ { producto_id: producto.id, cantidad: "2", descuento: "" } ]
   end
 
-  test "imprime demo sin tocar CAI, series, kardex ni pagos" do
+  test "imprime demo con el bloque de CAI de la caja y sin tocar series, kardex ni pagos" do
     con_demo_por_defecto
     iniciar_sesion(usuarios(:cajero), empresa: @empresa)
     serie_antes = sin_tenant { series_documento(:caja1_factura).reload.ultimo_numero }
@@ -39,7 +39,14 @@ class PosDemostracionesTest < ActionDispatch::IntegrationTest
     assert_select "#demo-80mm"
     assert_select "#demo-etiqueta", "DEMO"
     assert_select "#demo-numero", "000-001-01-00000120"
-    assert_select "#demo-leyenda", text: /SIN VALIDEZ FISCAL/
+    # El bloque de autorización es el CAI vigente real de la caja (fixture caja1_factura), igual que la factura.
+    rango = cai_rangos(:caja1_factura)
+    assert_select "#autorizacion", /CAI: #{Regexp.escape(rango.cai)}/
+    assert_select "#autorizacion", /Rango autorizado/
+    assert_select "#autorizacion", /#{rango.rango_inicial} al/
+    assert_select "#autorizacion", /#{rango.rango_final}/
+    assert_select "#autorizacion", /Fecha límite de emisión: #{rango.fecha_limite.strftime("%d/%m/%Y")}/
+    assert_select "#demo-leyenda", count: 0
     assert_select "#total-en-letras", /CUARENTA Y TRES LEMPIRAS/
     assert_select "#total", "L 43.00"
     assert_equal conteos_antes, sin_tenant { [ Factura.count, Pago.count, MovimientoInventario.count ] },

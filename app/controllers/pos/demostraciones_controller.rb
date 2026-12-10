@@ -10,6 +10,8 @@ class Pos::DemostracionesController < Pos::BaseController
       numero: texto_param(:numero_demo),
       lineas: lineas_del_carrito!(verbo: "del demo")
     ).calcular!
+    # Para el bloque #autorizacion del ticket: el CAI vigente real de la caja, igual que la factura.
+    @estado_cai = Pos::EstadoCai.new(@caja)
     @autoimprimir = true
     render layout: "print"
   rescue Ventas::Error => error
