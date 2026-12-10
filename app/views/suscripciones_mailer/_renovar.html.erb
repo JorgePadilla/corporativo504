@@ -1,0 +1,8 @@
+<% if @suscripcion.monto_mensual_centavos.positive? %>
+  <p style="margin:0 0 12px;">
+    La mensualidad es de <strong><%= dolares(@suscripcion.monto_mensual_centavos) %></strong><%= " (pago anual)" if @suscripcion.ciclo_meses == 12 %>.
+  </p>
+<% end %>
+<p style="margin:0;">
+  Para renovar, contáctenos en <strong><%= @contacto %></strong>.
+</p>
