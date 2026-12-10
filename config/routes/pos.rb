@@ -4,6 +4,7 @@
 scope "pos", module: "pos", as: "pos" do
   get "/", to: "cajas#index", as: :root
   get "cajas/:caja_id", to: "ventas#show", as: :venta
+  get "cajas/:caja_id/demo", to: "demostraciones#show", as: :caja_demo
   get "cajas/:caja_id/productos", to: "productos#index", as: :productos
   post "cajas/:caja_id/cobros", to: "cobros#create", as: :cobros
   post "cajas/:caja_id/cotizaciones", to: "cotizaciones#create", as: :caja_cotizaciones
