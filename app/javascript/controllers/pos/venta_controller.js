@@ -49,7 +49,7 @@ export default class extends Controller {
   static targets = [ "busqueda", "busquedaForm", "frame", "lineas", "plantilla", "vacio", "total", "totalBoton",
                      "articulos", "descuentos", "forma", "panelEfectivo", "panelReferencia", "recibido", "vuelto",
                      "cobrar", "cotizar", "formulario", "tipoCliente", "clienteDocumento", "clienteNombre",
-                     "clienteAviso", "ventaLista", "cotizacionLista", "demoNumero" ]
+                     "clienteAviso", "ventaLista", "cotizacionLista", "demoNumero", "demoCheck", "demoNumeracion" ]
   static values = { lineas: Array, umbralIdentidad: Number, bloqueado: Boolean, clientesUrl: String, productosUrl: String,
                     demoUrl: String, demoActivo: Boolean }
 
@@ -413,6 +413,23 @@ export default class extends Controller {
 
   cerrarModalDemo() {
     window.FlowbiteInstances.getInstance("Modal", "demo")?.hide()
+  }
+
+  // Checkbox "Es demo (entrenamiento)": muestra la numeración solo cuando está marcado y enfoca el campo.
+  cambiarDemoCheck() {
+    const marcado = this.demoCheckTarget.checked
+    this.demoNumeracionTarget.classList.toggle("hidden", !marcado)
+    this.demoNumeracionTarget.classList.toggle("flex", marcado)
+    if (marcado) this.demoNumeroTarget.focus()
+  }
+
+  // Botón único "Imprimir": marcado → ticket demo de entrenamiento; sin marcar → cobro real (factura 01).
+  imprimir() {
+    if (this.demoCheckTarget.checked) {
+      this.imprimirDemo()
+    } else {
+      this.cobrarReal()
+    }
   }
 
   imprimirDemo() {
