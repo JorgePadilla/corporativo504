@@ -4,8 +4,9 @@ module Tienda::Administracion
   extend ActiveSupport::Concern
 
   # Módulos que se activan por tienda en tiendas.modulos (venta, caja y facturación van en todos los planes).
-  MODULOS = %w[inventario reportes].freeze
+  MODULOS = %w[inventario reportes demo].freeze
   # Sugerencia de módulos por plan (la consola plataforma puede ajustarlos a mano).
+  # Demo no va en MODULOS_POR_PLAN: es un módulo de entrenamiento que solo activa la consola plataforma.
   MODULOS_POR_PLAN = { "basico" => [], "pro" => %w[inventario], "total" => %w[inventario reportes] }.freeze
 
   included do
@@ -13,6 +14,11 @@ module Tienda::Administracion
   end
 
   def modulos_activos = MODULOS.select { |modulo| modulo?(modulo) }
+
+  # Demo arranca ACTIVO POR DEFECTO (entrenamiento): la llave "demo" ausente de tiendas.modulos significa
+  # ENCENDIDO. La consola plataforma lo apaga explícitamente ({"demo" => false}); los demás módulos siguen con
+  # modulo? (ausente = apagado).
+  def demo_activo? = modulos.to_h.fetch("demo", true)
 
   # Recibe la lista de módulos marcados (checkboxes) y los guarda como booleanos reales
   # (modulo? compara con true). Conserva las llaves que no son de MODULOS.

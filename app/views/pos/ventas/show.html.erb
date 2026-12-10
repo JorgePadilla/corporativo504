@@ -15,7 +15,9 @@
      data-pos--venta-umbral-identidad-value="1000000"
      data-pos--venta-bloqueado-value="<%= @cai.bloqueado? %>"
      data-pos--venta-clientes-url-value="<%= pos_clientes_path %>"
-     data-pos--venta-productos-url-value="<%= pos_productos_path(@caja) %>">
+     data-pos--venta-productos-url-value="<%= pos_productos_path(@caja) %>"
+     data-pos--venta-demo-url-value="<%= pos_caja_demo_path(@caja) %>"
+     data-pos--venta-demo-activo-value="<%= @caja.tienda.demo_activo? %>">
   <%= render "pos/ventas/encabezado" %>
 
   <div class="flex flex-wrap items-start gap-5">
@@ -43,4 +45,27 @@
 
   <%= render "pos/ventas/venta_lista", venta: @venta if @venta %>
   <%= render "pos/ventas/cotizacion_lista", cotizacion: @cotizacion_lista if @cotizacion_lista %>
+
+  <%# Modal "¿Es una venta demo?" (con el módulo demo de la tienda activo): COBRAR lo abre al interceptar el
+      submit. Va fuera del aside del carrito porque el aside animado (animate-entra) crea un contexto de
+      apilamiento que lo dejaría debajo del fondo de Flowbite; aquí es hijo directo de #pos-venta, cuyo
+      controlador Stimulus sigue viendo los targets del modal. %>
+  <% if @caja.tienda.demo_activo? %>
+    <%= render ModalComponent.new(id: "demo", titulo: "¿Es una venta demo?") do %>
+      <p class="text-sm text-texto">Puedes practicar sin CAI y sin registrarla, o cobrarla de verdad.</p>
+      <label class="mt-3 flex cursor-pointer items-center gap-2 text-sm font-medium text-texto">
+        <input type="checkbox" id="pos-demo-check" class="size-4 rounded border-borde text-primario"
+               data-pos--venta-target="demoCheck" data-action="change->pos--venta#cambiarDemoCheck">
+        Es demo (entrenamiento)
+      </label>
+      <div class="mt-3 hidden flex-col gap-1" data-pos--venta-target="demoNumeracion">
+        <label class="flex flex-col gap-1 text-xs text-tenue">Numeración del ticket
+          <input type="text" id="pos-demo-numero" maxlength="20" value="<%= @cai.numero_siguiente %>"
+                 autocomplete="off" class="campo py-1.5 text-sm cifra" data-pos--venta-target="demoNumero">
+        </label>
+      </div>
+      <button type="button" id="pos-demo-imprimir" class="boton-primario mt-4 w-full justify-center"
+              data-action="pos--venta#imprimir">Imprimir</button>
+    <% end %>
+  <% end %>
 </div>

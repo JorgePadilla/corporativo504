@@ -28,6 +28,8 @@
     </div>
   </div>
 
+  <%# Plan y módulos se editan solo desde la consola plataforma: el formulario del admin
+      no los muestra ni los acepta (Admin::TiendasController::CAMPOS no incluye modulos_activos). %>
   <% if plataforma %>
     <div class="grid gap-4 sm:grid-cols-3">
       <div>
@@ -40,8 +42,8 @@
         <div class="flex flex-wrap gap-4">
           <% Tienda::Administracion::MODULOS.each do |modulo| %>
             <label class="flex items-center gap-2 text-sm">
-              <%= check_box_tag "tienda[modulos_activos][]", modulo, tienda.modulo?(modulo), id: "tienda_modulo_#{modulo}",
-                    class: "size-4 rounded border-borde text-primario" %>
+              <%= check_box_tag "tienda[modulos_activos][]", modulo, (modulo == "demo" ? tienda.demo_activo? : tienda.modulo?(modulo)),
+                    id: "tienda_modulo_#{modulo}", class: "size-4 rounded border-borde text-primario" %>
               <%= t("admin.modulos.#{modulo}") %>
             </label>
           <% end %>

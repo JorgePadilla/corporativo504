@@ -18,3 +18,4 @@ es:
     modulos:
       inventario: Inventario y kardex
       reportes: Reportes y cierres
+      demo: Modo demo (entrenamiento)

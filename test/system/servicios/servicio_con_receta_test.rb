@@ -11,6 +11,9 @@ class ServiciosServicioConRecetaTest < ApplicationSystemTestCase
     @brocha = insumo!("BROCHA-01", "Brocha de profilaxis", costo: 1_200)
     entrada!(@guantes, 10_000)
     entrada!(@brocha, 5_000)
+    # El demo está activo por defecto: se apaga explícitamente (sin tocar los demás módulos) para que el cobro
+    # siga sin el modal y el módulo inventario siga mostrando existencias.
+    sin_tenant { tiendas(:centro).update_columns(modulos: tiendas(:centro).modulos.merge("demo" => false)) }
   end
 
   def filas = all("[data-fila-receta]")

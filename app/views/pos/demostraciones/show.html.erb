@@ -1,0 +1,150 @@
+<%#
+  Ticket demo de entrenamiento en 80 mm (layout print: negro sobre blanco, sin tema). Replica la factura real
+  (app/views/fiscal/facturas/imprimir.html.erb) para que el cajero practique con el documento idéntico que va a
+  imprimir. Diferencias restantes con la factura: etiqueta DEMO arriba, el número es manual y se muestra como
+  correlativo completo de la caja, el cliente es fijo CONSUMIDOR FINAL y no hay sección de pagos (el demo no
+  registra pagos). La sección de autorización muestra el CAI vigente de la caja y el pie es idéntico al de la
+  factura (leyenda de crédito fiscal mixto y destino de los ejemplares), igual que la factura.
+%>
+<% emisor = @caja.tienda.empresa.emisor(tienda: @caja.tienda) %>
+<% fecha = ->(d) { d&.strftime("%d/%m/%Y") } %>
+<%# El label de cada tratamiento sale de invoicehn (Invoicehn::TaxTreatment), igual que la factura real. %>
+<% etiquetas_isv = { "exento" => Invoicehn::TaxTreatment::EXENTO.label,
+                    "exonerado" => Invoicehn::TaxTreatment::EXONERADO.label,
+                    "g15" => Invoicehn::TaxTreatment::GRAVADO_15.label,
+                    "g18" => Invoicehn::TaxTreatment::GRAVADO_18.label } %>
+<% content_for :title, "Ticket demo #{@ticket.numero}" %>
+<% content_for :head do %>
+  <link rel="icon" href="/icon.png" type="image/png">
+  <style>
+    .titulo { font-size: 15px; letter-spacing: 1px; }
+    .grande { font-size: 15px; }
+    #resumen td.derecha, #detalle td.derecha { white-space: nowrap; padding-left: 2mm; }
+    .tenue { font-size: 11px; }
+    .detalle td { padding-top: 1mm; }
+    .acciones button, .acciones a { font: inherit; padding: 2mm 3mm; border: 1px solid #000; background: #fff; color: #000; text-decoration: none; cursor: pointer; }
+    .demo-chico { font-size: 10px; letter-spacing: 2px; text-align: center; margin-bottom: 1mm; }
+  </style>
+<% end %>
+
+<article id="demo-80mm">
+  <p class="demo-chico" id="demo-etiqueta">DEMO</p>
+  <header class="centro" id="emisor">
+    <p class="negrita grande"><%= emisor.trade_name.upcase %></p>
+    <p><%= emisor.legal_name %></p>
+    <p>RTN: <%= emisor.rtn.formatted %></p>
+    <p>Casa matriz: <%= emisor.headquarters_address %></p>
+    <% if emisor.branch? %><p>Establecimiento: <%= emisor.branch_address %></p><% end %>
+    <p>Tel.: <%= emisor.phone %></p>
+    <p><%= emisor.email %></p>
+  </header>
+
+  <div class="linea"></div>
+  <section class="centro" id="documento">
+    <%# La factura usa Invoicehn::Renderers::Text.title_for(@documento), que pide el Invoice emitido; el demo no
+        emite documento, así que el título va fijo con la misma clase. %>
+    <p class="negrita titulo">FACTURA</p>
+    <p class="negrita">No. <span id="demo-numero"><%= @ticket.correlativo %></span></p>
+    <p>Fecha de emisión: <%= Time.current.in_time_zone(Reportes::Periodo::ZONA).strftime("%d/%m/%Y %H:%M") %></p>
+  </section>
+  <%# Igual que la factura real: el CAI vigente de la caja. Sin rango vigente (caja bloqueada) no se imprime. %>
+  <% unless @estado_cai.bloqueado? %>
+    <section id="autorizacion">
+      <p>CAI: <%= @estado_cai.rango&.cai %></p>
+      <p>Rango autorizado:</p>
+      <p><%= @estado_cai.rango&.rango_inicial %> al</p>
+      <p><%= @estado_cai.rango&.rango_final %></p>
+      <p>Fecha límite de emisión: <%= fecha.(@estado_cai.rango&.fecha_limite) %></p>
+    </section>
+  <% end %>
+
+  <div class="linea"></div>
+  <section id="cliente">
+    <p>Cliente: <%= Invoicehn::Customer::CONSUMIDOR_FINAL_LEGEND %></p>
+  </section>
+
+  <div class="linea"></div>
+  <%# El demo siempre incluye ISV en los precios: la leyenda va fija, sin el if de prices_include_isv? de la factura. %>
+  <p class="tenue"><%= Invoicehn::Renderers::Text::INCLUDED_LEGEND %></p>
+  <table class="detalle" id="detalle">
+    <thead>
+      <tr><th>Cant. x V. unitario</th><th class="derecha">Valor</th></tr>
+    </thead>
+    <tbody>
+      <% @ticket.lineas.each do |linea| %>
+        <tr><td colspan="2"><%= linea.descripcion %></td></tr>
+        <tr>
+          <td>
+            <%= cantidad(linea.cantidad_milesimas, unidad: linea.producto.unidad) %> x <%= Invoicehn::Money.new(Rational(linea.precio_unit_centavos, 100)).to_fixed %>
+            <% if linea.descuento_centavos.positive? %><br>Descuento: -<%= Invoicehn::Money.new(Rational(linea.descuento_centavos, 100)).to_fixed %><% end %>
+            <br><span class="tenue">(<%= etiquetas_isv.fetch(linea.tipo_isv, linea.tipo_isv) %>)</span>
+          </td>
+          <td class="derecha"><%= Invoicehn::Money.new(Rational(linea.total_centavos, 100)).to_fixed %></td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+
+  <div class="linea"></div>
+  <table id="resumen">
+    <%# Como en la factura, los importes por tarifa van solo cuando hay monto; Subtotal, Descuentos y TOTAL siempre. %>
+    <% if @ticket.subtotal_exento_centavos.positive? %>
+      <tr><td>Importe exento:</td><td class="derecha"><%= lempiras(@ticket.subtotal_exento_centavos) %></td></tr>
+    <% end %>
+    <% if @ticket.subtotal_exonerado_centavos.positive? %>
+      <tr><td>Importe exonerado:</td><td class="derecha"><%= lempiras(@ticket.subtotal_exonerado_centavos) %></td></tr>
+    <% end %>
+    <% if @ticket.subtotal_g15_centavos.positive? %>
+      <tr><td>Importe gravado 15%:</td><td class="derecha"><%= lempiras(@ticket.subtotal_g15_centavos) %></td></tr>
+    <% end %>
+    <% if @ticket.subtotal_g18_centavos.positive? %>
+      <tr><td>Importe gravado 18%:</td><td class="derecha"><%= lempiras(@ticket.subtotal_g18_centavos) %></td></tr>
+    <% end %>
+    <tr><td>Subtotal:</td><td class="derecha"><%= lempiras(@ticket.subtotal_centavos) %></td></tr>
+    <tr><td>Descuentos y rebajas otorgados:</td><td class="derecha"><%= lempiras(@ticket.descuento_centavos) %></td></tr>
+    <% if @ticket.isv15_centavos.positive? %>
+      <tr><td>ISV 15%:</td><td class="derecha"><%= lempiras(@ticket.isv15_centavos) %></td></tr>
+    <% end %>
+    <% if @ticket.isv18_centavos.positive? %>
+      <tr><td>ISV 18%:</td><td class="derecha"><%= lempiras(@ticket.isv18_centavos) %></td></tr>
+    <% end %>
+    <tr class="negrita grande"><td>TOTAL:</td><td class="derecha" id="total"><%= lempiras(@ticket.total_centavos) %></td></tr>
+  </table>
+  <p class="tenue" id="total-en-letras"><%= @ticket.total_en_letras %></p>
+
+  <%# El demo no registra pagos: va sin la sección de pagos de la factura a propósito (nada se guarda). %>
+
+  <div class="linea"></div>
+  <footer id="pie">
+    <%# Art. 11 num. 3, igual que la factura: con ventas gravadas y no gravadas mezcladas, solo las gravadas
+        sustentan crédito fiscal. El demo siempre imita una factura, así que no hace falta el if factura? de
+        la factura real. %>
+    <% if @ticket.resumen.mixed_supply? %>
+      <p class="tenue">Esta factura sustenta crédito fiscal únicamente por las ventas gravadas: <%= @ticket.resumen.credito_fiscal_base %> (Art. 11 num. 3).</p>
+    <% end %>
+    <p class="tenue"><%= @caja.nombre %> · <%= Current.usuario.nombre %></p>
+    <div class="linea"></div>
+    <%# Art. 10 num. 6, igual que la factura: destino de los ejemplares (copy_legend para documento factura). %>
+    <p class="centro negrita" id="destino-ejemplares"><%= Invoicehn::Renderers::Text::COPY_ORIGINAL %></p>
+    <p class="centro"><%= Invoicehn::Renderers::Text::COPY_ISSUER %></p>
+  </footer>
+</article>
+
+<div class="no-imprimir acciones centro">
+  <button type="button" data-imprimir id="boton-imprimir">Imprimir</button>
+  <%= link_to "Volver", pos_venta_path(@caja), id: "volver" %>
+</div>
+
+<% if @autoimprimir %>
+  <%# Al cargar (visita directa) o enseguida si la página ya cargó (llegó por Turbo, p. ej. el redirect de pos). %>
+  <%= javascript_tag nonce: true do %>
+    (function () {
+      function imprimir() {
+        if (document.body.dataset.impresion === "pedida") return;
+        document.body.dataset.impresion = "pedida";
+        window.print();
+      }
+      if (document.readyState === "complete") { setTimeout(imprimir, 0); } else { window.addEventListener("load", imprimir); }
+    })();
+  <% end %>
+<% end %>

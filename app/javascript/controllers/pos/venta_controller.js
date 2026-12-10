@@ -49,13 +49,15 @@ export default class extends Controller {
   static targets = [ "busqueda", "busquedaForm", "frame", "lineas", "plantilla", "vacio", "total", "totalBoton",
                      "articulos", "descuentos", "forma", "panelEfectivo", "panelReferencia", "recibido", "vuelto",
                      "cobrar", "cotizar", "formulario", "tipoCliente", "clienteDocumento", "clienteNombre",
-                     "clienteAviso", "ventaLista", "cotizacionLista" ]
-  static values = { lineas: Array, umbralIdentidad: Number, bloqueado: Boolean, clientesUrl: String, productosUrl: String }
+                     "clienteAviso", "ventaLista", "cotizacionLista", "demoNumero", "demoCheck", "demoNumeracion" ]
+  static values = { lineas: Array, umbralIdentidad: Number, bloqueado: Boolean, clientesUrl: String, productosUrl: String,
+                    demoUrl: String, demoActivo: Boolean }
 
   connect() {
     this.carrito = this.lineasValue.map((l) => this.nuevaLinea(l, l.cantidad, l.descuento))
     this.enviando = false
     this.clienteRegistrado = null
+    this.demoResuelto = false
     this.cambiarForma()
     this.pintar()
   }
@@ -371,6 +373,13 @@ export default class extends Controller {
       evento.preventDefault()
       return
     }
+    // Demo activo: solo COBRAR pregunta primero (sin marcar enviando). "Guardar cotización" trae su propio
+    // submitter y sigue su submit normal sin modal; cobrarReal() deja pasar el siguiente submit de COBRAR.
+    if (this.demoActivoValue && !this.demoResuelto && boton === this.cobrarTarget) {
+      evento.preventDefault()
+      this.abrirModalDemo()
+      return
+    }
     this.enviando = true
     requestAnimationFrame(() => {
       this.cobrarTarget.disabled = true
@@ -381,7 +390,73 @@ export default class extends Controller {
   // La respuesta llegó (o falló la red): se puede volver a intentar.
   terminado() {
     this.enviando = false
+    this.demoResuelto = false
     this.actualizar()
+  }
+
+  // --- Demo (entrenamiento) --------------------------------------------------------------------------------
+
+  // El usuario eligió el cobro real: la próxima vez que entre a cobrar() pasa de largo y empieza el envío.
+  cobrarReal() {
+    this.demoResuelto = true
+    this.cerrarModalDemo()
+    this.formularioTarget.requestSubmit()
+  }
+
+  // El modal lo maneja Flowbite, pero COBRAR ya no lleva data-modal-target: initFlowbite (que corre en cada
+  // turbo:frame-load) no puede recrear la instancia de #demo, así el modal abierto conserva su backdrop y sus
+  // cierres (Escape y clic fuera los cablea la propia instancia en show()). La instancia se crea aquí, perezosa,
+  // la primera vez que se abre; initModals() deja cableado el botón data-modal-hide (la X) a esa instancia.
+  abrirModalDemo() {
+    const elemento = document.getElementById("demo")
+    if (!elemento) return
+    if (!this.modalDemo) {
+      this.modalDemo = new window.Modal(elemento)
+      window.initModals()
+    }
+    // Cada apertura arranca limpia: checkbox sin marcar, numeración oculta y el número del servidor.
+    this.demoCheckTarget.checked = false
+    this.demoNumeracionTarget.classList.add("hidden")
+    this.demoNumeracionTarget.classList.remove("flex")
+    this.demoNumeroTarget.value = this.demoNumeroTarget.defaultValue
+    this.modalDemo.show()
+    this.demoCheckTarget.focus()
+  }
+
+  cerrarModalDemo() {
+    this.modalDemo?.hide()
+  }
+
+  // Checkbox "Es demo (entrenamiento)": muestra la numeración solo cuando está marcado y enfoca el campo.
+  cambiarDemoCheck() {
+    const marcado = this.demoCheckTarget.checked
+    this.demoNumeracionTarget.classList.toggle("hidden", !marcado)
+    this.demoNumeracionTarget.classList.toggle("flex", marcado)
+    if (marcado) this.demoNumeroTarget.focus()
+  }
+
+  // Botón único "Imprimir": marcado → ticket demo de entrenamiento; sin marcar → cobro real (factura 01).
+  imprimir() {
+    if (this.demoCheckTarget.checked) {
+      this.imprimirDemo()
+    } else {
+      this.cobrarReal()
+    }
+  }
+
+  imprimirDemo() {
+    const numero = this.demoNumeroTarget.value.trim()
+    if (!numero) {
+      this.demoNumeroTarget.focus()
+      return
+    }
+    const datos = new FormData(this.formularioTarget)
+    const params = new URLSearchParams({ numero_demo: numero })
+    datos.forEach((valor, clave) => {
+      if (clave.startsWith("lineas[")) params.append(clave, valor)
+    })
+    this.cerrarModalDemo()
+    window.open(`${this.demoUrlValue}?${params.toString()}`, "_blank")
   }
 
   nuevaVenta() {

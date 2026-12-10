@@ -8,12 +8,16 @@
 #   create?  cobrar: lo mismo y además la caja tiene sesión abierta.
 #   vender_con_turno?(sesion)  show? con la sesión abierta ya cargada (escoger caja carga las de todas las cajas en
 #            una consulta y no vuelve a buscarla por caja).
+#   demo?    impresión del ticket demo de entrenamiento (Pos::DemoTicket): lo mismo que show? y además la tienda
+#            de la caja tiene el módulo demo activo (lo activa la consola plataforma).
 class Pos::VentaPolicy < ApplicationPolicy
   def index? = permite?(:vender)
 
   def show? = permite?(:vender) && record.is_a?(Caja) && vender_con_turno?(sesion)
 
   def create? = show? && sesion.present?
+
+  def demo? = show? && record.is_a?(Caja) && record.tienda.demo_activo?
 
   def vender_con_turno?(sesion_abierta)
     permite?(:vender) && record.is_a?(Caja) && tienda_permitida?(record.tienda_id) && turno_permitido?(sesion_abierta)
