@@ -52,7 +52,8 @@
   </section>
 
   <div class="linea"></div>
-  <p class="tenue">Precios en lempiras con ISV incluido</p>
+  <%# El demo siempre incluye ISV en los precios: la leyenda va fija, sin el if de prices_include_isv? de la factura. %>
+  <p class="tenue"><%= Invoicehn::Renderers::Text::INCLUDED_LEGEND %></p>
   <table class="detalle" id="detalle">
     <thead>
       <tr><th>Cant. x V. unitario</th><th class="derecha">Valor</th></tr>
@@ -62,11 +63,11 @@
         <tr><td colspan="2"><%= linea.descripcion %></td></tr>
         <tr>
           <td>
-            <%= cantidad(linea.cantidad_milesimas, unidad: linea.producto.unidad) %> x <%= lempiras(linea.precio_unit_centavos) %>
-            <% if linea.descuento_centavos.positive? %><br>Descuento: -<%= lempiras(linea.descuento_centavos) %><% end %>
+            <%= cantidad(linea.cantidad_milesimas, unidad: linea.producto.unidad) %> x <%= Invoicehn::Money.new(Rational(linea.precio_unit_centavos, 100)).to_fixed %>
+            <% if linea.descuento_centavos.positive? %><br>Descuento: -<%= Invoicehn::Money.new(Rational(linea.descuento_centavos, 100)).to_fixed %><% end %>
             <br><span class="tenue">(<%= etiquetas_isv.fetch(linea.tipo_isv, linea.tipo_isv) %>)</span>
           </td>
-          <td class="derecha"><%= lempiras(linea.total_centavos) %></td>
+          <td class="derecha"><%= Invoicehn::Money.new(Rational(linea.total_centavos, 100)).to_fixed %></td>
         </tr>
       <% end %>
     </tbody>
