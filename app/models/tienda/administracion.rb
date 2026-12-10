@@ -4,8 +4,9 @@ module Tienda::Administracion
   extend ActiveSupport::Concern
 
   # Módulos que se activan por tienda en tiendas.modulos (venta, caja y facturación van en todos los planes).
-  MODULOS = %w[inventario reportes].freeze
+  MODULOS = %w[inventario reportes demo].freeze
   # Sugerencia de módulos por plan (la consola plataforma puede ajustarlos a mano).
+  # Demo no va en MODULOS_POR_PLAN: es un módulo de entrenamiento que solo activa la consola plataforma.
   MODULOS_POR_PLAN = { "basico" => [], "pro" => %w[inventario], "total" => %w[inventario reportes] }.freeze
 
   included do

@@ -31,7 +31,7 @@ class Admin::PlataformaTest < ActionDispatch::IntegrationTest
     assert_redirected_to plataforma_empresa_path(empresa)
     con_tenant(empresa) do
       tienda = Tienda.sole
-      assert_equal [ "pro", { "inventario" => true, "reportes" => false } ], [ tienda.plan, tienda.modulos ]
+      assert_equal [ "pro", { "inventario" => true, "reportes" => false, "demo" => false } ], [ tienda.plan, tienda.modulos ]
       assert tienda.modulo?(:inventario)
       refute tienda.modulo?(:reportes)
       assert_equal 1, tienda.bodegas.count
@@ -76,7 +76,7 @@ class Admin::PlataformaTest < ActionDispatch::IntegrationTest
     patch plataforma_empresa_tienda_path(empresas(:principal), tiendas(:norte)),
           params: { tienda: { plan: "total", modulos_activos: [ "", "inventario", "reportes" ] } }
     assert_redirected_to plataforma_empresa_path(empresas(:principal))
-    assert_equal [ "total", { "inventario" => true, "otro" => true, "reportes" => true } ],
+    assert_equal [ "total", { "inventario" => true, "otro" => true, "reportes" => true, "demo" => false } ],
                  sin_tenant { tiendas(:norte).reload.values_at(:plan, :modulos) }
 
     patch plataforma_empresa_tienda_path(empresas(:principal), tiendas(:norte)), params: { tienda: { plan: "basico", modulos_activos: [ "" ] } }
