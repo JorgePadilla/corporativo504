@@ -1,0 +1,38 @@
+<%# Panel "Cotización lista" después de guardar una cotización desde caja: sin CAI, sin pago ni movimiento de stock. %>
+<div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/35 p-6 backdrop-blur-[3px]"
+     data-pos--venta-target="cotizacionLista" data-action="keydown.esc@window->pos--venta#nuevaVenta">
+  <div class="animate-anillo flex w-[420px] max-w-full flex-col items-center gap-2.5 rounded-3xl bg-superficie p-8 text-center shadow-[0_40px_80px_-30px_rgb(79_70_229/0.6)]"
+       role="dialog" aria-modal="true" aria-labelledby="cotizacion-lista-titulo" id="cotizacion-lista">
+    <svg width="72" height="72" viewBox="0 0 76 76" aria-hidden="true">
+      <circle cx="38" cy="38" r="34" class="fill-primario-suave stroke-primario" stroke-width="3"/>
+      <path class="pos-check stroke-primario" d="M24 39l9 9 19-20" fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <h2 class="mt-1 font-display text-2xl font-bold" id="cotizacion-lista-titulo">Cotización guardada</h2>
+    <p class="text-tenue">Proforma <span class="cifra font-semibold text-texto" id="cotizacion-lista-numero"><%= cotizacion.referencia %></span></p>
+    <p class="text-sm text-tenue"><%= cotizacion.cliente_nombre %><%= " · RTN #{cotizacion.cliente_rtn}" if cotizacion.cliente_rtn %></p>
+    <strong class="cifra font-display text-4xl text-primario" id="cotizacion-lista-total"><%= lempiras(cotizacion.total_centavos) %></strong>
+    <p class="text-xs font-medium text-aviso">Sin validez fiscal · Válida hasta el <%= cotizacion.vence_el.strftime("%d/%m/%Y") %> · No consumió CAI ni descontó inventario</p>
+
+    <dl class="cifra mt-1 grid w-full grid-cols-[1fr_auto] gap-x-3 gap-y-1 rounded-xl bg-fondo/70 px-4 py-3 text-left text-[13px] text-tenue">
+      <dt>Importe exento</dt><dd class="text-right"><%= lempiras(cotizacion.subtotal_exento_centavos) %></dd>
+      <dt>Gravado 15 %</dt><dd class="text-right"><%= lempiras(cotizacion.subtotal_g15_centavos) %></dd>
+      <dt>ISV 15 %</dt><dd class="text-right"><%= lempiras(cotizacion.isv15_centavos) %></dd>
+      <dt>Gravado 18 %</dt><dd class="text-right"><%= lempiras(cotizacion.subtotal_g18_centavos) %></dd>
+      <dt>ISV 18 %</dt><dd class="text-right"><%= lempiras(cotizacion.isv18_centavos) %></dd>
+      <dt>Descuentos</dt><dd class="text-right"><%= lempiras(cotizacion.descuento_centavos) %></dd>
+    </dl>
+
+    <div class="mt-2 grid w-full grid-cols-2 gap-2">
+      <%= link_to "Imprimir (80 mm)", imprimir_pos_cotizacion_path(cotizacion, desde: "pos"),
+                  target: "_blank", rel: "noopener", data: { turbo: false },
+                  class: "boton-secundario min-h-11 justify-center" %>
+      <%= link_to "PDF Carta", pos_cotizacion_path(cotizacion, format: :pdf),
+                  target: "_blank", rel: "noopener", data: { turbo: false },
+                  class: "boton-secundario min-h-11 justify-center" %>
+    </div>
+    <div class="flex w-full gap-2">
+      <%= link_to "Ver cotización", pos_cotizacion_path(cotizacion), class: "boton-secundario min-h-11 flex-1 justify-center" %>
+      <button type="button" autofocus class="boton-primario min-h-11 flex-1 justify-center" data-action="pos--venta#nuevaVenta">Nueva venta</button>
+    </div>
+  </div>
+</div>

@@ -175,6 +175,20 @@
   lo declarado: toda venta se factura con CAI (Art. 9, `docs/SAR.md`); al cliente sin RTN, factura a consumidor final.
   Si hace falta un documento que no sea venta, sería una cotización o proforma, que no mueve inventario.
 
+## Cotizaciones / proformas y elección en caja (9 de diciembre de 2026)
+- **Selector explícito en caja (`Consumidor Final` vs. `Con RTN`):** antes de cobrar e imprimir, el cajero indica si la
+  venta va a consumidor final o con RTN (14 dígitos + razón social obligatorios en modo `Con RTN`). Ambas son Factura
+  (01) con CAI.
+- **Cotizaciones / proformas (`cotizaciones`, `cotizacion_items`):** correlativo propio por empresa (`COT-000001`),
+  vigencia por defecto de **15 días** (1 a 90), impresión en **80 mm** y en **PDF tamaño carta** (mayoreo), siempre con
+  la leyenda **`COTIZACIÓN / PROFORMA — SIN VALIDEZ FISCAL`** y sin CAI.
+- **Sin movimiento fiscal ni de stock al cotizar:** emitir una cotización no avanza `series_documento`, no registra
+  `pagos` ni `movimientos_inventario`, y no entra a los cierres ni a los reportes del SAR.
+- **Conversión en un clic a Factura (01):** al cargar la cotización en una caja abierta y cobrarla, consume el siguiente
+  número de CAI, mueve el kardex, entra al arqueo y marca la cotización como `facturada` (`factura_id`) dentro de la
+  misma transacción. Si la cotización sigue vigente y el precio del catálogo subió, el sistema ajusta
+  `descuento_centavos` al precargar para mantener el neto cotizado.
+
 ## Consola de super admin (9 de diciembre de 2026)
 - El super usuario es un usuario plataforma (`usuarios.plataforma`): en producción, el correo de Jorge. Se crea con
   `plataforma:crear_usuario`, que pide la contraseña por la terminal.

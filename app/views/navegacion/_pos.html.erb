@@ -1,2 +1,4 @@
 <%# Menú del frente pos: lo edita ese frente. Se muestra si NavegacionPolicy#pos? lo permite. %>
-<%= enlace_navegacion "Punto de venta", pos_root_path, icono: :caja %>
+<%= enlace_navegacion "Punto de venta", pos_root_path, icono: :caja,
+      activo: request.path == pos_root_path || request.path.start_with?("/pos/cajas") %>
+<%= enlace_navegacion "Cotizaciones", pos_cotizaciones_path, icono: :cotizacion %>

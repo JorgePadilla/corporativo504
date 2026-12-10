@@ -1,0 +1,82 @@
+<% content_for :title, "Cotizaciones" %>
+<%= render PageHeaderComponent.new(
+      titulo: "Cotizaciones",
+      subtitulo: "Proformas sin validez fiscal · no consumen CAI ni descuentan inventario hasta facturarse"
+    ) do |c| %>
+  <% c.with_acciones do %>
+    <%= link_to "Punto de venta", pos_root_path, class: "boton-primario" %>
+  <% end %>
+<% end %>
+
+<%= form_with url: pos_cotizaciones_path, method: :get, id: "filtros-cotizaciones",
+      class: "tarjeta animate-entra grid grid-cols-2 gap-3 p-4 md:grid-cols-4 xl:grid-cols-6",
+      data: { turbo_frame: "_top" } do |f| %>
+  <div>
+    <%= f.label :desde, "Desde", class: "etiqueta" %>
+    <%= f.date_field :desde, value: @filtros.desde, class: "campo" %>
+  </div>
+  <div>
+    <%= f.label :hasta, "Hasta", class: "etiqueta" %>
+    <%= f.date_field :hasta, value: @filtros.hasta, class: "campo" %>
+  </div>
+  <% if @filtros.tiendas_opciones.size > 1 %>
+    <div>
+      <%= f.label :tienda_id, "Tienda", class: "etiqueta" %>
+      <%= f.select :tienda_id,
+            options_from_collection_for_select(@filtros.tiendas_opciones, :id, :nombre, @filtros.tienda_id),
+            { include_blank: "Todas" }, class: "campo" %>
+    </div>
+  <% end %>
+  <div>
+    <%= f.label :estado, "Estado", class: "etiqueta" %>
+    <%= f.select :estado, options_for_select(Pos::FiltroCotizaciones::ESTADOS.invert, @filtros.estado),
+          { include_blank: "Todos" }, class: "campo" %>
+  </div>
+  <div class="col-span-2 md:col-span-2 xl:col-span-1">
+    <%= f.label :q, "Buscar", class: "etiqueta" %>
+    <%= f.search_field :q, value: @filtros.q, placeholder: "COT-000001, cliente o RTN", class: "campo" %>
+  </div>
+  <div class="col-span-2 flex items-end gap-2 md:col-span-2 xl:col-span-1">
+    <%= f.submit "Filtrar", name: nil, class: "boton-primario w-full" %>
+    <% if @filtros.activos? %>
+      <%= link_to "Limpiar", pos_cotizaciones_path, class: "boton-secundario" %>
+    <% end %>
+  </div>
+<% end %>
+
+<p class="text-sm text-tenue" id="conteo-cotizaciones">
+  <%= pluralize(@total_encontradas, "cotización", plural: "cotizaciones") %>
+  del <%= l(@filtros.desde, format: "%d/%m/%Y") %><%= " al #{l(@filtros.hasta, format: "%d/%m/%Y")}" if @filtros.hasta != @filtros.desde %>
+  <% if @total_encontradas > @cotizaciones.size %>· se muestran las <%= @cotizaciones.size %> más recientes<% end %>
+</p>
+
+<%= render TablaComponent.new(
+      filas: @cotizaciones,
+      id: "cotizaciones",
+      vacio: "No hay cotizaciones con estos filtros. Puede guardar una desde el carrito de cualquier caja abierta."
+    ) do |t| %>
+  <% t.columna("Número") { |cot| link_to cot.referencia, pos_cotizacion_path(cot), class: "cifra whitespace-nowrap font-semibold text-primario hover:underline" } %>
+  <% t.columna("Fecha") { |cot| fecha_hora_pos(cot.created_at) } %>
+  <% t.columna("Válida hasta") { |cot| tag.span(cot.vence_el.strftime("%d/%m/%Y"), class: "cifra") } %>
+  <% t.columna("Tienda") { |cot| cot.tienda.nombre } %>
+  <% t.columna("Cliente") do |cot| %>
+    <%= safe_join([ cot.cliente_nombre, (tag.span(" RTN #{cot.cliente_rtn}", class: "text-tenue") if cot.cliente_rtn) ].compact) %>
+  <% end %>
+  <% t.columna("Estado") { |cot| badge_estado_cotizacion(cot) } %>
+  <% t.columna("Total", alinear: :derecha) { |cot| render MoneyComponent.new(centavos: cot.total_centavos) } %>
+  <% t.columna("") do |cot| %>
+    <div class="flex flex-wrap items-center justify-end gap-2.5 text-sm font-medium">
+      <%= link_to "80 mm", imprimir_pos_cotizacion_path(cot), target: "_blank", rel: "noopener" %>
+      <%= link_to "PDF", pos_cotizacion_path(cot, format: :pdf), target: "_blank", rel: "noopener" %>
+      <% if cot.estado_abierta? && (caja_disp = @cajas_por_tienda[cot.tienda_id]&.first) %>
+        <%= link_to "Facturar", pos_venta_path(caja_disp, cotizacion: cot.id), class: "text-primario font-semibold" %>
+      <% elsif cot.estado_facturada? && cot.factura %>
+        <% if (ruta_fac = ruta_ver_factura(cot.factura)) %>
+          <%= link_to cot.factura.numero, ruta_fac, class: "cifra text-exito" %>
+        <% else %>
+          <span class="cifra text-exito"><%= cot.factura.numero %></span>
+        <% end %>
+      <% end %>
+    </div>
+  <% end %>
+<% end %>

@@ -24,7 +24,7 @@
                     data: { turbo_frame: "pos-productos", pos__venta_target: "busquedaForm" } do %>
         <label class="flex h-12 items-center gap-2.5 rounded-2xl border border-borde bg-superficie px-3.5 focus-within:border-primario focus-within:ring-2 focus-within:ring-primario/30">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="text-tenue" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
-          <input type="search" name="q" autocomplete="off" <%= "autofocus" unless @venta %> placeholder="Buscar producto o escanear código"
+          <input type="search" name="q" autocomplete="off" <%= "autofocus" unless @venta || @cotizacion_lista %> placeholder="Buscar producto o escanear código"
                  aria-label="Buscar producto o escanear código"
                  class="flex-1 border-0 bg-transparent text-[15px] text-texto outline-none placeholder:text-tenue focus:ring-0"
                  data-pos--venta-target="busqueda"
@@ -42,4 +42,5 @@
   </div>
 
   <%= render "pos/ventas/venta_lista", venta: @venta if @venta %>
+  <%= render "pos/ventas/cotizacion_lista", cotizacion: @cotizacion_lista if @cotizacion_lista %>
 </div>
