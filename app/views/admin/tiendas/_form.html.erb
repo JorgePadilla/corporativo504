@@ -39,6 +39,7 @@
         <%= hidden_field_tag "tienda[modulos_activos][]", "", id: nil %>
         <div class="flex flex-wrap gap-4">
           <% Tienda::Administracion::MODULOS.each do |modulo| %>
+            <% next unless plataforma || Tienda::Administracion::MODULOS_SOLO_PLATAFORMA.exclude?(modulo) %>
             <label class="flex items-center gap-2 text-sm">
               <%= check_box_tag "tienda[modulos_activos][]", modulo, tienda.modulo?(modulo), id: "tienda_modulo_#{modulo}",
                     class: "size-4 rounded border-borde text-primario" %>

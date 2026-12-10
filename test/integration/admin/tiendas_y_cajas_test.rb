@@ -55,6 +55,12 @@ class Admin::TiendasYCajasTest < ActionDispatch::IntegrationTest
     assert_equal "001", sin_tenant { tiendas(:norte).reload.establecimiento }
   end
 
+  test "el módulo demo no aparece al editar la tienda desde el admin (solo lo marca la consola plataforma)" do
+    get edit_admin_tienda_path(tiendas(:centro))
+    assert_response :success
+    assert_select "#tienda_modulo_demo", count: 0
+  end
+
   test "una tienda o caja de otra empresa no se ve ni se cambia (404)" do
     get edit_admin_tienda_path(tiendas(:segunda))
     assert_response :not_found

@@ -144,6 +144,19 @@ class Plataforma::PanelIntegracionTest < ActionDispatch::IntegrationTest
     assert_equal [ "total", [] ], sin_tenant { [ tiendas(:norte).reload.plan, tiendas(:norte).modulos_activos ] }
   end
 
+  test "editar tienda: la consola plataforma ve el checkbox demo y el admin de la empresa no" do
+    iniciar_sesion(usuarios(:plataforma))
+    get edit_plataforma_empresa_tienda_path(empresas(:principal), tiendas(:centro))
+    assert_response :success
+    assert_select "#tienda_modulo_demo"
+
+    cerrar_sesion
+    iniciar_sesion(usuarios(:admin))
+    get edit_admin_tienda_path(tiendas(:centro))
+    assert_response :success
+    assert_select "#tienda_modulo_demo", count: 0
+  end
+
   test "pestaña Usuarios: todas las membresías con rol, tienda, activa y último acceso en hora de Honduras" do
     usuarios(:supervisor).update_column(:ultimo_acceso_at, Time.utc(2026, 12, 9, 2, 30)) # 8 de diciembre, 20:30 en Honduras
     iniciar_sesion(usuarios(:plataforma))
