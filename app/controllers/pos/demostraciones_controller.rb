@@ -8,7 +8,7 @@ class Pos::DemostracionesController < Pos::BaseController
     @ticket = Pos::DemoTicket.new(
       caja: @caja,
       numero: texto_param(:numero_demo),
-      lineas: lineas_del_carrito!(verbo: "el demo")
+      lineas: lineas_del_carrito!(verbo: "del demo")
     ).calcular!
     @autoimprimir = true
     render layout: "print"

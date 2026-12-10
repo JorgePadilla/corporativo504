@@ -6,7 +6,11 @@
   cliente es fijo CONSUMIDOR FINAL y no hay sección de pagos (el demo no registra pagos).
 %>
 <% emisor = @caja.tienda.empresa.emisor(tienda: @caja.tienda) %>
-<% etiquetas_isv = { "exento" => "Exento", "g15" => "Gravado 15%", "g18" => "Gravado 18%" } %>
+<%# El label de cada tratamiento sale de invoicehn (Invoicehn::TaxTreatment), igual que la factura real. %>
+<% etiquetas_isv = { "exento" => Invoicehn::TaxTreatment::EXENTO.label,
+                    "exonerado" => Invoicehn::TaxTreatment::EXONERADO.label,
+                    "g15" => Invoicehn::TaxTreatment::GRAVADO_15.label,
+                    "g18" => Invoicehn::TaxTreatment::GRAVADO_18.label } %>
 <% content_for :title, "Ticket demo #{@ticket.numero}" %>
 <% content_for :head do %>
   <link rel="icon" href="/icon.png" type="image/png">

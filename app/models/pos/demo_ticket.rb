@@ -4,8 +4,8 @@
 #
 # El número lo escribe el usuario (máx. 20 caracteres) y el ticket lo muestra como el correlativo completo de la
 # caja (p. ej. 000-001-01-00000120), igual que la factura real. Las verificaciones de líneas y el manejo de montos
-# duplican a Cotizacion::Registro#verificar_lineas! y #centavos_de_money a propósito: cotizaciones está congelada
-# (docs/CONTRATOS.md) y el demo no la toca.
+# duplican a Cotizacion::Registro#verificar_lineas! y #centavos_de_money a propósito: son del mismo frente pos y
+# el demo no las toca para no regresionar las cotizaciones que ya están en producción.
 class Pos::DemoTicket
   FORMATO_NUMERO = /\A[0-9A-Za-z\- ]{1,20}\z/
 
@@ -60,6 +60,11 @@ class Pos::DemoTicket
 
       @lineas.map do |linea|
         producto = linea.fetch(:producto)
+        # El controlador ya garantiza el tenant, pero por defensa en profundidad el ticket rechaza un producto
+        # que no sea de la empresa de la caja (como Ventas::Cobrar con la cotización).
+        unless producto.empresa_id == @caja.empresa_id
+          raise Ventas::Error, "#{producto.nombre} no pertenece a la empresa de esta caja."
+        end
         cantidad = linea.fetch(:cantidad_milesimas)
         descuento = linea.fetch(:descuento_centavos, 0) || 0
         unless cantidad.is_a?(Integer) && descuento.is_a?(Integer)

@@ -105,4 +105,37 @@ class Pos::DemoTicketTest < ActiveSupport::TestCase
       assert_match(/entera/, error.message)
     end
   end
+
+  test "rechaza el carrito vacío" do
+    con_demo(true)
+    con_tenant(empresas(:principal)) do
+      error = assert_raises(Ventas::Error) do
+        Pos::DemoTicket.new(caja: cajas(:caja1), numero: "1", lineas: []).calcular!
+      end
+      assert_match(/Agregue al menos un producto/, error.message)
+    end
+  end
+
+  test "rechaza el total 0 (descuento igual al valor de la línea)" do
+    con_demo(true)
+    con_tenant(empresas(:principal)) do
+      lineas = [ { producto: productos(:arroz), cantidad_milesimas: 2_000, descuento_centavos: 4300 } ]
+      error = assert_raises(Ventas::Error) do
+        Pos::DemoTicket.new(caja: cajas(:caja1), numero: "1", lineas: lineas).calcular!
+      end
+      assert_match(/total del ticket demo/, error.message)
+    end
+  end
+
+  test "rechaza un producto de otra empresa (defensa en profundidad)" do
+    con_demo(true)
+    clavos = sin_tenant { productos(:clavos) }
+    con_tenant(empresas(:principal)) do
+      lineas = [ { producto: clavos, cantidad_milesimas: 1_000, descuento_centavos: 0 } ]
+      error = assert_raises(Ventas::Error) do
+        Pos::DemoTicket.new(caja: cajas(:caja1), numero: "1", lineas: lineas).calcular!
+      end
+      assert_match(/no pertenece a la empresa/, error.message)
+    end
+  end
 end
