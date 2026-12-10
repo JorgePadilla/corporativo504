@@ -6,5 +6,13 @@ scope "pos", module: "pos", as: "pos" do
   get "cajas/:caja_id", to: "ventas#show", as: :venta
   get "cajas/:caja_id/productos", to: "productos#index", as: :productos
   post "cajas/:caja_id/cobros", to: "cobros#create", as: :cobros
+  post "cajas/:caja_id/cotizaciones", to: "cotizaciones#create", as: :caja_cotizaciones
   get "clientes", to: "clientes#index", as: :clientes
+
+  resources :cotizaciones, only: %i[index show] do
+    member do
+      get :imprimir
+      post :cancelar
+    end
+  end
 end

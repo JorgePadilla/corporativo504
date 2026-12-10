@@ -489,3 +489,17 @@ Los tres pueden tocar `config/locales/inventario.es.yml` (agregar claves, no cam
   manual debe llevar `orden_consumo_id`**. `Facturacion::NotaCredito` no devuelve stock de un servicio ni de sus insumos.
 - **Compras y consumo:** `Compra` y `OrdenConsumo` agrupan sus movimientos (`compra_id` y `orden_consumo_id`). El kardex
   enlaza cada movimiento a su documento.
+
+## Cotizaciones / proformas (9 de diciembre de 2026)
+
+Esquema en `20261210000024_create_cotizaciones.rb` (`cotizaciones`, `cotizacion_items`, ambas con `acts_as_tenant :empresa`).
+Frente dueño: **pos**.
+
+- `Cotizacion` (`Cotizacion::Registro`): correlativo `COT-%06d` por empresa, estados `abierta | facturada | cancelada`
+  (prefijo `estado_`), inmutable tras emitirse salvo las transiciones `facturar!(factura)` y `cancelar!`.
+- No consume CAI (`series_documento`), no crea `Pago` ni `MovimientoInventario`, y no participa en `v_cierre_sesion`,
+  `v_ventas_diarias` ni exportaciones del SAR.
+- Costura con cobro: `Ventas::Cobrar#cobrar!` acepta `cotizacion: nil` opcional y marca `cotizacion.facturar!(factura)`
+  dentro de `Factura.transaction`.
+- Rutas bajo `/pos`: `POST /pos/cajas/:caja_id/cotizaciones` y `resources :cotizaciones, only: %i[index show]` con
+  `get :imprimir` (80 mm, layout `print`), `show.pdf` (PDF carta) y `post :cancelar`. Permiso: `vender` (`CotizacionPolicy`).

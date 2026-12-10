@@ -21,6 +21,7 @@ module NavegacionHelper
   ICONOS = {
     panel: "M3 12l9-9 9 9M5 10v10h14V10",
     caja: "M3 6h18v12H3zM3 10h18M8 15h3",
+    cotizacion: "M9 3h6v3H9zM7 4.5H5V21h14V4.5h-2M9 11h6M9 15h4",
     cierre: "M9 11l3 3 8-8M20 12v7a2 2 0 01-2 2H6a2 2 0 01-2-2V5a2 2 0 012-2h9",
     inventario: "M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8",
     reportes: "M21.2 15.9A10 10 0 118 2.8M22 12A10 10 0 0012 2v10z", # pastel

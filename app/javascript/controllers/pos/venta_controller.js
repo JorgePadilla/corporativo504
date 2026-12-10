@@ -1,8 +1,9 @@
 import { Controller } from "@hotwired/stimulus"
 
-// Pantalla de venta (pos--venta): carrito, búsqueda/escaneo, forma de pago, efectivo y vuelto.
+// Pantalla de venta (pos--venta): carrito, búsqueda/escaneo, selector Consumidor Final vs. Con RTN, forma de pago,
+// efectivo/vuelto, COBRAR (Factura 01 con CAI) y Guardar cotización (proforma sin CAI).
 // Todo en enteros: centavos y milésimas (nunca parseFloat). Lo que se ve aquí es una ayuda para el cajero; al
-// cobrar, el servidor toma los precios del catálogo y la factura la calcula invoicehn.
+// cobrar o cotizar, el servidor toma los precios del catálogo y los montos los calcula invoicehn.
 //
 // Línea del carrito: { id, nombre, codigo, precio (centavos), unidad, isv, mil (milésimas), desc (centavos),
 //                      cantidadTexto, descuentoTexto, error }
@@ -47,12 +48,14 @@ export function valorLinea(precio, mil) {
 export default class extends Controller {
   static targets = [ "busqueda", "busquedaForm", "frame", "lineas", "plantilla", "vacio", "total", "totalBoton",
                      "articulos", "descuentos", "forma", "panelEfectivo", "panelReferencia", "recibido", "vuelto",
-                     "cobrar", "formulario", "clienteDocumento", "clienteNombre", "clienteAviso", "ventaLista" ]
+                     "cobrar", "cotizar", "formulario", "tipoCliente", "clienteDocumento", "clienteNombre",
+                     "clienteAviso", "ventaLista", "cotizacionLista" ]
   static values = { lineas: Array, umbralIdentidad: Number, bloqueado: Boolean, clientesUrl: String, productosUrl: String }
 
   connect() {
     this.carrito = this.lineasValue.map((l) => this.nuevaLinea(l, l.cantidad, l.descuento))
     this.enviando = false
+    this.clienteRegistrado = null
     this.cambiarForma()
     this.pintar()
   }
@@ -191,24 +194,50 @@ export default class extends Controller {
 
   // --- Cliente y pago --------------------------------------------------------------------------------------
 
+  get tipoCliente() {
+    return this.tipoClienteTargets.find((r) => r.checked)?.value || "consumidor_final"
+  }
+
+  cambiarTipoCliente() {
+    const modoRtn = this.tipoCliente === "rtn"
+    this.clienteDocumentoTarget.placeholder = modoRtn ? "08019005123499" : "CONSUMIDOR FINAL"
+    this.clienteNombreTarget.placeholder = modoRtn ? "Razón social obligatoria" : "Opcional"
+    const digitos = this.clienteDocumentoTarget.value.replace(/[\s-]/g, "")
+    if (!modoRtn && /^\d{14}$/.test(digitos)) {
+      this.clienteDocumentoTarget.value = ""
+      this.clienteNombreTarget.value = ""
+      this.clienteRegistrado = null
+    } else if (modoRtn && !digitos) {
+      this.clienteDocumentoTarget.focus()
+    }
+    this.actualizar()
+  }
+
   async buscarCliente() {
     const digitos = this.clienteDocumentoTarget.value.replace(/[\s-]/g, "")
-    this.actualizar()
-    if (!/^\d{14}$/.test(digitos)) return
+    this.clienteRegistrado = null
+    if (!/^\d{14}$/.test(digitos)) {
+      this.actualizar()
+      return
+    }
     try {
       const url = `${this.clientesUrlValue}?documento=${encodeURIComponent(digitos)}`
       const respuesta = await fetch(url, { headers: { Accept: "application/json" } })
-      if (!respuesta.ok) return
+      if (!respuesta.ok) {
+        this.actualizar()
+        return
+      }
       const cliente = await respuesta.json()
       if (cliente.encontrado) {
         if (!this.clienteNombreTarget.value.trim()) this.clienteNombreTarget.value = cliente.nombre
-        this.clienteAvisoTarget.textContent = `Cliente registrado: ${cliente.nombre}`
+        this.clienteRegistrado = `Cliente registrado: ${cliente.nombre}`
       } else {
-        this.clienteAvisoTarget.textContent = "RTN nuevo: escriba el nombre o razón social; se registra al cobrar."
+        this.clienteRegistrado = "RTN nuevo: escriba el nombre o razón social; se registra al emitir."
       }
     } catch (_error) {
-      // Sin red: el servidor decide al cobrar.
+      // Sin red: el servidor decide al cobrar o cotizar.
     }
+    this.actualizar()
   }
 
   get forma() { return this.formaTargets.find((r) => r.checked)?.value || "efectivo" }
@@ -299,29 +328,54 @@ export default class extends Controller {
     this.vueltoTarget.classList.toggle("text-error", vuelto === null || vuelto < 0)
     this.vueltoTarget.classList.toggle("text-exito", vuelto !== null && vuelto >= 0)
 
-    const grande = total > this.umbralIdentidadValue
-    this.clienteAvisoTarget.classList.toggle("text-aviso", grande)
-    this.clienteAvisoTarget.classList.toggle("font-medium", grande)
-    if (grande) {
+    const modoRtn = this.tipoCliente === "rtn"
+    const digitosDoc = this.clienteDocumentoTarget.value.replace(/[\s-]/g, "")
+    const nombreCliente = this.clienteNombreTarget.value.trim()
+    const rtnValido = /^\d{14}$/.test(digitosDoc)
+    const rtnIncompleto = modoRtn && (!rtnValido || !nombreCliente)
+    const grande = !modoRtn && total > this.umbralIdentidadValue
+
+    this.clienteAvisoTarget.classList.toggle("text-aviso", grande || rtnIncompleto)
+    this.clienteAvisoTarget.classList.toggle("font-medium", grande || rtnIncompleto)
+    if (modoRtn) {
+      if (!rtnValido) {
+        this.clienteAvisoTarget.textContent = "Con RTN: ingrese un RTN válido de 14 dígitos."
+      } else if (!nombreCliente) {
+        this.clienteAvisoTarget.textContent = this.clienteRegistrado || "Con RTN: escriba el nombre o razón social del cliente."
+      } else {
+        this.clienteAvisoTarget.textContent = this.clienteRegistrado || "Documento con RTN listo para emitir."
+      }
+    } else if (grande) {
       this.clienteAvisoTarget.textContent = "Venta mayor de L 10,000.00: el nombre y la identidad (o el RTN) son obligatorios."
+    } else if (this.clienteRegistrado && rtnValido) {
+      this.clienteAvisoTarget.textContent = this.clienteRegistrado
+    } else {
+      this.clienteAvisoTarget.textContent = "RTN (14 dígitos) o identidad (13). Opcional hasta L 10,000.00."
     }
 
     const conErrores = this.carrito.some((l) => l.error)
     const noAlcanza = efectivo && (vuelto === null || vuelto < 0)
-    this.cobrarTarget.disabled = this.bloqueadoValue || this.enviando || this.carrito.length === 0 ||
-                                 total <= 0 || conErrores || noAlcanza
+    const baseInvalida = this.enviando || this.carrito.length === 0 || total <= 0 || conErrores || rtnIncompleto
+    this.cobrarTarget.disabled = this.bloqueadoValue || baseInvalida || noAlcanza
+    if (this.hasCotizarTarget) {
+      this.cotizarTarget.disabled = baseInvalida
+    }
   }
 
-  // --- Cobrar ----------------------------------------------------------------------------------------------
+  // --- Cobrar o cotizar ------------------------------------------------------------------------------------
 
-  // Un solo envío: el botón se deshabilita al primer clic y el servidor descarta la repetida (token_cobro).
+  // Un solo envío: revisa el botón que disparó el submit (`COBRAR` o `Guardar cotización`).
   cobrar(evento) {
-    if (this.enviando || this.cobrarTarget.disabled) {
+    const boton = evento.submitter || this.cobrarTarget
+    if (this.enviando || boton.disabled) {
       evento.preventDefault()
       return
     }
     this.enviando = true
-    requestAnimationFrame(() => { this.cobrarTarget.disabled = true })
+    requestAnimationFrame(() => {
+      this.cobrarTarget.disabled = true
+      if (this.hasCotizarTarget) this.cotizarTarget.disabled = true
+    })
   }
 
   // La respuesta llegó (o falló la red): se puede volver a intentar.
@@ -331,10 +385,12 @@ export default class extends Controller {
   }
 
   nuevaVenta() {
-    if (!this.hasVentaListaTarget) return
-    this.ventaListaTarget.remove()
+    if (this.hasVentaListaTarget) this.ventaListaTarget.remove()
+    if (this.hasCotizacionListaTarget) this.cotizacionListaTarget.remove()
     const url = new URL(window.location.href)
     url.searchParams.delete("venta")
+    url.searchParams.delete("cotizacion_lista")
+    url.searchParams.delete("cotizacion")
     window.history.replaceState(window.history.state, "", url)
     this.busquedaTarget.focus()
   }

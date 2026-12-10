@@ -6,8 +6,6 @@ FOREIGN KEY ("empresa_id")
 , CONSTRAINT tiendas_establecimiento_3 CHECK (length(establecimiento) = 3), CONSTRAINT tiendas_plan CHECK (plan IN ('basico','pro','total')), CONSTRAINT tiendas_modulos_json CHECK (json_valid(modulos)), CONSTRAINT tiendas_activa_bool CHECK (activa IN (0,1)));
 CREATE INDEX "index_tiendas_on_empresa_id" ON "tiendas" ("empresa_id");
 CREATE UNIQUE INDEX "index_tiendas_on_empresa_id_and_establecimiento" ON "tiendas" ("empresa_id", "establecimiento");
-CREATE TABLE "usuarios" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "nombre" varchar NOT NULL, "email" varchar COLLATE "NOCASE" NOT NULL, "password_digest" varchar NOT NULL, "activo" boolean DEFAULT TRUE NOT NULL, "plataforma" boolean DEFAULT FALSE NOT NULL, "created_at" datetime(6) NOT NULL, "updated_at" datetime(6) NOT NULL, "ultimo_acceso_at" datetime(6), "clave_creada_at" datetime(6), "invitado_at" datetime(6), CONSTRAINT usuarios_activo_bool CHECK (activo IN (0,1)), CONSTRAINT usuarios_plataforma_bool CHECK (plataforma IN (0,1)));
-CREATE UNIQUE INDEX "index_usuarios_on_email" ON "usuarios" ("email");
 CREATE TABLE "membresias" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "usuario_id" integer NOT NULL, "empresa_id" integer NOT NULL, "rol" varchar NOT NULL, "tienda_id" integer, "activa" boolean DEFAULT TRUE NOT NULL, "created_at" datetime(6) NOT NULL, "updated_at" datetime(6) NOT NULL, CONSTRAINT "fk_rails_fd33c0f6b2"
 FOREIGN KEY ("usuario_id")
   REFERENCES "usuarios" ("id")
@@ -188,10 +186,6 @@ FROM facturas
 WHERE estado = 'emitida' AND tipo_documento = '01'
 GROUP BY empresa_id, tienda_id, date(created_at, '-6 hours')
 /* v_ventas_diarias(empresa_id,tienda_id,fecha,num_facturas,exento,exonerado,gravado15,gravado18,isv15,isv18,descuentos,total) */
-/* v_ventas_diarias(empresa_id,tienda_id,fecha,num_facturas,exento,exonerado,gravado15,gravado18,isv15,isv18,descuentos,total) */
-/* v_ventas_diarias(empresa_id,tienda_id,fecha,num_facturas,exento,exonerado,gravado15,gravado18,isv15,isv18,descuentos,total) */
-/* v_ventas_diarias(empresa_id,tienda_id,fecha,num_facturas,exento,exonerado,gravado15,gravado18,isv15,isv18,descuentos,total) */
-/* v_ventas_diarias(empresa_id,tienda_id,fecha,num_facturas,exento,exonerado,gravado15,gravado18,isv15,isv18,descuentos,total) */
 /* v_ventas_diarias(empresa_id,tienda_id,fecha,num_facturas,exento,exonerado,gravado15,gravado18,isv15,isv18,descuentos,total) */;
 CREATE VIEW v_notas_credito_diarias AS
 SELECT
@@ -209,10 +203,6 @@ SELECT
 FROM facturas
 WHERE estado = 'emitida' AND tipo_documento = '06'
 GROUP BY empresa_id, tienda_id, date(created_at, '-6 hours')
-/* v_notas_credito_diarias(empresa_id,tienda_id,fecha,num_notas,exento,exonerado,gravado15,gravado18,isv15,isv18,descuentos,total) */
-/* v_notas_credito_diarias(empresa_id,tienda_id,fecha,num_notas,exento,exonerado,gravado15,gravado18,isv15,isv18,descuentos,total) */
-/* v_notas_credito_diarias(empresa_id,tienda_id,fecha,num_notas,exento,exonerado,gravado15,gravado18,isv15,isv18,descuentos,total) */
-/* v_notas_credito_diarias(empresa_id,tienda_id,fecha,num_notas,exento,exonerado,gravado15,gravado18,isv15,isv18,descuentos,total) */
 /* v_notas_credito_diarias(empresa_id,tienda_id,fecha,num_notas,exento,exonerado,gravado15,gravado18,isv15,isv18,descuentos,total) */
 /* v_notas_credito_diarias(empresa_id,tienda_id,fecha,num_notas,exento,exonerado,gravado15,gravado18,isv15,isv18,descuentos,total) */;
 CREATE VIEW v_cierre_sesion AS
@@ -254,10 +244,6 @@ FROM (
   LEFT JOIN pagos p    ON p.factura_id = f.id
   GROUP BY s.id
 ) b
-/* v_cierre_sesion(sesion_id,empresa_id,caja_id,tienda_id,usuario_id,fecha,abierta_at,cerrada_at,fondo_inicial_centavos,efectivo,tarjeta,transferencia,credito,devoluciones_efectivo,neto_movimientos,efectivo_esperado_calculado_centavos,efectivo_contado_centavos,efectivo_esperado_guardado_centavos,diferencia_centavos,primera_factura,ultima_factura,anuladas) */
-/* v_cierre_sesion(sesion_id,empresa_id,caja_id,tienda_id,usuario_id,fecha,abierta_at,cerrada_at,fondo_inicial_centavos,efectivo,tarjeta,transferencia,credito,devoluciones_efectivo,neto_movimientos,efectivo_esperado_calculado_centavos,efectivo_contado_centavos,efectivo_esperado_guardado_centavos,diferencia_centavos,primera_factura,ultima_factura,anuladas) */
-/* v_cierre_sesion(sesion_id,empresa_id,caja_id,tienda_id,usuario_id,fecha,abierta_at,cerrada_at,fondo_inicial_centavos,efectivo,tarjeta,transferencia,credito,devoluciones_efectivo,neto_movimientos,efectivo_esperado_calculado_centavos,efectivo_contado_centavos,efectivo_esperado_guardado_centavos,diferencia_centavos,primera_factura,ultima_factura,anuladas) */
-/* v_cierre_sesion(sesion_id,empresa_id,caja_id,tienda_id,usuario_id,fecha,abierta_at,cerrada_at,fondo_inicial_centavos,efectivo,tarjeta,transferencia,credito,devoluciones_efectivo,neto_movimientos,efectivo_esperado_calculado_centavos,efectivo_contado_centavos,efectivo_esperado_guardado_centavos,diferencia_centavos,primera_factura,ultima_factura,anuladas) */
 /* v_cierre_sesion(sesion_id,empresa_id,caja_id,tienda_id,usuario_id,fecha,abierta_at,cerrada_at,fondo_inicial_centavos,efectivo,tarjeta,transferencia,credito,devoluciones_efectivo,neto_movimientos,efectivo_esperado_calculado_centavos,efectivo_contado_centavos,efectivo_esperado_guardado_centavos,diferencia_centavos,primera_factura,ultima_factura,anuladas) */
 /* v_cierre_sesion(sesion_id,empresa_id,caja_id,tienda_id,usuario_id,fecha,abierta_at,cerrada_at,fondo_inicial_centavos,efectivo,tarjeta,transferencia,credito,devoluciones_efectivo,neto_movimientos,efectivo_esperado_calculado_centavos,efectivo_contado_centavos,efectivo_esperado_guardado_centavos,diferencia_centavos,primera_factura,ultima_factura,anuladas) */;
 CREATE UNIQUE INDEX "idx_pagos_token_cobro" ON "pagos" ("empresa_id", "token_cobro") WHERE token_cobro IS NOT NULL;
@@ -419,6 +405,8 @@ CREATE INDEX "index_movimientos_caja_chica_on_movimiento_caja_id" ON "movimiento
 CREATE INDEX "index_movimientos_caja_chica_on_caja_chica_id_and_created_at" ON "movimientos_caja_chica" ("caja_chica_id", "created_at");
 CREATE TABLE "empresas" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "razon_social" varchar NOT NULL, "nombre_comercial" varchar, "rtn" varchar, "direccion" varchar, "telefono" varchar, "email" varchar, "activa" boolean DEFAULT TRUE NOT NULL, "created_at" datetime(6) NOT NULL, "updated_at" datetime(6) NOT NULL, "formato_etiqueta" varchar DEFAULT 'qr' NOT NULL, "tamano_etiqueta" varchar DEFAULT '50x25' NOT NULL, "clave_costo" varchar, CONSTRAINT empresas_rtn_14 CHECK (rtn IS NULL OR length(rtn) = 14), CONSTRAINT empresas_activa_bool CHECK (activa IN (0,1)), CONSTRAINT empresas_formato_etiqueta CHECK (formato_etiqueta IN ('qr','code128')), CONSTRAINT empresas_tamano_etiqueta CHECK (tamano_etiqueta IN ('50x25','100x50','100x150')));
 CREATE UNIQUE INDEX "index_empresas_on_rtn" ON "empresas" ("rtn");
+CREATE TABLE "usuarios" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "nombre" varchar NOT NULL, "email" varchar COLLATE "NOCASE" NOT NULL, "password_digest" varchar NOT NULL, "activo" boolean DEFAULT TRUE NOT NULL, "plataforma" boolean DEFAULT FALSE NOT NULL, "created_at" datetime(6) NOT NULL, "updated_at" datetime(6) NOT NULL, "ultimo_acceso_at" datetime(6), "clave_creada_at" datetime(6), "invitado_at" datetime(6), CONSTRAINT usuarios_activo_bool CHECK (activo IN (0,1)), CONSTRAINT usuarios_plataforma_bool CHECK (plataforma IN (0,1)));
+CREATE UNIQUE INDEX "index_usuarios_on_email" ON "usuarios" ("email");
 CREATE TABLE "suscripciones" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "empresa_id" integer NOT NULL, "prueba_hasta" date, "pagado_hasta" date, "monto_mensual_centavos" integer DEFAULT 0 NOT NULL, "ciclo_meses" integer DEFAULT 1 NOT NULL, "suspendida_manual" boolean DEFAULT FALSE NOT NULL, "notas" text, "implementacion_centavos" integer DEFAULT 0 NOT NULL, "implementacion_notas" text, "created_at" datetime(6) NOT NULL, "updated_at" datetime(6) NOT NULL, "ultimo_aviso" varchar, CONSTRAINT "fk_rails_d6c1033085"
 FOREIGN KEY ("empresa_id")
   REFERENCES "empresas" ("id")
@@ -459,7 +447,46 @@ FOREIGN KEY ("empresa_id")
 );
 CREATE INDEX "index_accesos_soporte_on_usuario_id" ON "accesos_soporte" ("usuario_id");
 CREATE INDEX "index_accesos_soporte_on_empresa_id" ON "accesos_soporte" ("empresa_id");
+CREATE TABLE "cotizaciones" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "empresa_id" integer NOT NULL, "tienda_id" integer NOT NULL, "caja_id" integer, "usuario_id" integer NOT NULL, "cliente_id" integer, "factura_id" integer, "numero" integer NOT NULL, "estado" varchar DEFAULT 'abierta' NOT NULL, "cliente_nombre" varchar DEFAULT 'CONSUMIDOR FINAL' NOT NULL, "cliente_rtn" varchar, "cliente_identidad" varchar, "vence_el" date NOT NULL, "subtotal_exento_centavos" integer DEFAULT 0 NOT NULL, "subtotal_exonerado_centavos" integer DEFAULT 0 NOT NULL, "subtotal_g15_centavos" integer DEFAULT 0 NOT NULL, "subtotal_g18_centavos" integer DEFAULT 0 NOT NULL, "isv15_centavos" integer DEFAULT 0 NOT NULL, "isv18_centavos" integer DEFAULT 0 NOT NULL, "descuento_centavos" integer DEFAULT 0 NOT NULL, "total_centavos" integer NOT NULL, "notas" text, "facturada_at" datetime(6), "cancelada_at" datetime(6), "created_at" datetime(6) NOT NULL, "updated_at" datetime(6) NOT NULL, CONSTRAINT "fk_rails_f133725bb2"
+FOREIGN KEY ("empresa_id")
+  REFERENCES "empresas" ("id")
+, CONSTRAINT "fk_rails_6fdffe524a"
+FOREIGN KEY ("tienda_id")
+  REFERENCES "tiendas" ("id")
+, CONSTRAINT "fk_rails_3888da5ea4"
+FOREIGN KEY ("caja_id")
+  REFERENCES "cajas" ("id")
+, CONSTRAINT "fk_rails_4d1af93176"
+FOREIGN KEY ("usuario_id")
+  REFERENCES "usuarios" ("id")
+, CONSTRAINT "fk_rails_54a36869dd"
+FOREIGN KEY ("cliente_id")
+  REFERENCES "clientes" ("id")
+, CONSTRAINT "fk_rails_695ca0e82d"
+FOREIGN KEY ("factura_id")
+  REFERENCES "facturas" ("id")
+, CONSTRAINT cotizaciones_numero_positivo CHECK (numero > 0), CONSTRAINT cotizaciones_estado CHECK (estado IN ('abierta','facturada','cancelada')), CONSTRAINT cotizaciones_rtn_14 CHECK (cliente_rtn IS NULL OR length(cliente_rtn) = 14), CONSTRAINT cotizaciones_identidad_13 CHECK (cliente_identidad IS NULL OR length(cliente_identidad) = 13), CONSTRAINT cotizaciones_total_positivo CHECK (total_centavos > 0), CONSTRAINT cotizaciones_montos_no_negativos CHECK (subtotal_exento_centavos >= 0 AND subtotal_exonerado_centavos >= 0 AND subtotal_g15_centavos >= 0 AND subtotal_g18_centavos >= 0 AND isv15_centavos >= 0 AND isv18_centavos >= 0 AND descuento_centavos >= 0), CONSTRAINT cotizaciones_transicion_consistente CHECK ((estado = 'abierta' AND factura_id IS NULL AND facturada_at IS NULL AND cancelada_at IS NULL) OR (estado = 'facturada' AND factura_id IS NOT NULL AND facturada_at IS NOT NULL AND cancelada_at IS NULL) OR (estado = 'cancelada' AND factura_id IS NULL AND facturada_at IS NULL AND cancelada_at IS NOT NULL)));
+CREATE INDEX "index_cotizaciones_on_caja_id" ON "cotizaciones" ("caja_id");
+CREATE INDEX "index_cotizaciones_on_usuario_id" ON "cotizaciones" ("usuario_id");
+CREATE INDEX "index_cotizaciones_on_cliente_id" ON "cotizaciones" ("cliente_id");
+CREATE UNIQUE INDEX "index_cotizaciones_on_empresa_id_and_numero" ON "cotizaciones" ("empresa_id", "numero");
+CREATE INDEX "idx_cotizaciones_tienda_estado_fecha" ON "cotizaciones" ("tienda_id", "estado", "created_at");
+CREATE UNIQUE INDEX "idx_cotizaciones_factura_unica" ON "cotizaciones" ("factura_id") WHERE factura_id IS NOT NULL;
+CREATE TABLE "cotizacion_items" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "empresa_id" integer NOT NULL, "cotizacion_id" integer NOT NULL, "producto_id" integer NOT NULL, "descripcion" varchar NOT NULL, "unidad" varchar DEFAULT 'UND' NOT NULL, "tipo_isv" varchar NOT NULL, "cantidad_milesimas" integer NOT NULL, "precio_unit_centavos" integer NOT NULL, "descuento_centavos" integer DEFAULT 0 NOT NULL, "total_centavos" integer NOT NULL, "created_at" datetime(6) NOT NULL, "updated_at" datetime(6) NOT NULL, CONSTRAINT "fk_rails_c1a0b0f5b4"
+FOREIGN KEY ("empresa_id")
+  REFERENCES "empresas" ("id")
+, CONSTRAINT "fk_rails_cee3403c1e"
+FOREIGN KEY ("cotizacion_id")
+  REFERENCES "cotizaciones" ("id")
+ ON DELETE CASCADE, CONSTRAINT "fk_rails_bff37804f9"
+FOREIGN KEY ("producto_id")
+  REFERENCES "productos" ("id")
+, CONSTRAINT cotizacion_items_tipo_isv CHECK (tipo_isv IN ('g15','g18','exento')), CONSTRAINT cotizacion_items_cantidad_positiva CHECK (cantidad_milesimas > 0), CONSTRAINT cotizacion_items_montos_no_negativos CHECK (precio_unit_centavos >= 0 AND descuento_centavos >= 0 AND total_centavos >= 0));
+CREATE INDEX "index_cotizacion_items_on_empresa_id" ON "cotizacion_items" ("empresa_id");
+CREATE INDEX "idx_items_cotizacion" ON "cotizacion_items" ("cotizacion_id");
+CREATE INDEX "index_cotizacion_items_on_producto_id" ON "cotizacion_items" ("producto_id");
 INSERT INTO "schema_migrations" (version) VALUES
+('20261210000024'),
 ('20261210000023'),
 ('20261209000022'),
 ('20261208000021'),

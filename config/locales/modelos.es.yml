@@ -33,6 +33,8 @@ es:
       conteo_linea: { one: Línea de conteo, other: Líneas de conteo }
       caja_chica: { one: Caja chica, other: Cajas chicas }
       movimiento_caja_chica: { one: Movimiento de caja chica, other: Movimientos de caja chica }
+      cotizacion: { one: Cotización, other: Cotizaciones }
+      cotizacion_item: { one: Línea de cotización, other: Líneas de cotización }
     attributes:
       empresa:
         razon_social: Razón social
@@ -248,3 +250,36 @@ es:
         descripcion: Descripción
         comprobante: Comprobante
         usuario: Usuario
+      cotizacion:
+        tienda: Tienda
+        caja: Caja
+        usuario: Usuario
+        cliente: Cliente
+        factura: Factura
+        numero: Número
+        estado: Estado
+        cliente_nombre: Nombre del cliente
+        cliente_rtn: RTN del cliente
+        cliente_identidad: Identidad del cliente
+        vence_el: Válida hasta
+        subtotal_exento_centavos: Exento
+        subtotal_exonerado_centavos: Exonerado
+        subtotal_g15_centavos: Gravado 15 %
+        subtotal_g18_centavos: Gravado 18 %
+        isv15_centavos: ISV 15 %
+        isv18_centavos: ISV 18 %
+        descuento_centavos: Descuentos y rebajas
+        total_centavos: Total
+        notas: Notas
+        facturada_at: Fecha de facturación
+        cancelada_at: Fecha de cancelación
+      cotizacion_item:
+        cotizacion: Cotización
+        producto: Producto
+        descripcion: Descripción
+        unidad: Unidad
+        cantidad_milesimas: Cantidad
+        precio_unit_centavos: Precio unitario
+        descuento_centavos: Descuento
+        tipo_isv: ISV
+        total_centavos: Total

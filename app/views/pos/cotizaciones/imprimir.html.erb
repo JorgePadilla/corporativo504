@@ -1,0 +1,111 @@
+<%# Cotización / Proforma en 80 mm (layout print: negro sobre blanco). Nunca lleva CAI ni título de Factura. %>
+<% empresa = @cotizacion.empresa %>
+<% tienda = @cotizacion.tienda %>
+<% fecha_emision = @cotizacion.created_at.in_time_zone(Reportes::Periodo::ZONA) %>
+<% etiquetas_isv = { "exento" => "Exento", "g15" => "Gravado 15%", "g18" => "Gravado 18%" } %>
+<% content_for :title, "Cotización #{@cotizacion.referencia}" %>
+<% content_for :head do %>
+  <link rel="icon" href="/icon.png" type="image/png">
+  <style>
+    .titulo { font-size: 15px; letter-spacing: 0.8px; }
+    .aviso-no-fiscal { font-size: 11px; border: 1.5px solid #000; padding: 1.2mm; margin: 1.5mm 0; }
+    .grande { font-size: 15px; }
+    #resumen td.derecha, #detalle td.derecha { white-space: nowrap; padding-left: 2mm; }
+    .tenue { font-size: 11px; }
+    .detalle td { padding-top: 1mm; }
+    .acciones button, .acciones a { font: inherit; padding: 2mm 3mm; border: 1px solid #000; background: #fff; color: #000; text-decoration: none; cursor: pointer; }
+  </style>
+<% end %>
+
+<article id="cotizacion-80mm" data-referencia="<%= @cotizacion.referencia %>">
+  <header class="centro" id="emisor">
+    <p class="negrita grande"><%= empresa.nombre_visible.upcase %></p>
+    <p><%= empresa.razon_social %></p>
+    <% if empresa.rtn.present? %><p>RTN: <%= empresa.rtn %></p><% end %>
+    <p><%= tienda.nombre %></p>
+    <% if (dir = tienda.direccion.presence || empresa.direccion.presence) %><p><%= dir %></p><% end %>
+    <% if (tel = tienda.telefono.presence || empresa.telefono.presence) %><p>Tel.: <%= tel %></p><% end %>
+  </header>
+
+  <div class="linea"></div>
+  <section class="centro" id="documento">
+    <p class="negrita titulo">COTIZACIÓN / PROFORMA</p>
+    <p class="negrita aviso-no-fiscal" id="leyenda-no-fiscal">SIN VALIDEZ FISCAL · NO ES FACTURA</p>
+    <p class="negrita">No. <%= @cotizacion.referencia %></p>
+    <p>Fecha: <%= fecha_emision.strftime("%d/%m/%Y %H:%M") %></p>
+    <p>Válida hasta: <%= @cotizacion.vence_el.strftime("%d/%m/%Y") %></p>
+    <% if @cotizacion.estado_cancelada? %>
+      <p class="negrita">ESTADO: CANCELADA</p>
+    <% elsif @cotizacion.estado_facturada? && @cotizacion.factura %>
+      <p class="negrita">FACTURADA: <%= @cotizacion.factura.numero %></p>
+    <% end %>
+  </section>
+
+  <div class="linea"></div>
+  <section id="cliente">
+    <p>Cliente: <%= @cotizacion.cliente_nombre %></p>
+    <% if @cotizacion.cliente_rtn.present? %><p>RTN: <%= @cotizacion.cliente_rtn %></p><% end %>
+    <% if @cotizacion.cliente_identidad.present? %><p>Identidad: <%= @cotizacion.cliente_identidad %></p><% end %>
+  </section>
+
+  <div class="linea"></div>
+  <p class="tenue">Precios en lempiras con ISV incluido</p>
+  <table class="detalle" id="detalle">
+    <thead>
+      <tr><th>Cant. x V. unitario</th><th class="derecha">Valor</th></tr>
+    </thead>
+    <tbody>
+      <% @items.each do |item| %>
+        <tr><td colspan="2"><%= item.descripcion %></td></tr>
+        <tr>
+          <td>
+            <%= cantidad(item.cantidad_milesimas, unidad: item.unidad) %> x <%= lempiras(item.precio_unit_centavos) %>
+            <% if item.descuento_centavos.positive? %><br>Descuento: -<%= lempiras(item.descuento_centavos) %><% end %>
+            <br><span class="tenue">(<%= etiquetas_isv.fetch(item.tipo_isv, item.tipo_isv) %>)</span>
+          </td>
+          <td class="derecha"><%= lempiras(item.total_centavos) %></td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+
+  <div class="linea"></div>
+  <table id="resumen">
+    <tr><td>Importe exento:</td><td class="derecha"><%= lempiras(@cotizacion.subtotal_exento_centavos) %></td></tr>
+    <tr><td>Importe gravado 15%:</td><td class="derecha"><%= lempiras(@cotizacion.subtotal_g15_centavos) %></td></tr>
+    <tr><td>Importe gravado 18%:</td><td class="derecha"><%= lempiras(@cotizacion.subtotal_g18_centavos) %></td></tr>
+    <tr><td>Descuentos y rebajas:</td><td class="derecha"><%= lempiras(@cotizacion.descuento_centavos) %></td></tr>
+    <tr><td>ISV 15%:</td><td class="derecha"><%= lempiras(@cotizacion.isv15_centavos) %></td></tr>
+    <tr><td>ISV 18%:</td><td class="derecha"><%= lempiras(@cotizacion.isv18_centavos) %></td></tr>
+    <tr class="negrita grande"><td>TOTAL:</td><td class="derecha" id="total"><%= lempiras(@cotizacion.total_centavos) %></td></tr>
+  </table>
+
+  <% if @cotizacion.notas.present? %>
+    <div class="linea"></div>
+    <p class="tenue">Notas: <%= @cotizacion.notas %></p>
+  <% end %>
+
+  <div class="linea"></div>
+  <footer id="pie">
+    <p class="tenue">Atendió: <%= @cotizacion.usuario.nombre %></p>
+    <p class="centro negrita tenue">ESTE DOCUMENTO ES UNA COTIZACIÓN INFORMATIVA — NO SUSTITUYE COMPROBANTE FISCAL DEL SAR</p>
+  </footer>
+</article>
+
+<div class="no-imprimir acciones centro">
+  <button type="button" data-imprimir id="boton-imprimir">Imprimir</button>
+  <%= link_to "Volver", @volver, id: "volver" %>
+</div>
+
+<% if @autoimprimir %>
+  <%= javascript_tag nonce: true do %>
+    (function () {
+      function imprimir() {
+        if (document.body.dataset.impresion === "pedida") return;
+        document.body.dataset.impresion = "pedida";
+        window.print();
+      }
+      if (document.readyState === "complete") { setTimeout(imprimir, 0); } else { window.addEventListener("load", imprimir); }
+    })();
+  <% end %>
+<% end %>

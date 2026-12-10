@@ -1,0 +1,99 @@
+<% content_for :title, "Cotización #{@cotizacion.referencia}" %>
+<%= render PageHeaderComponent.new(
+      titulo: "Cotización #{@cotizacion.referencia}",
+      subtitulo: "#{fecha_hora_pos(@cotizacion.created_at)} · #{@cotizacion.tienda.nombre} · elaborada por #{@cotizacion.usuario.nombre}"
+    ) do |c| %>
+  <% c.with_acciones do %>
+    <%= link_to "Imprimir (80 mm)", imprimir_pos_cotizacion_path(@cotizacion),
+                class: "boton-secundario", target: "_blank", rel: "noopener", id: "imprimir-cotizacion" %>
+    <%= link_to "PDF Carta", pos_cotizacion_path(@cotizacion, format: :pdf),
+                class: "boton-secundario", target: "_blank", rel: "noopener", id: "pdf-cotizacion" %>
+    <% if @cotizacion.estado_abierta? %>
+      <% if @cajas_disponibles.any? %>
+        <% @cajas_disponibles.each do |caja| %>
+          <%= link_to "Facturar en #{caja.nombre}", pos_venta_path(caja, cotizacion: @cotizacion.id),
+                      class: "boton-primario", id: "facturar-cotizacion-#{caja.id}" %>
+        <% end %>
+      <% else %>
+        <%= link_to "Abrir caja para facturar", pos_root_path, class: "boton-primario" %>
+      <% end %>
+      <% if policy(@cotizacion).cancelar? %>
+        <%= button_to "Cancelar", cancelar_pos_cotizacion_path(@cotizacion), method: :post,
+                      class: "boton-secundario text-error", id: "cancelar-cotizacion",
+                      form: { class: "inline" } %>
+      <% end %>
+    <% end %>
+  <% end %>
+<% end %>
+
+<div class="flex flex-wrap items-center gap-2.5" id="estado-cotizacion">
+  <%= badge_estado_cotizacion(@cotizacion) %>
+  <span class="text-xs font-medium text-aviso">Documento sin validez fiscal · Válida hasta el <%= @cotizacion.vence_el.strftime("%d/%m/%Y") %></span>
+  <% if @cotizacion.estado_facturada? && @cotizacion.factura %>
+    <span class="text-sm text-exito">
+      Convertida en Factura
+      <% if (ruta_fac = ruta_ver_factura(@cotizacion.factura)) %>
+        <%= link_to @cotizacion.factura.numero, ruta_fac, class: "cifra font-semibold underline" %>
+      <% else %>
+        <strong class="cifra"><%= @cotizacion.factura.numero %></strong>
+      <% end %>
+      el <%= fecha_hora_pos(@cotizacion.facturada_at) %>
+    </span>
+  <% elsif @cotizacion.estado_cancelada? %>
+    <span class="text-sm text-tenue">Cancelada el <%= fecha_hora_pos(@cotizacion.cancelada_at) %></span>
+  <% end %>
+</div>
+
+<div class="grid gap-5 lg:grid-cols-3">
+  <section class="tarjeta animate-entra flex flex-col gap-3 p-5 lg:col-span-2" aria-labelledby="detalle-cotizacion-titulo">
+    <h2 id="detalle-cotizacion-titulo" class="font-display text-lg font-semibold">Detalle cotizado</h2>
+    <%= render TablaComponent.new(filas: @items, id: "items-cotizacion") do |t| %>
+      <% t.columna("Descripción") { |item| item.descripcion } %>
+      <% t.columna("Cantidad", alinear: :derecha) { |item| cantidad(item.cantidad_milesimas, unidad: item.unidad) } %>
+      <% t.columna("Precio", alinear: :derecha) { |item| lempiras(item.precio_unit_centavos) } %>
+      <% t.columna("Descuento", alinear: :derecha) { |item| lempiras(item.descuento_centavos) } %>
+      <% t.columna("ISV") { |item| { "g15" => "15 %", "g18" => "18 %", "exento" => "Exento" }.fetch(item.tipo_isv) } %>
+      <% t.columna("Valor", alinear: :derecha) { |item| lempiras(item.total_centavos) } %>
+    <% end %>
+
+    <dl class="cifra ml-auto grid w-full max-w-sm grid-cols-2 gap-x-4 gap-y-1 text-sm" id="totales-cotizacion">
+      <% if @cotizacion.subtotal_exento_centavos.positive? %>
+        <dt class="text-tenue">Importe exento</dt><dd class="text-right"><%= lempiras(@cotizacion.subtotal_exento_centavos) %></dd>
+      <% end %>
+      <% if @cotizacion.subtotal_g15_centavos.positive? %>
+        <dt class="text-tenue">Importe gravado 15 %</dt><dd class="text-right"><%= lempiras(@cotizacion.subtotal_g15_centavos) %></dd>
+      <% end %>
+      <% if @cotizacion.subtotal_g18_centavos.positive? %>
+        <dt class="text-tenue">Importe gravado 18 %</dt><dd class="text-right"><%= lempiras(@cotizacion.subtotal_g18_centavos) %></dd>
+      <% end %>
+      <dt class="text-tenue">Descuentos y rebajas</dt><dd class="text-right"><%= lempiras(@cotizacion.descuento_centavos) %></dd>
+      <% if @cotizacion.isv15_centavos.positive? %>
+        <dt class="text-tenue">ISV 15 %</dt><dd class="text-right"><%= lempiras(@cotizacion.isv15_centavos) %></dd>
+      <% end %>
+      <% if @cotizacion.isv18_centavos.positive? %>
+        <dt class="text-tenue">ISV 18 %</dt><dd class="text-right"><%= lempiras(@cotizacion.isv18_centavos) %></dd>
+      <% end %>
+      <dt class="border-t border-borde pt-1 font-semibold">Total cotizado</dt>
+      <dd class="border-t border-borde pt-1 text-right font-display text-lg font-bold"><%= render MoneyComponent.new(centavos: @cotizacion.total_centavos) %></dd>
+    </dl>
+  </section>
+
+  <aside class="flex flex-col gap-5">
+    <section class="tarjeta animate-entra p-5 text-sm" aria-labelledby="cliente-cotizacion-titulo">
+      <h2 id="cliente-cotizacion-titulo" class="mb-2 font-display text-lg font-semibold">Cliente</h2>
+      <p class="font-medium"><%= @cotizacion.cliente_nombre %></p>
+      <% if @cotizacion.cliente_rtn %><p class="text-tenue">RTN <%= @cotizacion.cliente_rtn %></p><% end %>
+      <% if @cotizacion.cliente_identidad %><p class="text-tenue">Identidad <%= @cotizacion.cliente_identidad %></p><% end %>
+      <p class="mt-3 text-xs text-tenue">Vigencia hasta <strong class="cifra text-texto"><%= @cotizacion.vence_el.strftime("%d/%m/%Y") %></strong></p>
+    </section>
+
+    <% if @cotizacion.notas.present? %>
+      <section class="tarjeta animate-entra p-5 text-sm" aria-labelledby="notas-cotizacion-titulo" id="notas-cotizacion">
+        <h2 id="notas-cotizacion-titulo" class="mb-2 font-display text-lg font-semibold">Notas</h2>
+        <p class="whitespace-pre-line text-tenue"><%= @cotizacion.notas %></p>
+      </section>
+    <% end %>
+  </aside>
+</div>
+
+<p><%= link_to "← Volver a cotizaciones", pos_cotizaciones_path, class: "text-sm" %></p>

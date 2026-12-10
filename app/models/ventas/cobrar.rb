@@ -65,9 +65,10 @@ class Ventas::Cobrar
   end
 
   def cobrar!(lineas:, forma:, cliente_documento: nil, cliente_nombre: nil, efectivo_recibido_centavos: nil,
-              referencia: nil, token_cobro: nil, serie_vista: nil)
+              referencia: nil, token_cobro: nil, serie_vista: nil, cotizacion: nil)
     token_cobro = Pago.normalizar_token_cobro(token_cobro)
     ActsAsTenant.with_tenant(sesion_caja.empresa) do
+      verificar_cotizacion_empresa!(cotizacion) if cotizacion
       lineas = verificar_lineas!(lineas)
       verificar_bodega!
       forma = forma.to_s
@@ -76,7 +77,7 @@ class Ventas::Cobrar
 
       begin
         cobrar_en_transaccion!(pedido, cliente_documento:, cliente_nombre:, efectivo_recibido_centavos:, referencia:,
-                               token_cobro:, serie_vista:)
+                               token_cobro:, serie_vista:, cotizacion:)
       rescue ActiveRecord::RecordNotUnique
         # Otro envío con el mismo token guardó su pago primero: es el mismo cobro.
         raise unless token_cobro && (repetida = venta_con_token(token_cobro, pedido))
@@ -88,13 +89,14 @@ class Ventas::Cobrar
 
   private
     def cobrar_en_transaccion!(pedido, cliente_documento:, cliente_nombre:, efectivo_recibido_centavos:, referencia:,
-                               token_cobro:, serie_vista:)
+                               token_cobro:, serie_vista:, cotizacion: nil)
       lineas = pedido[:lineas]
       forma = pedido[:forma]
       Factura.transaction do
         repetida = token_cobro ? venta_con_token(token_cobro, pedido) : venta_repetida(serie_vista, pedido)
         next resultado_repetido(repetida) if repetida
 
+        cotizacion_abierta = bloquear_cotizacion!(cotizacion) if cotizacion
         cliente, identidad = adquirente(cliente_documento, cliente_nombre)
         factura = Facturacion::Emision.new(sesion_caja: sesion_caja, usuario: usuario).emitir!(
           tipo: :factura, lineas: lineas.map { |linea| con_costo_de_receta(linea) }, cliente: cliente, cliente_identidad: identidad
@@ -104,6 +106,7 @@ class Ventas::Cobrar
         pago = Pago.cobrar!(factura: factura, forma: forma, efectivo_recibido_centavos: efectivo_recibido_centavos,
                             referencia: referencia, token_cobro: token_cobro)
         negativas = lineas.flat_map { |linea| descontar_stock!(factura, linea) }
+        cotizacion_abierta&.facturar!(factura)
         Resultado.new(factura: factura, pago: pago, stock_negativo: negativas.reverse.uniq(&:id).reverse, repetida: false)
       end
     end
@@ -113,6 +116,26 @@ class Ventas::Cobrar
     end
 
     def caja = sesion_caja.caja
+
+    def verificar_cotizacion_empresa!(cotizacion)
+      return if cotizacion.is_a?(Cotizacion) && cotizacion.empresa_id == sesion_caja.empresa_id
+
+      raise Ventas::Error, "La cotización indicada no pertenece a esta empresa."
+    end
+
+    # Se verifica antes de emitir la factura: si ya se facturó o canceló, no se consume número de CAI.
+    def bloquear_cotizacion!(cotizacion)
+      actual = Cotizacion.find_by(id: cotizacion.id)
+      raise Ventas::Error, "La cotización indicada no existe." if actual.nil?
+      if actual.estado_facturada?
+        raise Ventas::Error, "La cotización #{actual.referencia} ya fue facturada (#{actual.factura&.numero})."
+      end
+      if actual.estado_cancelada?
+        raise Ventas::Error, "La cotización #{actual.referencia} está cancelada y no se puede facturar."
+      end
+
+      actual
+    end
 
     # La venta descuenta de la bodega de la caja; el kardex no acepta una bodega inactiva.
     def verificar_bodega!
