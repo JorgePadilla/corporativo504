@@ -54,7 +54,25 @@ class Pos::DemoTicketTest < ActiveSupport::TestCase
     assert_equal 0, ticket.isv18_centavos
     assert_equal "CUARENTA Y TRES LEMPIRAS CON 00/100", ticket.total_en_letras
 
+    # El resumen de invoicehn viaja en el Resultado para el pie del ticket (leyenda de crédito fiscal mixto).
+    refute ticket.resumen.mixed_supply?, "solo gravado 15: no es oferta mixta"
+    assert_equal "L 37.39", ticket.resumen.credito_fiscal_base.to_s
+
     assert_equal conteos, sin_tenant { [ Factura.count, Cotizacion.count, Pago.count, MovimientoInventario.count ] }
+  end
+
+  test "el resumen marca oferta mixta y la base de crédito fiscal cuando hay exentos y gravados" do
+    con_demo(true)
+    ticket = con_tenant(empresas(:principal)) do
+      Pos::DemoTicket.new(caja: cajas(:caja1), numero: "1", lineas: [
+        { producto: productos(:arroz), cantidad_milesimas: 2_000, descuento_centavos: 0 },
+        { producto: productos(:frijol), cantidad_milesimas: 1_000, descuento_centavos: 0 }
+      ]).calcular!
+    end
+
+    # Art. 11 num. 3: mezcla de gravado y exento, y la base de crédito fiscal es solo lo gravado.
+    assert ticket.resumen.mixed_supply?
+    assert_equal "L 37.39", ticket.resumen.credito_fiscal_base.to_s
   end
 
   test "un número no numérico va después del prefijo tal cual" do

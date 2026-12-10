@@ -49,10 +49,32 @@ class PosDemostracionesTest < ActionDispatch::IntegrationTest
     assert_select "#demo-leyenda", count: 0
     assert_select "#total-en-letras", /CUARENTA Y TRES LEMPIRAS/
     assert_select "#total", "L 43.00"
+    # El pie es idéntico al de la factura: destino de los ejemplares y, sin oferta mixta, sin leyenda de crédito.
+    assert_select "#destino-ejemplares", "Original: Cliente"
+    assert_select "#pie", /Copia: Obligado tributario emisor/
+    assert_select "#pie", count: 0, text: /crédito fiscal/
     assert_equal conteos_antes, sin_tenant { [ Factura.count, Pago.count, MovimientoInventario.count ] },
                  "el demo no emite facturas, no registra pagos ni mueve kardex"
     assert_equal serie_antes, sin_tenant { series_documento(:caja1_factura).reload.ultimo_numero },
                  "el demo no avanza el correlativo del CAI"
+  end
+
+  test "el pie replica la factura con oferta mixta: leyenda de crédito fiscal y destino de los ejemplares" do
+    con_demo_por_defecto
+    iniciar_sesion(usuarios(:cajero), empresa: @empresa)
+
+    get pos_caja_demo_path(@caja), params: {
+      numero_demo: "1",
+      lineas: [ { producto_id: productos(:arroz).id, cantidad: "2", descuento: "" },
+                { producto_id: productos(:frijol).id, cantidad: "1", descuento: "" } ]
+    }
+
+    assert_response :success
+    # Art. 11 num. 3 igual que la factura real: con gravados y exentos mezclados, solo lo gravado sustenta
+    # crédito fiscal (arroz 15% + frijol exento → base de crédito L 37.39).
+    assert_select "#pie", /Esta factura sustenta crédito fiscal únicamente por las ventas gravadas: L 37.39 \(Art. 11 num. 3\)\./
+    assert_select "#destino-ejemplares", "Original: Cliente"
+    assert_select "#pie", /Copia: Obligado tributario emisor/
   end
 
   test "sin el módulo demo la ruta niega el acceso" do

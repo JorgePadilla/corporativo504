@@ -373,8 +373,9 @@ export default class extends Controller {
       evento.preventDefault()
       return
     }
-    // Demo activo: COBRAR pregunta primero (sin marcar enviando). cobrarReal() deja pasar el siguiente submit.
-    if (this.demoActivoValue && !this.demoResuelto) {
+    // Demo activo: solo COBRAR pregunta primero (sin marcar enviando). "Guardar cotización" trae su propio
+    // submitter y sigue su submit normal sin modal; cobrarReal() deja pasar el siguiente submit de COBRAR.
+    if (this.demoActivoValue && !this.demoResuelto && boton === this.cobrarTarget) {
       evento.preventDefault()
       this.abrirModalDemo()
       return
@@ -402,17 +403,28 @@ export default class extends Controller {
     this.formularioTarget.requestSubmit()
   }
 
-  // El modal lo maneja Flowbite (ModalComponent): la instancia se crea al cargar con data-modal-target
-  // (se registra en window.FlowbiteInstances) o aquí si no existiera (p. ej. tras re-renderizar con Turbo).
+  // El modal lo maneja Flowbite, pero COBRAR ya no lleva data-modal-target: initFlowbite (que corre en cada
+  // turbo:frame-load) no puede recrear la instancia de #demo, así el modal abierto conserva su backdrop y sus
+  // cierres (Escape y clic fuera los cablea la propia instancia en show()). La instancia se crea aquí, perezosa,
+  // la primera vez que se abre; initModals() deja cableado el botón data-modal-hide (la X) a esa instancia.
   abrirModalDemo() {
-    const modal = document.getElementById("demo")
-    if (!modal) return
-    if (!window.FlowbiteInstances.instanceExists("Modal", "demo")) new window.Modal(modal)
-    window.FlowbiteInstances.getInstance("Modal", "demo").show()
+    const elemento = document.getElementById("demo")
+    if (!elemento) return
+    if (!this.modalDemo) {
+      this.modalDemo = new window.Modal(elemento)
+      window.initModals()
+    }
+    // Cada apertura arranca limpia: checkbox sin marcar, numeración oculta y el número del servidor.
+    this.demoCheckTarget.checked = false
+    this.demoNumeracionTarget.classList.add("hidden")
+    this.demoNumeracionTarget.classList.remove("flex")
+    this.demoNumeroTarget.value = this.demoNumeroTarget.defaultValue
+    this.modalDemo.show()
+    this.demoCheckTarget.focus()
   }
 
   cerrarModalDemo() {
-    window.FlowbiteInstances.getInstance("Modal", "demo")?.hide()
+    this.modalDemo?.hide()
   }
 
   // Checkbox "Es demo (entrenamiento)": muestra la numeración solo cuando está marcado y enfoca el campo.

@@ -14,7 +14,7 @@ class Pos::DemoTicket
   Resultado = Data.define(:numero, :correlativo, :lineas, :total_centavos, :descuento_centavos,
                           :subtotal_centavos, :subtotal_exento_centavos, :subtotal_exonerado_centavos,
                           :subtotal_g15_centavos, :subtotal_g18_centavos, :isv15_centavos, :isv18_centavos,
-                          :total_en_letras)
+                          :total_en_letras, :resumen)
 
   def initialize(caja:, numero:, lineas:)
     @caja = caja
@@ -143,7 +143,10 @@ class Pos::DemoTicket
         subtotal_g18_centavos: base.(:gravado_18),
         isv15_centavos: isv.(:gravado_15),
         isv18_centavos: isv.(:gravado_18),
-        total_en_letras: Invoicehn::SpanishNumerals.money_to_words(resumen.total)
+        total_en_letras: Invoicehn::SpanishNumerals.money_to_words(resumen.total),
+        # El TaxSummary tal cual lo calculó invoicehn (sin escrituras): el pie lo usa para la leyenda de
+        # crédito fiscal mixto (Art. 11 num. 3), igual que la factura real.
+        resumen: resumen
       )
     end
 

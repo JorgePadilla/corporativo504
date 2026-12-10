@@ -134,7 +134,6 @@
 
     <button type="submit" id="pos-cobrar" disabled
             class="pos-cobrar min-h-14 rounded-2xl bg-linear-135 from-primario to-indigo-700 font-display text-lg font-bold tracking-wide text-white disabled:cursor-not-allowed disabled:from-indigo-300 disabled:to-indigo-300"
-            <%= "data-modal-target=\"demo\"" if @caja.tienda.demo_activo? %>
             data-pos--venta-target="cobrar" data-turbo-submits-with="Cobrando…">
       COBRAR <span class="cifra" data-pos--venta-target="totalBoton">L 0.00</span>
     </button>

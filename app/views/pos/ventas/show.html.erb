@@ -51,7 +51,7 @@
       apilamiento que lo dejaría debajo del fondo de Flowbite; aquí es hijo directo de #pos-venta, cuyo
       controlador Stimulus sigue viendo los targets del modal. %>
   <% if @caja.tienda.demo_activo? %>
-    <%= render ModalComponent.new(id: "demo", titulo: "¿Es una venta demo?") do |m| %>
+    <%= render ModalComponent.new(id: "demo", titulo: "¿Es una venta demo?") do %>
       <p class="text-sm text-texto">Puedes practicar sin CAI y sin registrarla, o cobrarla de verdad.</p>
       <label class="mt-3 flex cursor-pointer items-center gap-2 text-sm font-medium text-texto">
         <input type="checkbox" id="pos-demo-check" class="size-4 rounded border-borde text-primario"

@@ -1,9 +1,10 @@
 <%#
   Ticket demo de entrenamiento en 80 mm (layout print: negro sobre blanco, sin tema). Replica la factura real
   (app/views/fiscal/facturas/imprimir.html.erb) para que el cajero practique con el documento idéntico que va a
-  imprimir. Diferencias con la factura: etiqueta DEMO arriba, el número es manual y se muestra como correlativo
-  completo de la caja, el cliente es fijo CONSUMIDOR FINAL y no hay sección de pagos (el demo no registra pagos).
-  La sección de autorización muestra el CAI vigente de la caja, igual que la factura.
+  imprimir. Diferencias restantes con la factura: etiqueta DEMO arriba, el número es manual y se muestra como
+  correlativo completo de la caja, el cliente es fijo CONSUMIDOR FINAL y no hay sección de pagos (el demo no
+  registra pagos). La sección de autorización muestra el CAI vigente de la caja y el pie es idéntico al de la
+  factura (leyenda de crédito fiscal mixto y destino de los ejemplares), igual que la factura.
 %>
 <% emisor = @caja.tienda.empresa.emisor(tienda: @caja.tienda) %>
 <% fecha = ->(d) { d&.strftime("%d/%m/%Y") } %>
@@ -115,7 +116,17 @@
 
   <div class="linea"></div>
   <footer id="pie">
+    <%# Art. 11 num. 3, igual que la factura: con ventas gravadas y no gravadas mezcladas, solo las gravadas
+        sustentan crédito fiscal. El demo siempre imita una factura, así que no hace falta el if factura? de
+        la factura real. %>
+    <% if @ticket.resumen.mixed_supply? %>
+      <p class="tenue">Esta factura sustenta crédito fiscal únicamente por las ventas gravadas: <%= @ticket.resumen.credito_fiscal_base %> (Art. 11 num. 3).</p>
+    <% end %>
     <p class="tenue"><%= @caja.nombre %> · <%= Current.usuario.nombre %></p>
+    <div class="linea"></div>
+    <%# Art. 10 num. 6, igual que la factura: destino de los ejemplares (copy_legend para documento factura). %>
+    <p class="centro negrita" id="destino-ejemplares"><%= Invoicehn::Renderers::Text::COPY_ORIGINAL %></p>
+    <p class="centro"><%= Invoicehn::Renderers::Text::COPY_ISSUER %></p>
   </footer>
 </article>
 
