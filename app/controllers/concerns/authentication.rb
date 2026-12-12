@@ -71,8 +71,17 @@ module Authentication
     end
 
     def terminate_session
+      cerrar_acceso_soporte
       Current.sesion_usuario&.destroy
       cookies.delete(:session_id)
       reset_session # ningún aviso (flash) ni dato de sesión pasa al siguiente usuario del navegador
+    end
+
+    # "Entrar como soporte": salir de soporte o cerrar sesión anota el fin del acceso de esta sesión.
+    def cerrar_acceso_soporte
+      id = session.delete(:acceso_soporte_id)
+      return unless id && Current.usuario
+
+      AccesoSoporte.find_by(id: id, usuario_id: Current.usuario.id)&.cerrar!
     end
 end

@@ -21,6 +21,7 @@ class Plataforma::EmpresasController < Plataforma::BaseController
     @admins = Membresia.de_empresa(@empresa).where(rol: "admin").includes(:usuario).order(:id).to_a
     @usuarios_activos = Membresia.de_empresa(@empresa).activas.joins(:usuario).merge(Usuario.activos).count
     @suscripcion = Suscripcion.find_by(empresa_id: @empresa.id)
+    @accesos_soporte = @empresa.accesos_soporte.recientes.includes(:usuario, :empresa).limit(10).to_a
   end
 
   # Pone el plan escogido a todas las tiendas de la empresa, con sus módulos sugeridos (MODULOS_POR_PLAN), todo o nada.

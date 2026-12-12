@@ -194,11 +194,23 @@
   `plataforma:crear_usuario`, que pide la contraseña por la terminal.
 - **Panel de ingresos de Jorge**, no de las ventas de los clientes: MRR en USD, lo cobrado en el mes y el año
   (suscripciones en USD e implementaciones en lempiras, por separado) y lo que falta cobrar de implementaciones.
-- **Por cliente:** tiendas, usuarios, plan y módulos, suscripción con sus pagos e implementación con sus abonos. No hay
-  "entrar como soporte" por ahora.
+- **Por cliente:** tiendas, usuarios, plan y módulos, suscripción con sus pagos e implementación con sus abonos.
+  "Entrar como soporte" llegó el 12 de diciembre (sección siguiente).
 - **Implementación:** monto pactado en lempiras (`suscripciones.implementacion_centavos`) con abonos
   (`pagos_implementacion`); un pago único es un abono por el total. Un abono no puede pasar del saldo.
 - El bloqueo por vencimiento, el correo con Resend y "entrar como soporte" quedan para después del 13 de diciembre.
+
+## Entrar como soporte (12 de diciembre de 2026)
+- Desde la ficha de una empresa en la consola, el usuario plataforma presiona **"Entrar como soporte"** y escribe el
+  **motivo** (obligatorio). Entra como **admin de todas las tiendas** durante **1 hora** (`AccesoSoporte::DURACION`).
+- **A su nombre:** no se hace pasar por un usuario del cliente. `Current.usuario` sigue siendo él, así que ventas,
+  facturas, turnos de caja y cambios quedan con su `usuario_id`. La membresía de admin no se guarda: `EmpresaActiva` la
+  arma en cada request mientras el acceso esté vigente. Si tiene una membresía real en la empresa, manda la real.
+- **Franja de soporte** en el header con la hora de vencimiento y "Salir de soporte".
+- **Termina** al salir, al cerrar sesión, al pasar la hora o si la empresa se desactiva; se anota `fin_at` (como máximo
+  la hora de vencimiento). No se entra a una empresa desactivada.
+- **Bitácora:** cada acceso queda en `accesos_soporte` (quién, motivo, IP, inicio y fin); la ficha muestra los últimos 10.
+- Sin aviso por correo a los admins de la empresa por ahora.
 
 ## Correo con Resend (9 de diciembre de 2026)
 - **Proveedor:** Resend por SMTP, sin gem. Remitente `no-responder@corporativo504.com`; el dominio se verifica con

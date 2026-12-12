@@ -81,6 +81,32 @@ class PlataformaDatosTest < ActiveSupport::TestCase
     refute AccesoSoporte.new(usuario: usuarios(:plataforma), empresa: @empresa, motivo: " ", inicio_at: Time.current).valid?
   end
 
+  test "un acceso de soporte vale mientras no se cierre ni pase la hora, con usuario y empresa activos" do
+    inicio = Time.zone.parse("2026-12-12 09:00")
+    acceso = AccesoSoporte.create!(usuario: usuarios(:plataforma), empresa: @empresa, motivo: "Revisar", inicio_at: inicio)
+
+    assert acceso.vigente?(inicio + 59.minutes)
+    refute acceso.vigente?(inicio + 1.hour)
+
+    @empresa.update!(activa: false)
+    refute acceso.reload.vigente?(inicio + 5.minutes)
+    @empresa.update!(activa: true)
+    usuarios(:plataforma).update!(activo: false)
+    refute acceso.reload.vigente?(inicio + 5.minutes)
+  end
+
+  test "cerrar un acceso anota el fin una sola vez, nunca después del vencimiento" do
+    inicio = Time.zone.parse("2026-12-12 09:00")
+    acceso = AccesoSoporte.create!(usuario: usuarios(:plataforma), empresa: @empresa, motivo: "Revisar", inicio_at: inicio)
+
+    acceso.cerrar!(inicio + 3.hours)
+    assert_equal inicio + 1.hour, acceso.fin_at
+    refute acceso.vigente?(inicio + 5.minutes)
+
+    acceso.cerrar!(inicio + 4.hours)
+    assert_equal inicio + 1.hour, acceso.reload.fin_at
+  end
+
   test "ultimo_acceso_at empieza vacío (usuario sin activar)" do
     assert_nil usuarios(:cajero).ultimo_acceso_at
   end

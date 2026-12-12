@@ -1,6 +1,9 @@
 <% content_for :title, @empresa.nombre_visible %>
 <%= render PageHeaderComponent.new(titulo: @empresa.nombre_visible, subtitulo: "#{@empresa.razon_social}#{" · RTN #{@empresa.rtn}" if @empresa.rtn}") do |c| %>
   <% c.with_acciones do %>
+    <% if @empresa.activa %>
+      <%= link_to "Entrar como soporte", new_plataforma_empresa_acceso_soporte_path(@empresa), class: "boton-primario", id: "entrar-como-soporte" %>
+    <% end %>
     <%= link_to "Editar", edit_plataforma_empresa_path(@empresa), class: "boton-secundario" %>
     <%= button_to (@empresa.activa ? "Desactivar empresa" : "Activar empresa"), estado_plataforma_empresa_path(@empresa), method: :patch,
           params: { activa: (@empresa.activa ? "0" : "1") },
@@ -82,5 +85,24 @@
     <% t.columna("Nombre") { |m| m.usuario.nombre } %>
     <% t.columna("Correo") { |m| tag.span(m.usuario.email, class: "text-tenue") } %>
     <% t.columna("Estado") { |m| invitacion_pendiente?(m) ? badge_invitacion_pendiente : badge_activo(m.activa && m.usuario.activo) } %>
+  <% end %>
+</section>
+
+<section class="flex flex-col gap-3" id="accesos-soporte">
+  <h2 class="text-lg font-bold">Accesos de soporte</h2>
+  <%= render TablaComponent.new(filas: @accesos_soporte, vacio: "Nadie ha entrado como soporte a esta empresa.") do |t| %>
+    <% t.columna("Inicio") { |acceso| tag.span(l(acceso.inicio_at, format: "%d/%m/%Y %H:%M"), class: "cifra") } %>
+    <% t.columna("Quién") { |acceso| acceso.usuario.nombre } %>
+    <% t.columna("Motivo") { |acceso| acceso.motivo } %>
+    <% t.columna("Duración") do |acceso| %>
+      <% if acceso.fin_at %>
+        <%= tag.span("#{((acceso.fin_at - acceso.inicio_at) / 60).ceil} min", class: "cifra") %>
+      <% elsif acceso.vigente? %>
+        <%= render BadgeComponent.new(tono: :aviso, punto: true).with_content("Adentro ahora") %>
+      <% else %>
+        <%= tag.span("Venció", class: "text-tenue") %>
+      <% end %>
+    <% end %>
+    <% t.columna("IP") { |acceso| tag.span(acceso.ip_address, class: "cifra text-tenue") } %>
   <% end %>
 </section>

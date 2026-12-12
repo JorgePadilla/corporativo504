@@ -1,0 +1,17 @@
+<% content_for :title, "Entrar como soporte" %>
+<%= render PageHeaderComponent.new(titulo: "Entrar a #{@empresa.nombre_visible} como soporte",
+      subtitulo: "Será administrador de todas las tiendas durante 1 hora. Lo que haga queda a su nombre y en la bitácora.") %>
+
+<%= form_with model: @acceso, scope: :acceso_soporte, url: plataforma_empresa_acceso_soporte_path(@empresa), method: :post,
+      class: "tarjeta animate-entra flex max-w-2xl flex-col gap-4 p-6", id: "form-acceso-soporte" do |f| %>
+  <%= render "admin/errores", modelo: @acceso %>
+  <div>
+    <%= f.label :motivo, "Motivo", class: "etiqueta" %>
+    <%= f.text_area :motivo, class: "campo", required: true, maxlength: 500, rows: 3,
+          placeholder: "Ej.: cargar el CAI nuevo que mandó el cliente" %>
+  </div>
+  <div class="flex gap-2">
+    <%= f.submit "Entrar como soporte", class: "boton-primario cursor-pointer" %>
+    <%= link_to "Cancelar", plataforma_empresa_path(@empresa), class: "boton-secundario" %>
+  </div>
+<% end %>
