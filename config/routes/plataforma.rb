@@ -4,11 +4,13 @@
 # dentro de la empresa, para que los frentes no choquen (docs/CONTRATOS.md, "Consola de super admin").
 scope "plataforma", module: "plataforma", as: "plataforma" do
   get "/", to: "panel#show", as: :root # panel de ingresos (frente plataforma-panel)
+  resource :acceso_soporte, path: "soporte", only: :destroy # "Salir de soporte": no depende de la empresa
 
   resources :empresas, only: %i[index new create show edit update] do
     patch :estado, on: :member
     resources :tiendas, only: %i[new create edit update]
     resources :admins, path: "administradores", controller: "administradores", only: %i[new create]
+    resource :acceso_soporte, path: "soporte", only: %i[new create] # "Entrar como soporte"
 
     draw(:plataforma_suscripcion)
     draw(:plataforma_implementacion)

@@ -76,6 +76,14 @@
               <span class="font-display font-semibold text-texto" id="empresa-activa"><%= Current.empresa.nombre_visible %></span>
             <% end %>
           </div>
+          <% if Current.soporte? %>
+            <%# "Entrar como soporte": siempre a la vista, para no olvidar que se está dentro de la empresa de un cliente. %>
+            <div id="modo-soporte" class="flex items-center gap-2 rounded-lg bg-aviso-suave px-3 py-1.5 text-sm font-medium text-texto ring-1 ring-aviso">
+              <span>Soporte · hasta las <span class="cifra"><%= l(Current.acceso_soporte.expira_at, format: "%l:%M %P").strip %></span></span>
+              <%= button_to "Salir de soporte", plataforma_acceso_soporte_path, method: :delete,
+                    class: "cursor-pointer rounded-md px-2 py-0.5 font-semibold text-error hover:bg-error-suave" %>
+            </div>
+          <% end %>
           <% if Current.usuario && Current.usuario.membresias_vigentes.size > 1 %>
             <%= link_to "Cambiar empresa", seleccion_empresa_path, class: "rounded-lg px-2.5 py-1.5 text-sm font-medium transition-colors hover:bg-primario-suave" %>
           <% end %>

@@ -3,7 +3,7 @@
 # activa y, si la membresía está limitada a una tienda, que esa tienda esté activa; si no, lo manda a escoger empresa (o a "sin acceso"). Si todo cuadra, llena Current
 # y fija el tenant de acts_as_tenant.
 #
-#   Current.usuario / sesion_usuario / membresia / empresa / tienda
+#   Current.usuario / sesion_usuario / membresia / empresa / tienda (y acceso_soporte en modo soporte)
 #
 # Controladores que no necesitan empresa (login, escoger empresa, consola plataforma):
 #
@@ -31,7 +31,7 @@ module EmpresaActiva
       sesion = Current.sesion_usuario
       return if sesion.nil? # acción sin login: Authentication ya decidió
 
-      membresia = membresia_activa_para(sesion)
+      membresia = membresia_activa_para(sesion) || membresia_de_soporte_para(sesion)
       return redirigir_sin_empresa(sesion) unless membresia
 
       tienda = tienda_de(membresia)
@@ -57,10 +57,36 @@ module EmpresaActiva
       Current.usuario.membresias_vigentes.find_by(empresa_id: sesion.empresa_id)
     end
 
+    # "Entrar como soporte" (docs/DECISIONES.md, 12 de diciembre de 2026): un usuario plataforma sin membresía en la
+    # empresa entra como admin de todas las tiendas mientras su AccesoSoporte esté vigente. La membresía no se guarda:
+    # vive solo en el request, y lo que haga queda a su nombre (Current.usuario).
+    def membresia_de_soporte_para(sesion)
+      acceso = acceso_soporte_de_la_sesion
+      return if acceso.nil? || acceso.empresa_id != sesion.empresa_id
+
+      Current.acceso_soporte = acceso
+      Membresia.new(usuario: Current.usuario, empresa: acceso.empresa, rol: "admin", activa: true).tap(&:readonly!)
+    end
+
+    # El acceso de la sesión si sigue vigente. Uno vencido (o de una empresa desactivada) se cierra y se avisa.
+    def acceso_soporte_de_la_sesion
+      return unless (id = session[:acceso_soporte_id])
+
+      acceso = AccesoSoporte.includes(:usuario, :empresa).find_by(id: id, usuario_id: Current.usuario.id)
+      return acceso if acceso&.vigente?
+
+      session.delete(:acceso_soporte_id)
+      if acceso
+        acceso.cerrar!
+        @aviso_sin_empresa = "Terminó el acceso de soporte a #{acceso.empresa.nombre_visible}."
+      end
+      nil
+    end
+
     def redirigir_sin_empresa(sesion)
       if sesion.empresa_id
         sesion.update!(empresa_id: nil)
-        flash[:alert] = "Ya no tiene acceso a esa empresa."
+        flash[:alert] = @aviso_sin_empresa || "Ya no tiene acceso a esa empresa."
       end
       redirect_to destino_sin_empresa
     end
