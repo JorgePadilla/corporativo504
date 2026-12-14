@@ -417,6 +417,8 @@ module VideoDemo
 
       def cobrar
         clic(@s.find("button", text: /\ACOBRAR/))
+        # Con el módulo demo de la tienda, COBRAR pregunta "¿Es una venta demo?": sin marcar la casilla, es venta real.
+        clic(@s.find("#pos-demo-imprimir")) if @s.has_css?("#pos-demo-imprimir", visible: true, wait: 1)
         @s.assert_selector("#venta-lista-titulo", text: "Venta lista")
         esperar(0.8)
       end

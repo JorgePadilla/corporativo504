@@ -139,7 +139,7 @@
 - **DNS:** se queda en Namecheap (un registro A de `app`). Ya no se mueve a Cloudflare.
 - **Respaldos:** R2 (Litestream) y B2 (nocturno) desde el primer día. El nocturno también sube los archivos de Active Storage (`archivos.tar.gz`), que Litestream no copia.
 - **Secretos:** en `~/.config/corporativo504/kamal.env` (fuera del repo), leídos por `bin/kamal-secreto`. Buckets y endpoints también van como secretos, para no publicar el id de la cuenta en el repo público.
-- **Datos:** producción arranca vacía, solo con el usuario plataforma real (`bin/rails plataforma:crear_usuario`). Sin empresa demo.
+- **Datos:** producción arranca vacía, solo con el usuario plataforma real (`bin/rails plataforma:crear_usuario`). Sin empresa demo. Excepción desde el 13 de diciembre de 2026: las cuentas de prueba de "Cuentas demo en producción".
 - **Correo:** sin SMTP por ahora. Bloquea dar de alta usuarios de clientes (crean su contraseña por correo). Pendiente escoger proveedor.
 - **Paginación:** páginas numeradas, selector de 25/50/100 por página, solo se recarga la tabla (Turbo Frame), con código propio (sin gem). Va a Inventario, Facturas, Notas de crédito y Cierres. Pendiente de planear.
 
@@ -224,3 +224,13 @@
   salieron. Solo se manda si hay algo que reportar.
 - Todo antes de la prueba de la llantera (12 y 13 de diciembre). Plan B si Resend no está listo: crear las cuentas
   con `plataforma:crear_usuario`.
+
+
+## Cuentas demo en producción (13 de diciembre de 2026)
+- **Para qué:** que un prospecto pruebe la app real en `app.corporativo504.com` con todo encendido, sin servidor aparte. La primera es una clínica dental.
+- **Única vía:** `bin/kamal app exec -i "bin/rails demo:clinica EMAIL=... NOMBRE='...'"` (`lib/tasks/demo.rake`). No es migración ni seed: corre una vez, solo donde se pide, y no deja datos del prospecto en el repo público.
+- **Qué crea:** "Clínica Dental (demo)" con RTN `00000000000504`, una tienda en plan Total, el catálogo dental, una compra, un consumo y 6 facturas de muestra (`Demo::ClinicaDental`, la misma clase que usa `db/seeds/clinica_dental.rb`).
+- **Sin valor fiscal a simple vista:** el CAI de la caja es el texto `DEMO-SIN-VALOR-FISCAL` (01 y 06), así cada factura impresa lo dice.
+- **Un solo usuario, admin**, con la contraseña que escribe quien corre la tarea (no queda en el comando, el repo ni los logs). No se manda correo. El correo de la cuenta es de un dominio `.test` (no entrega), para que "¿Olvidó su contraseña?" nunca le escriba a un extraño; si se olvida la clave, se vuelve a correr la tarea.
+- **Se apaga** desactivando la empresa en la consola plataforma.
+
