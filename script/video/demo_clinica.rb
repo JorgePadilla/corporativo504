@@ -70,7 +70,7 @@ module DemoClinica
         paso("panel") do
           resaltar(@s.find("#kpis-panel"), "Al entrar ves el pulso de tu clínica: ventas de hoy, facturas, ticket promedio y faltantes de caja.")
           resaltar(@s.find("#grafica-semana"), "La gráfica de los últimos 7 días te dice cómo va la semana, sin pedirle reportes a nadie.")
-          resaltar(@s.find("#avisos-cai"), "Te avisa a tiempo cuando tu CAI está por vencer o se te acaban los números autorizados.")
+          resaltar(@s.find("#avisos-cai"), "Te avisa a tiempo cuando tu CAI está por vencer o se te acaban los números autorizados.") if @s.has_css?("#avisos-cai", wait: 0)
           resaltar(@s.find("#empresa-activa"), "Con un solo usuario manejas varias empresas o clínicas, cada una con sus datos separados.")
           quitar_resaltado
           enlace = @s.find("nav[aria-label=Principal]").find_link("Panel", exact: true)
@@ -251,6 +251,7 @@ module DemoClinica
         paso("venta con RTN") do
           decir("¿El cliente pide factura con RTN? Se escribe una vez y sale en la factura.", 3.4)
           escribir(@s.find_field("RTN o identidad"), "0801-9019-004571")
+          esperar(1.2) # la búsqueda del cliente por RTN vuelve a pintar el campo del nombre
           escribir(@s.find_field("Nombre del cliente"), "Constructora El Roble (demo)")
           buscar_y_agregar("Enjuague", "Enjuague bucal 500 ml", veces: 2)
           buscar_y_agregar("Hilo", "Hilo dental 50 m")
@@ -404,7 +405,7 @@ module DemoClinica
         paso("resumen") do
           menu("Administración")
           resaltar(@s.find("#resumen-admin"), "En Administración controlas usuarios, tiendas, cajas y rangos CAI.", 3.6)
-          resaltar(@s.find("#avisos-admin"), "Con avisos de lo que necesita tu atención.", 3.0)
+          resaltar(@s.find("#avisos-admin"), "Con avisos de lo que necesita tu atención.", 3.0) if @s.has_css?("#avisos-admin", wait: 0)
         end
         paso("usuarios") do
           clic(@s.find("#pestanas-admin").find_link("Usuarios"))
