@@ -1,7 +1,7 @@
 require "application_system_test_case"
 
-# Modal "¿Es una venta demo?" al cobrar: con el módulo demo de la tienda activo (ACTIVO POR DEFECTO si la llave
-# demo falta de tiendas.modulos), COBRAR intercepta el submit y pregunta. El checkbox "Es demo (entrenamiento)"
+# Modal "¿Es una venta demo?" al cobrar: con el módulo demo de la tienda activo (apagado por defecto; solo la
+# consola plataforma lo enciende), COBRAR intercepta el submit y pregunta. El checkbox "Es demo (entrenamiento)"
 # muestra la numeración editable; con él marcado, el botón Imprimir abre el ticket de entrenamiento en otra
 # pestaña sin registrar nada (el carrito queda intacto). Sin marcar el checkbox, Imprimir sigue el flujo normal
 # de la factura 01. Con la llave demo en false explícito, COBRAR no muestra ningún modal.
@@ -25,9 +25,8 @@ class PosDemoSistemaTest < ApplicationSystemTestCase
 
   def tocar(etiqueta) = find("button[aria-label='#{etiqueta}']").click
 
-  test "demo activo por defecto: marcar el checkbox muestra la numeración y Imprimir emite el ticket demo sin registrar nada" do
-    # Sin la llave demo: activo por defecto (entrenamiento).
-    con_modulos({ "inventario" => true, "reportes" => true })
+  test "demo encendido: marcar el checkbox muestra la numeración y Imprimir emite el ticket demo sin registrar nada" do
+    con_modulos({ "inventario" => true, "reportes" => true, "demo" => true })
     iniciar_sesion(usuarios(:cajero))
     visit pos_venta_path(@caja)
     tocar "Agregar Arroz Progreso 1 lb"
@@ -112,8 +111,8 @@ class PosDemoSistemaTest < ApplicationSystemTestCase
     assert_equal 1, sin_tenant { Factura.count }
   end
 
-  test "con el módulo demo apagado explícitamente, COBRAR no muestra ningún modal" do
-    con_modulos({ "demo" => false })
+  test "sin la llave demo (apagado por defecto), COBRAR no muestra ningún modal" do
+    sin_tenant { tiendas(:centro).update_columns(modulos: tiendas(:centro).modulos.except("demo")) }
     iniciar_sesion(usuarios(:cajero))
     visit pos_venta_path(@caja)
     tocar "Agregar Arroz Progreso 1 lb"

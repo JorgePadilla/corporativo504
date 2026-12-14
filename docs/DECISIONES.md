@@ -234,3 +234,7 @@
 - **Un solo usuario, admin**, con la contraseña que escribe quien corre la tarea (no queda en el comando, el repo ni los logs). No se manda correo. El correo de la cuenta es de un dominio `.test` (no entrega), para que "¿Olvidó su contraseña?" nunca le escriba a un extraño; si se olvida la clave, se vuelve a correr la tarea.
 - **Se apaga** desactivando la empresa en la consola plataforma.
 
+## Modo demo apagado por defecto (13 de diciembre de 2026)
+- El modo demo de la caja ("¿Es una venta demo?" al cobrar) va **apagado** en todas las tiendas. Solo la consola plataforma lo enciende, tienda por tienda. Ningún plan lo trae.
+- Las tiendas que ya existían sin la llave `demo` quedan apagadas con el deploy; las que la tienen en `true` siguen encendidas.
+

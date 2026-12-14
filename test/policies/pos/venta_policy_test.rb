@@ -41,10 +41,10 @@ class Pos::VentaPolicyTest < ActiveSupport::TestCase
       assert_not Pos::VentaPolicy.new(membresias(:bodeguero), @caja).demo?
     end
 
-    # Llave demo ausente: activo por defecto (entrenamiento).
+    # Llave demo ausente: apagado (solo la consola plataforma lo enciende).
     con_demo_ausente
     con_tenant(empresas(:principal)) do
-      assert Pos::VentaPolicy.new(membresias(:admin), @caja).demo?
+      assert_not Pos::VentaPolicy.new(membresias(:admin), @caja).demo?
     end
 
     con_demo(false)
