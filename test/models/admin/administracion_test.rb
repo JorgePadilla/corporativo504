@@ -55,15 +55,15 @@ class Admin::AdministracionTest < ActiveSupport::TestCase
     refute tienda.modulo?(:demo)
   end
 
-  test "demo_activo?: la llave demo ausente significa activo por defecto" do
+  test "demo_activo?: apagado salvo que la consola plataforma lo encienda" do
     sin_tenant do
       tienda = tiendas(:centro)
 
       tienda.update!(modulos: { "inventario" => true })
-      assert tienda.demo_activo?, "llave ausente → activo por defecto (entrenamiento)"
+      refute tienda.demo_activo?, "llave ausente → apagado"
 
       tienda.update!(modulos: { "demo" => false })
-      refute tienda.demo_activo?, "la consola plataforma lo apaga explícitamente"
+      refute tienda.demo_activo?
 
       tienda.update!(modulos: { "demo" => true })
       assert tienda.demo_activo?

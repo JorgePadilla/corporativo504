@@ -18,9 +18,9 @@ class PosDemostracionesTest < ActionDispatch::IntegrationTest
     con_tenant(@empresa) { tiendas(:centro).update!(modulos: { "demo" => activo }) }
   end
 
-  # Sin la llave demo: el módulo queda activo por defecto (entrenamiento).
+  # Encendido por la consola plataforma junto con los módulos del plan (apagado por defecto).
   def con_demo_por_defecto
-    con_tenant(@empresa) { tiendas(:centro).update!(modulos: { "inventario" => true, "reportes" => true }) }
+    con_tenant(@empresa) { tiendas(:centro).update!(modulos: { "inventario" => true, "reportes" => true, "demo" => true }) }
   end
 
   def lineas_demo(producto = productos(:arroz))
