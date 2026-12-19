@@ -88,35 +88,23 @@ class Demo::ClinicaDental
   PROVEEDOR = "Depósito Dental del Norte (demo)"
   FOTO_PROVEEDOR = "db/seeds/archivos/factura_proveedor_demo.jpg"
 
-  # La cuenta de prueba de producción (bin/rails demo:clinica): RTN y CAI que se ven inventados a simple vista.
-  RTN_PRUEBA = "00000000000504"
-  CAI_PRUEBA = "DEMO-SIN-VALOR-FISCAL"
-  NOMBRE_PRUEBA = "Clínica Dental (demo)"
+  # La cuenta de prueba de producción (bin/rails demo:clinica): RTN y CAI (CAI_PRUEBA) que se ven inventados a simple
+  # vista. CorreoOcupado y admin_de_prueba! vienen de Demo::CuentaDePrueba.
+  include Demo::CuentaDePrueba
 
-  class CorreoOcupado < StandardError; end
+  RTN_PRUEBA = "00000000000504"
+  NOMBRE_PRUEBA = "Clínica Dental (demo)"
 
   # Un solo usuario (admin) con la contraseña que escribió quien corre la tarea; no se manda ningún correo.
   # Volver a correrla con el mismo correo le cambia la contraseña y no duplica nada.
   def self.cuenta_de_prueba!(email:, nombre:, clave:)
-    Usuario.transaction do
-      usuario = Usuario.find_or_initialize_by(email: email.to_s.strip.downcase)
-      revisar_correo!(usuario)
-      usuario.update!(nombre: nombre, activo: true, password: clave)
+    admin_de_prueba!(email: email, nombre: nombre, clave: clave, rtn: RTN_PRUEBA) do |usuario|
       new(empresa: { rtn: RTN_PRUEBA, razon_social: NOMBRE_PRUEBA, nombre_comercial: NOMBRE_PRUEBA,
-                     direccion: "Dirección de demostración, Honduras", telefono: "0000-0000", email: usuario.email },
-          tienda: { nombre: "Clínica", direccion: "Dirección de demostración, Honduras", telefono: "0000-0000" },
+                     direccion: DIRECCION_PRUEBA, telefono: TELEFONO_PRUEBA, email: usuario.email },
+          tienda: { nombre: "Clínica", direccion: DIRECCION_PRUEBA, telefono: TELEFONO_PRUEBA },
           usuarios: { usuario => "admin" }, cai: CAI_PRUEBA).cargar!
     end
   end
-
-  def self.revisar_correo!(usuario)
-    return if usuario.new_record?
-    raise CorreoOcupado, "#{usuario.email} es un usuario plataforma." if usuario.plataforma?
-
-    otras = usuario.membresias.joins(:empresa).where.not(empresas: { rtn: RTN_PRUEBA })
-    raise CorreoOcupado, "#{usuario.email} ya pertenece a otra empresa." if otras.exists?
-  end
-  private_class_method :revisar_correo!
 
   # empresa:  atributos de la empresa; el rtn la identifica (14 dígitos).
   # tienda:   atributos de la tienda 000 (nombre, direccion, telefono).
