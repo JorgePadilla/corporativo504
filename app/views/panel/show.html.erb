@@ -1,11 +1,11 @@
 <% content_for :title, "Panel" %>
 <%# Frente reportes. Toda cifra de ventas se pinta solo con permite?(:ver_ventas) (admin y supervisor). %>
 <% p = @panel %>
-<% subtitulo = [ l(p.fecha, format: "%A %-d de %B").upcase_first, Current.tienda&.nombre || Current.empresa.nombre_visible ].join(" · ") %>
+<% subtitulo = [ l(p.fecha, format: "%A %-d de %B").upcase_first, p.tienda&.nombre || Current.tienda&.nombre || Current.empresa.nombre_visible ].join(" · ") %>
 <%= render PageHeaderComponent.new(titulo: "Panel", subtitulo: subtitulo) do |h| %>
   <% h.with_acciones do %>
     <% if policy([ :reportes, :cierre ]).show? %>
-      <%= link_to "Ver reportes", reportes_root_path, class: "boton-secundario" %>
+      <%= link_to "Ver reportes", reportes_root_path(tienda_id: p.tienda&.id), class: "boton-secundario" %>
     <% end %>
     <% if policy(:navegacion).caja? %>
       <%= link_to "Abrir caja", caja_root_path, class: "boton-primario" %>
@@ -13,11 +13,24 @@
   <% end %>
 <% end %>
 
-<section aria-label="Tiendas" class="flex flex-wrap gap-2" id="tiendas">
-  <% Current.tiendas_permitidas.activas.order(:establecimiento).each do |tienda| %>
-    <%= render BadgeComponent.new(tono: :primario).with_content("#{tienda.nombre} · #{tienda.establecimiento}") %>
-  <% end %>
-</section>
+<% if @tiendas_filtro.any? %>
+  <%# Varias tiendas y ver_ventas: pestañas Todas / cada tienda. Los avisos de abajo siguen cubriendo todas. %>
+  <section aria-label="Tiendas" id="tiendas">
+    <nav aria-label="Tienda" class="flex flex-wrap gap-1" id="filtro-tienda-panel" role="tablist">
+      <% ([ [ "Todas", nil ] ] + @tiendas_filtro.map { |t| [ "#{t.nombre} · #{t.establecimiento}", t.id ] }).each do |nombre, id| %>
+        <% activa = p.tienda&.id == id %>
+        <%= link_to nombre, root_path(tienda_id: id), role: "tab", aria: { selected: activa },
+                    class: "rounded-xl px-3.5 py-2 text-sm font-medium transition-colors #{activa ? "bg-primario-suave text-primario" : "text-tenue hover:bg-fondo hover:text-texto"}" %>
+      <% end %>
+    </nav>
+  </section>
+<% else %>
+  <section aria-label="Tiendas" class="flex flex-wrap gap-2" id="tiendas">
+    <% Current.tiendas_permitidas.activas.order(:establecimiento).each do |tienda| %>
+      <%= render BadgeComponent.new(tono: :primario).with_content("#{tienda.nombre} · #{tienda.establecimiento}") %>
+    <% end %>
+  </section>
+<% end %>
 
 <% if permite?(:ver_facturas) && p.cai_por_vencer.any? %>
   <div class="flex flex-col gap-2" id="avisos-cai">
@@ -61,6 +74,18 @@
                                       detalle: (peor ? "Mayor: #{peor.caja.nombre} · #{peor.usuario.nombre}" : "Sin faltantes este mes"),
                                       tono: (dif.faltante.negative? ? :error : :exito)) %>
     </div>
+  </section>
+<% end %>
+
+<% if @tiendas_filtro.any? && p.tienda.nil? %>
+  <%# Comparación entre tiendas: neto (ventas − notas de crédito) de hoy y de los últimos 7 días. %>
+  <section aria-labelledby="titulo-por-tienda" class="flex flex-col gap-3" id="ventas-por-tienda">
+    <h2 class="font-semibold" id="titulo-por-tienda">Ventas por tienda</h2>
+    <%= render TablaComponent.new(filas: p.por_tienda, vacio: "No hay tiendas activas.", id: "tabla-por-tienda") do |t| %>
+      <% t.columna("Tienda") { |f| link_to("#{f[:tienda].nombre} · #{f[:tienda].establecimiento}", root_path(tienda_id: f[:tienda].id), class: "font-medium") } %>
+      <% t.columna("Hoy", alinear: :derecha) { |f| tag.span(lempiras(f[:hoy]), class: "cifra") } %>
+      <% t.columna("Últimos 7 días", alinear: :derecha) { |f| tag.span(lempiras(f[:semana]), class: "cifra font-semibold") } %>
+    <% end %>
   </section>
 <% end %>
 
