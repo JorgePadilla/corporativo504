@@ -1,7 +1,6 @@
 require "application_system_test_case"
 
-# Filtro de varias tiendas del cierre (frente reporte-tiendas): la casilla "Todas" marca y desmarca las tiendas
-# (Stimulus reportes--tiendas) y el reporte se filtra con las casillas.
+# Filtro de tiendas del cierre (frente reporte-tiendas): la lista Todas / cada tienda filtra el reporte.
 class Reportes::FiltroTiendasTest < ApplicationSystemTestCase
   setup do
     tiendas(:norte).update!(modulos: { "inventario" => true, "reportes" => true })
@@ -14,29 +13,34 @@ class Reportes::FiltroTiendasTest < ApplicationSystemTestCase
                      pagos: [ { forma: :efectivo, monto_centavos: :total } ])                          # Norte L 300.00
   end
 
-  test "la casilla Todas marca y desmarca las tiendas, y el cierre se filtra" do
+  test "la lista de tiendas filtra el cierre y vuelve a Todas" do
     iniciar_sesion(usuarios(:admin))
     visit reportes_cierre_path
 
     assert_selector "#total-facturas", text: "L 343.00"
     assert_selector "#ventas-por-tienda", text: "Total consolidado"
-    assert_checked_field "tiendas-todas"
+    assert_select "tienda_id", selected: "Todas las tiendas"
 
-    uncheck "tiendas-todas"
-    assert_no_checked_field "tienda_ids_#{tiendas(:centro).id}"
-    assert_no_checked_field "tienda_ids_#{tiendas(:norte).id}"
-
-    check "tienda_ids_#{tiendas(:norte).id}"
-    assert_no_checked_field "tiendas-todas"
+    select "Tienda Norte · 001", from: "tienda_id"
     click_on "Ver reporte"
-
     assert_selector "#total-facturas", text: "L 300.00"
     assert_no_selector "#ventas-por-tienda"
-    assert_checked_field "tienda_ids_#{tiendas(:norte).id}"
-    assert_no_checked_field "tienda_ids_#{tiendas(:centro).id}"
+    assert_select "tienda_id", selected: "Tienda Norte · 001"
 
-    check "tienda_ids_#{tiendas(:centro).id}"
-    assert_checked_field "tiendas-todas"
+    select "Todas las tiendas", from: "tienda_id"
+    click_on "Ver reporte"
+    assert_selector "#total-facturas", text: "L 343.00"
+    assert_empty errores_de_consola_del_navegador
+  end
+
+  test "en el panel la lista de tiendas cambia las cifras al escoger" do
+    iniciar_sesion(usuarios(:admin))
+    visit root_path
+
+    assert_selector "#tabla-por-tienda", text: "Tienda Norte"
+    select "Tienda Norte · 001", from: "tienda_id"
+    assert_no_selector "#ventas-por-tienda"
+    assert_selector "#kpi-ventas-hoy", text: "L 300.00"
     assert_empty errores_de_consola_del_navegador
   end
 end

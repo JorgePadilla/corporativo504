@@ -1,6 +1,6 @@
 require "test_helper"
 
-# Cierre de varias tiendas (frente reporte-tiendas): filtro con casillas tienda_ids[], tabla "Ventas por tienda"
+# Cierre de varias tiendas (frente reporte-tiendas): filtro con la lista tienda_id (y tienda_ids[] de enlaces anteriores), tabla "Ventas por tienda"
 # (días × tiendas) y turnos con la tienda y los movimientos de caja. Una tienda ajena (otra empresa, fuera de la
 # membresía o sin el módulo reportes) se ignora y sus datos no aparecen.
 class Reportes::CierreVariasTiendasTest < ActionDispatch::IntegrationTest
@@ -25,8 +25,8 @@ class Reportes::CierreVariasTiendasTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "#total-facturas", /L 385\.00/
-    assert_select "#filtro-tiendas input[name='tienda_ids[]'][checked]", 2
-    assert_select "#tiendas-todas[checked]"
+    assert_select "#filtro-tiendas select[name=tienda_id] option", 3
+    assert_select "#filtro-tiendas option[selected]", 0 # Todas las tiendas
     assert_select "#ventas-por-tienda thead th", 4
     assert_select "#ventas-por-tienda thead", /Fecha.*Tienda Centro.*Tienda Norte.*Total/m
     assert_select "#ventas-por-tienda tbody tr", 8 # 7 días + total consolidado
@@ -43,7 +43,7 @@ class Reportes::CierreVariasTiendasTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "#total-facturas", /L 300\.00/
     assert_select "#ventas-por-tienda", 0
-    assert_select "#tiendas-todas[checked]", 0
+    assert_select "#filtro-tiendas option[selected]", /Tienda Norte/
     assert_select "header p, h1 ~ p", text: /Tienda Norte/
     assert_select "a[href*='.xlsx']" do |enlaces|
       assert_match(/tienda_id=#{tiendas(:norte).id}/, enlaces.first["href"], "el Excel lleva la tienda escogida")
@@ -73,12 +73,12 @@ class Reportes::CierreVariasTiendasTest < ActionDispatch::IntegrationTest
     get reportes_cierre_path(periodo: "dia", fecha: FECHA.iso8601, tienda_ids: [ tiendas(:centro).id, tiendas(:norte).id ])
 
     assert_response :success
-    assert_select "#tienda_ids_#{sur.id}" # la tercera tienda se ofrece en el filtro, sin marcar
-    assert_select "#tienda_ids_#{sur.id}[checked]", 0
+    assert_select "#filtro-tiendas option[value='#{sur.id}']" # la tercera tienda se ofrece en la lista
+    assert_select "#filtro-tiendas option:first-child", "Tienda Centro y Tienda Norte" # las escogidas por el enlace
     assert_select "#ventas-por-tienda thead th", 4
     assert_select "#ventas-por-tienda", text: /Tienda Sur/, count: 0
     assert_select "header p, h1 ~ p", text: /Tienda Centro y Tienda Norte/
-    assert_no_match "Todas las tiendas", response.body
+    assert_select "header p, h1 ~ p", text: /Todas las tiendas/, count: 0
 
     excel = css_select("a[href*='.xlsx']").first["href"]
     assert_includes CGI.unescape(excel), "tienda_ids[]=#{tiendas(:centro).id}"
@@ -96,8 +96,7 @@ class Reportes::CierreVariasTiendasTest < ActionDispatch::IntegrationTest
 
     assert_select "#total-facturas", /L 43\.00/
     assert_select "#ventas-por-tienda", 0
-    assert_select "#tienda_ids_#{tiendas(:centro).id}[checked]"
-    assert_select "#tienda_ids_#{tiendas(:norte).id}[checked]", 0
+    assert_select "#filtro-tiendas option[selected][value='#{tiendas(:centro).id}']"
   end
 
   test "una tienda de otra empresa en tienda_ids se ignora y sus datos no aparecen" do
@@ -126,7 +125,7 @@ class Reportes::CierreVariasTiendasTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "#total-facturas", /L 85\.00/
-    assert_select "#filtro-tiendas", 0 # con una sola tienda no hay casillas
+    assert_select "#filtro-tiendas", 0 # con una sola tienda no hay lista
     assert_select "#ventas-por-tienda", 0
     assert_respuesta_aislada(tiendas(:norte).nombre, cajas(:caja_norte).nombre, "L 300.00")
 
