@@ -5,24 +5,37 @@
 #   panel = Reportes::Panel.new(tiendas: Current.tiendas_permitidas, usuario: Current.usuario)
 #   panel.hoy.neto.total     # ventas del día − notas de crédito
 #   panel.semana             # 7 filas [fecha, neto en centavos], de hace 6 días a hoy
+#
+# Filtro por tienda (tienda: una de `tiendas`, o nil = todas): las cifras de ventas, la gráfica, las diferencias,
+# las cajas y el bajo mínimo salen solo de esa tienda. Los avisos (CAI por vencer, turnos abiertos desde ayer y
+# cajas chicas bajas) siguen cubriendo todas las tiendas permitidas: escoger una tienda no esconde el CAI que vence
+# en otra.
+#
+#   panel = Reportes::Panel.new(tiendas: Current.tiendas_permitidas, usuario: Current.usuario, tienda: tiendas(:norte))
+#   panel.por_tienda         # sin tienda: [{ tienda:, hoy:, semana: }, ...] neto en centavos de cada tienda
 module Reportes
   class Panel
     DIAS_GRAFICA = 7
     LIMITE_BAJO_MINIMO = 8
 
-    attr_reader :tiendas, :usuario, :fecha
+    attr_reader :tiendas, :usuario, :fecha, :tienda
 
     # tiendas_inventario: ids de las tiendas con el módulo inventario (Membresia#tiendas_con_modulo). Productos bajo el
-    # mínimo solo sale de esas; nil = no filtra por módulo.
-    def initialize(tiendas:, usuario:, fecha: Periodo.hoy, tiendas_inventario: nil)
+    # mínimo solo sale de esas; nil = no filtra por módulo. tienda: la tienda escogida en el filtro (nil = todas); quien
+    # llama ya la buscó entre `tiendas`.
+    def initialize(tiendas:, usuario:, fecha: Periodo.hoy, tiendas_inventario: nil, tienda: nil)
       @tiendas = tiendas
       @usuario = usuario
       @fecha = fecha
       @tiendas_inventario = tiendas_inventario
+      @tienda = tienda
     end
 
-    def hoy = @hoy ||= Cierre.new(periodo: "dia", fecha: fecha, tiendas: tiendas)
-    def mismo_dia_semana_pasada = @mismo_dia_semana_pasada ||= Cierre.new(periodo: "dia", fecha: fecha - 7, tiendas: tiendas)
+    # Tiendas de las cifras: la escogida o todas las permitidas.
+    def tiendas_vista = tienda ? Tienda.where(id: tienda.id) : tiendas
+
+    def hoy = @hoy ||= Cierre.new(periodo: "dia", fecha: fecha, tiendas: tiendas_vista)
+    def mismo_dia_semana_pasada = @mismo_dia_semana_pasada ||= Cierre.new(periodo: "dia", fecha: fecha - 7, tiendas: tiendas_vista)
 
     # Variación del neto de hoy contra el mismo día de la semana pasada, en % entero (nil si no hay base).
     def variacion
@@ -37,21 +50,32 @@ module Reportes
     # [[Date, neto_centavos], ...] de los últimos 7 días (hoy incluido).
     def semana
       @semana ||= begin
-        fechas = (fecha - (DIAS_GRAFICA - 1))..fecha
-        ventas = VentaDiaria.de_tiendas(tiendas).en_fechas(fechas).totales_por_fecha
-        notas = NotaCreditoDiaria.de_tiendas(tiendas).en_fechas(fechas).totales_por_fecha
-        fechas.map { |dia| [ dia, ventas.fetch(dia) { Totales.cero }.total - notas.fetch(dia) { Totales.cero }.total ] }
+        ventas = VentaDiaria.de_tiendas(tiendas_vista).en_fechas(fechas_grafica).totales_por_fecha
+        notas = NotaCreditoDiaria.de_tiendas(tiendas_vista).en_fechas(fechas_grafica).totales_por_fecha
+        fechas_grafica.map { |dia| [ dia, ventas.fetch(dia) { Totales.cero }.total - notas.fetch(dia) { Totales.cero }.total ] }
       end
     end
 
     def total_semana = semana.sum(&:last)
 
-    def diferencias_mes = @diferencias_mes ||= DiferenciasCaja.new(rango: Periodo.mes(fecha), tiendas: tiendas)
+    # Comparación entre tiendas (solo sin tienda escogida): neto de hoy y de los últimos 7 días de cada tienda activa,
+    # en dos consultas. [{ tienda:, hoy:, semana: }, ...] en centavos, por establecimiento.
+    def por_tienda
+      @por_tienda ||= begin
+        lista = tiendas.activas.order(:establecimiento).to_a
+        ventas = VentaDiaria.de_tiendas(lista).en_fechas(fechas_grafica).total_por_tienda_y_fecha
+        notas = NotaCreditoDiaria.de_tiendas(lista).en_fechas(fechas_grafica).total_por_tienda_y_fecha
+        neto = ->(t, dia) { ventas.fetch([ t.id, dia ], 0) - notas.fetch([ t.id, dia ], 0) }
+        lista.map { |t| { tienda: t, hoy: neto.(t, fecha), semana: fechas_grafica.sum { |dia| neto.(t, dia) } } }
+      end
+    end
 
-    # Cajas activas de las tiendas permitidas con su turno abierto (o nil) y el último cierre.
+    def diferencias_mes = @diferencias_mes ||= DiferenciasCaja.new(rango: Periodo.mes(fecha), tiendas: tiendas_vista)
+
+    # Cajas activas de las tiendas de la vista con su turno abierto (o nil) y el último cierre.
     def cajas
       @cajas ||= begin
-        cajas = Caja.activas.where(tienda_id: tiendas).includes(:tienda).references(:tienda)
+        cajas = Caja.activas.where(tienda_id: tiendas_vista).includes(:tienda).references(:tienda)
                      .order("tiendas.establecimiento", :punto_emision).to_a
         abiertas = SesionCaja.abierta.where(caja_id: cajas.map(&:id)).includes(:usuario).index_by(&:caja_id)
         cerradas = SesionCaja.cerradas.where(caja_id: cajas.map(&:id)).group(:caja_id).maximum(:cerrada_at)
@@ -85,10 +109,10 @@ module Reportes
       end
     end
 
-    # Existencias de las bodegas activas de las tiendas permitidas que tienen el módulo inventario.
+    # Existencias de las bodegas activas de las tiendas de la vista que tienen el módulo inventario.
     def bajo_minimo
       @bajo_minimo ||= begin
-        bodegas = Bodega.where(tienda_id: tiendas, activa: true)
+        bodegas = Bodega.where(tienda_id: tiendas_vista, activa: true)
         bodegas = bodegas.where(tienda_id: @tiendas_inventario) unless @tiendas_inventario.nil?
         Existencia.joins(:producto).where(bodega_id: bodegas.select(:id), productos: { activo: true })
                   .where("productos.stock_minimo_milesimas > 0")
@@ -117,5 +141,8 @@ module Reportes
         avisos.sort_by { |aviso| [ aviso[:dias], aviso[:disponibles] ] }
       end
     end
+
+    private
+      def fechas_grafica = (fecha - (DIAS_GRAFICA - 1))..fecha
   end
 end
