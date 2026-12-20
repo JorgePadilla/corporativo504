@@ -1,6 +1,6 @@
 require "test_helper"
 
-# Panel con varias tiendas (filtro ?tienda_id=): pestañas Todas / cada tienda para quien ve ventas, tabla "Ventas por
+# Panel con varias tiendas (filtro ?tienda_id=): lista Todas / cada tienda para quien ve ventas, tabla "Ventas por
 # tienda" con el neto de hoy y de los últimos 7 días, y cifras de una sola tienda al escogerla. Los avisos (CAI por
 # vencer) siguen cubriendo todas las tiendas. Una tienda ajena (otra empresa o fuera de la membresía) se ignora.
 class Reportes::PanelTiendasTest < ActionDispatch::IntegrationTest
@@ -26,13 +26,13 @@ class Reportes::PanelTiendasTest < ActionDispatch::IntegrationTest
                      creada_at: hoy.begin + 4.hours)
   end
 
-  test "el admin ve las pestañas, el consolidado y la comparación por tienda" do
+  test "el admin ve la lista de tiendas, el consolidado y la comparación por tienda" do
     iniciar_sesion(usuarios(:admin))
     get root_path
 
     assert_response :success
-    assert_select "#filtro-tienda-panel [role=tab]", 3
-    assert_select "#filtro-tienda-panel [role=tab][aria-selected=true]", "Todas"
+    assert_select "#filtro-tienda-panel select[name=tienda_id] option", 3
+    assert_select "#filtro-tienda-panel option[selected]", 0 # Todas las tiendas
     assert_select "#kpi-ventas-hoy", /L 321\.50/
     assert_select "#tabla-por-tienda tbody tr", 2
     assert_select "#tabla-por-tienda tbody tr:nth-child(1)", /Tienda Centro.*L 21\.50.*L 51\.50/m
@@ -46,7 +46,7 @@ class Reportes::PanelTiendasTest < ActionDispatch::IntegrationTest
     get root_path(tienda_id: tiendas(:norte).id)
 
     assert_response :success
-    assert_select "#filtro-tienda-panel [role=tab][aria-selected=true]", /Tienda Norte/
+    assert_select "#filtro-tienda-panel option[selected]", /Tienda Norte/
     assert_select "#kpi-ventas-hoy", /L 300\.00/
     assert_select "#total-semana", "L 300.00"
     assert_select "#ventas-por-tienda", count: 0
@@ -62,7 +62,7 @@ class Reportes::PanelTiendasTest < ActionDispatch::IntegrationTest
     get root_path(tienda_id: tiendas(:segunda).id)
     assert_response :success
     assert_select "#kpi-ventas-hoy", /L 321\.50/
-    assert_select "#filtro-tienda-panel [role=tab][aria-selected=true]", "Todas"
+    assert_select "#filtro-tienda-panel option[selected]", 0
     assert_respuesta_aislada(tiendas(:segunda).nombre, "1,234.56")
 
     get root_path, params: { tienda_id: [ "x" ] }
@@ -70,7 +70,7 @@ class Reportes::PanelTiendasTest < ActionDispatch::IntegrationTest
     assert_select "#kpi-ventas-hoy", /L 321\.50/
   end
 
-  test "el supervisor de una tienda no tiene pestañas ni puede ver otra tienda con el parámetro" do
+  test "el supervisor de una tienda no tiene la lista ni puede ver otra tienda con el parámetro" do
     iniciar_sesion(usuarios(:supervisor))
     get root_path(tienda_id: tiendas(:norte).id)
 

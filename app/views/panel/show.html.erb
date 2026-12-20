@@ -14,15 +14,16 @@
 <% end %>
 
 <% if @tiendas_filtro.any? %>
-  <%# Varias tiendas y ver_ventas: pestañas Todas / cada tienda. Los avisos de abajo siguen cubriendo todas. %>
+  <%# Varias tiendas y ver_ventas: lista Todas / cada tienda; cambia el panel al escoger (sin JavaScript, botón Ver).
+      Los avisos de abajo siguen cubriendo todas. %>
   <section aria-label="Tiendas" id="tiendas">
-    <nav aria-label="Tienda" class="flex flex-wrap gap-1" id="filtro-tienda-panel" role="tablist">
-      <% ([ [ "Todas", nil ] ] + @tiendas_filtro.map { |t| [ "#{t.nombre} · #{t.establecimiento}", t.id ] }).each do |nombre, id| %>
-        <% activa = p.tienda&.id == id %>
-        <%= link_to nombre, root_path(tienda_id: id), role: "tab", aria: { selected: activa },
-                    class: "rounded-xl px-3.5 py-2 text-sm font-medium transition-colors #{activa ? "bg-primario-suave text-primario" : "text-tenue hover:bg-fondo hover:text-texto"}" %>
-      <% end %>
-    </nav>
+    <%= form_with url: root_path, method: :get, id: "filtro-tienda-panel", class: "flex flex-wrap items-center gap-2",
+                  data: { controller: "inventario--filtros", turbo_action: "advance" } do |f| %>
+      <%= f.label :tienda_id, "Tienda", class: "text-sm font-medium text-tenue" %>
+      <%= f.select :tienda_id, options_for_select([ [ "Todas las tiendas", "" ] ] + @tiendas_filtro.map { |t| [ "#{t.nombre} · #{t.establecimiento}", t.id ] }, p.tienda&.id),
+                   {}, class: "campo w-auto", data: { action: "change->inventario--filtros#enviar" } %>
+      <noscript><%= f.submit "Ver", name: nil, class: "boton-secundario" %></noscript>
+    <% end %>
   </section>
 <% else %>
   <section aria-label="Tiendas" class="flex flex-wrap gap-2" id="tiendas">

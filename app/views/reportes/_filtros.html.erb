@@ -12,25 +12,15 @@
     <%= f.date_field :fecha, value: fecha.iso8601, class: "campo" %>
   </div>
   <% if tiendas_disponibles.size > 1 %>
-    <%# Varias tiendas: casillas tienda_ids[]. Ninguna o todas marcadas = todas las tiendas disponibles. %>
-    <fieldset id="filtro-tiendas" data-controller="reportes--tiendas">
-      <legend class="etiqueta">Tiendas</legend>
-      <div class="flex flex-wrap items-center gap-x-4 gap-y-2 py-2">
-        <label class="flex items-center gap-2 text-sm font-medium">
-          <%= check_box_tag nil, "1", todas_las_tiendas?, id: "tiendas-todas", class: "size-4 rounded border-borde text-primario",
-                            data: { "reportes--tiendas-target": "todas", action: "reportes--tiendas#marcarTodas" } %>
-          Todas
-        </label>
-        <% tiendas_disponibles.each do |t| %>
-          <label class="flex items-center gap-2 text-sm">
-            <%= check_box_tag "tienda_ids[]", t.id, tiendas_escogidas.include?(t), id: "tienda_ids_#{t.id}",
-                              class: "size-4 rounded border-borde text-primario",
-                              data: { "reportes--tiendas-target": "tienda", action: "reportes--tiendas#revisar" } %>
-            <%= "#{t.nombre} · #{t.establecimiento}" %>
-          </label>
-        <% end %>
-      </div>
-    </fieldset>
+    <%# Varias tiendas: lista Todas / cada tienda (tienda_id). Varias sin ser todas solo llegan por enlaces con
+        tienda_ids[] de antes: se muestran como una opción aparte, y al volver a filtrar quedan todas. %>
+    <div id="filtro-tiendas">
+      <%= f.label :tienda_id, "Tienda", class: "etiqueta" %>
+      <% opciones = tiendas_disponibles.map { |t| [ "#{t.nombre} · #{t.establecimiento}", t.id ] } %>
+      <% varias = !todas_las_tiendas? && tienda.nil? %>
+      <%= f.select :tienda_id, options_for_select((varias ? [ [ nombre_tiendas, "" ] ] : []) + [ [ "Todas las tiendas", "" ] ] + opciones, tienda&.id),
+                   {}, class: "campo" %>
+    </div>
   <% end %>
   <%= f.submit "Ver reporte", name: nil, class: "boton-primario" %>
 <% end %>
