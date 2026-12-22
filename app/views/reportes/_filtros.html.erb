@@ -1,5 +1,6 @@
-<%# Filtros por GET. url: ruta del reporte. con_periodo: muestra Diario/Semanal/Mensual (si no, el periodo es el mes). %>
-<%= form_with url: url, method: :get, class: "tarjeta animate-entra flex flex-wrap items-end gap-3 p-4", id: "filtros-reporte", data: { turbo_action: "advance" } do |f| %>
+<%# Filtros por GET. url: ruta del reporte. con_periodo: muestra Diario/Semanal/Mensual (si no, el periodo es el mes).
+    Cuadrícula de columnas iguales (no flex-wrap): en tablet los campos quedan alineados y no se montan. %>
+<%= form_with url: url, method: :get, class: "tarjeta animate-entra grid grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] items-end gap-3 p-4", id: "filtros-reporte", data: { turbo_action: "advance" } do |f| %>
   <% if con_periodo %>
     <div>
       <%= f.label :periodo, "Periodo", class: "etiqueta" %>
@@ -22,5 +23,5 @@
                    {}, class: "campo" %>
     </div>
   <% end %>
-  <%= f.submit "Ver reporte", name: nil, class: "boton-primario" %>
+  <%= f.submit "Ver reporte", name: nil, class: "boton-primario justify-self-start" %>
 <% end %>

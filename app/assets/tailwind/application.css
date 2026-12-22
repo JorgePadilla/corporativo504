@@ -209,6 +209,11 @@
     transition: border-color 0.15s, box-shadow 0.15s;
   }
   .campo:hover:not(:focus) { border-color: #A5B4FC; }
+  /* Safari de iPad/iPhone dibuja el select y el campo de fecha con su propio alto (y la fecha sin respetar el
+     ancho): en una fila de filtros quedaban desparejos o montados. Mismo alto que un campo de texto. */
+  select.campo, input[type="date"].campo { height: 2.875rem; }
+  input[type="date"].campo { -webkit-appearance: none; appearance: none; }
+  input[type="date"].campo::-webkit-date-and-time-value { margin: 0; text-align: left; }
   .etiqueta { @apply mb-1.5 block text-sm font-medium text-texto; }
   .cifra { font-variant-numeric: tabular-nums; }
 }
