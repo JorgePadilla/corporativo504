@@ -1,0 +1,27 @@
+<%# Formulario de cuenta contable. url: destino. %>
+<%= form_with model: cuenta, scope: :cuenta_contable, url: url, method: (cuenta.persisted? ? :patch : :post),
+      class: "tarjeta animate-entra flex max-w-2xl flex-col gap-4 p-6", id: "form-cuenta" do |f| %>
+  <%= render "contabilidad/errores", modelo: cuenta %>
+  <div class="grid gap-4 sm:grid-cols-3">
+    <div>
+      <%= f.label :codigo, "Código", class: "etiqueta" %>
+      <%= f.text_field :codigo, class: "campo cifra", required: true, inputmode: "numeric", pattern: "[0-9]{1,20}",
+                                readonly: cuenta.persisted? && (cuenta.sistema? || cuenta.movimientos?) %>
+      <p class="mt-1 text-xs text-tenue">Cuelga de la cuenta con el código más largo que lo empiece (p. ej. 610120 de 6101).</p>
+    </div>
+    <div class="sm:col-span-2">
+      <%= f.label :nombre, "Nombre", class: "etiqueta" %>
+      <%= f.text_field :nombre, class: "campo", required: true, maxlength: 120 %>
+    </div>
+  </div>
+  <label class="flex items-center gap-2 text-sm">
+    <%= f.check_box :acepta_movimiento, class: "size-4 rounded border-borde text-primario" %> De movimiento (lleva partidas; sin marcar es de grupo)
+  </label>
+  <label class="flex items-center gap-2 text-sm">
+    <%= f.check_box :activa, class: "size-4 rounded border-borde text-primario" %> Activa
+  </label>
+  <div class="flex gap-2">
+    <%= f.submit "Guardar", class: "boton-primario cursor-pointer" %>
+    <%= link_to "Cancelar", contabilidad_cuentas_path, class: "boton-secundario" %>
+  </div>
+<% end %>

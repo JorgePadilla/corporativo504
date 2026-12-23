@@ -555,3 +555,22 @@ docs/DECISIONES.md ("Módulo de contabilidad").
 - Menú: `contabilidad` en `NavegacionHelper::FRENTES_DEL_MENU`, `NavegacionPolicy#contabilidad?` (`ver_contabilidad` y
   el módulo). `contabilidad_root` abre el panel del módulo.
 - Pruebas: `activar_contabilidad!(empresa, desde:)` y `crear_contador!(empresa)` (`test/support/contabilidad/`).
+- Fase 1 (esquema `20261223000028_create_libro_mayor.rb`, con los primeros **triggers** del repositorio):
+  `cuentas_contables` (árbol por código), `periodos_contables`, `partidas`, `partida_lineas`, `cuentas_enlace`,
+  `categorias_gasto`, `errores_contabilizacion`. Los triggers rechazan crear una partida ya contabilizada, contabilizar
+  una que no cuadra (debe <> haber, total cero, menos de dos líneas, cuenta de grupo o de otra empresa, mes cerrado o
+  inexistente) y cualquier cambio o borrado de una contabilizada o de sus líneas (solo se le asigna `numero` una vez).
+  `db:schema:dump` los conserva (`.schema` de sqlite3); `test/models/contabilidad/triggers_test.rb` lo comprueba.
+- Interfaz para los demás frentes y las fases siguientes:
+  - `Contabilidad::Asiento.contabilizar!(fecha:, concepto:, lineas: [{ cuenta:, debe:/haber:, tienda:, descripcion: }],
+    tipo: "automatica", origen: nil, evento: nil, tienda: nil, sesion_caja: nil, usuario: nil)`: `cuenta` es una clave de
+    `Contabilidad::CatalogoBase::ENLACES` (Symbol), un código (String) o una `CuentaContable`. Omite líneas en cero, pasa
+    los negativos al otro lado, lanza `Contabilidad::Descuadre` si no cuadra y mueve al mes siguiente lo que cae en un mes
+    cerrado (`fecha_origen`). Con origen + evento es idempotente (índice único `idx_partidas_origen`).
+  - `Contabilidad::Reversion.revertir!(partida, motivo:, usuario:)`; `Partida#contabilizar!`.
+  - `Contabilidad::Saldos`, `Contabilidad::Balanza`, `Contabilidad::Mayor`, `Contabilidad::LibroDiario` (rango de fechas y
+    tienda opcional); PDF en `Contabilidad::Pdf::*` (subclases de `Reportes::Pdf::Documento`).
+  - `Contabilidad::Activacion.new(empresa).ejecutar!` (catálogo de la plantilla, enlaces, categorías y meses; idempotente):
+    la llama la consola plataforma al activar y al reanudar.
+- Rutas bajo `/contabilidad`: `cuentas`, `enlaces`, `partidas` (`contabilizar`, `revertir`), `periodos`, `diario`, `mayor`,
+  `balanza` (los libros con `.xlsx` y `.pdf`). Políticas en `app/policies/contabilidad/`.

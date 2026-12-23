@@ -1,4 +1,14 @@
 <%# Menú del frente contabilidad: lo edita ese frente. Se muestra si NavegacionPolicy#contabilidad? lo permite. %>
-<% if policy([ :contabilidad, :panel ]).show? %>
-  <%= enlace_navegacion "Contabilidad", contabilidad_root_path, icono: :contabilidad %>
+<% en_contabilidad = request.path.start_with?(contabilidad_root_path) %>
+<%= enlace_navegacion "Contabilidad", contabilidad_root_path, icono: :contabilidad, activo: request.path == contabilidad_root_path %>
+<% if en_contabilidad %>
+  <div class="ml-5 flex flex-col gap-0.5 border-l border-borde pl-2" id="menu-contabilidad">
+    <%= enlace_navegacion "Partidas", contabilidad_partidas_path, icono: :factura %>
+    <%= enlace_navegacion "Libro Diario", contabilidad_diario_path, icono: :contabilidad %>
+    <%= enlace_navegacion "Mayor", contabilidad_mayor_path, icono: :existencias %>
+    <%= enlace_navegacion "Balanza", contabilidad_balanza_path, icono: :sar %>
+    <%= enlace_navegacion "Catálogo", contabilidad_cuentas_path, icono: :productos %>
+    <%= enlace_navegacion "Cuentas de enlace", contabilidad_enlaces_path, icono: :ajustes %>
+    <%= enlace_navegacion "Meses", contabilidad_periodos_path, icono: :cierre %>
+  </div>
 <% end %>

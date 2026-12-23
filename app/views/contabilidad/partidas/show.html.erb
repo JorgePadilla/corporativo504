@@ -1,0 +1,58 @@
+<% p = @partida %>
+<% content_for :title, "Partida #{p.numero_visible}" %>
+<%= render PageHeaderComponent.new(titulo: "Partida #{p.numero_visible}", subtitulo: "#{Reportes::Formato.fecha(p.fecha)} · #{translate("contabilidad.tipos_partida.#{p.tipo}")}") do |c| %>
+  <% c.with_acciones do %>
+    <% if policy([ :contabilidad, p ]).update? %>
+      <%= link_to "Editar", edit_contabilidad_partida_path(p), class: "boton-secundario" %>
+      <%= button_to "Contabilizar", contabilizar_contabilidad_partida_path(p), class: "boton-primario", id: "contabilizar-partida",
+            form: { data: { turbo_confirm: "Contabilizada, la partida ya no se puede modificar (se corrige con una reversión). ¿Contabilizar?" } } %>
+      <%= button_to "Eliminar borrador", contabilidad_partida_path(p), method: :delete, class: "boton-secundario text-error",
+            form: { data: { turbo_confirm: "¿Eliminar este borrador?" } } %>
+    <% end %>
+  <% end %>
+<% end %>
+<p><%= link_to "← Partidas", contabilidad_partidas_path, class: "text-sm" %></p>
+
+<section class="tarjeta animate-entra flex flex-col gap-2 p-5" id="datos-partida">
+  <div class="flex flex-wrap items-center gap-2">
+    <%= render BadgeComponent.new(tono: (p.estado_contabilizada? ? :exito : :aviso), punto: true).with_content(p.estado_contabilizada? ? "Contabilizada" : "Borrador") %>
+    <% if p.extemporanea? %><%= render BadgeComponent.new(tono: :aviso).with_content("Extemporánea, del #{Reportes::Formato.fecha(p.fecha_origen)}") %><% end %>
+    <% if p.revertida? %><%= render BadgeComponent.new(tono: :neutro).with_content("Revertida") %><% end %>
+  </div>
+  <p class="text-lg"><%= p.concepto %></p>
+  <p class="text-sm text-tenue">
+    <%= p.tienda ? "Tienda #{p.tienda.nombre}" : "Toda la empresa" %>
+    <% if p.usuario %> · registró <%= p.usuario.nombre %><% end %>
+    <% if p.contabilizada_at %> · contabilizada el <%= Reportes::Formato.fecha_hora(p.contabilizada_at) %><% end %>
+  </p>
+  <% if p.revierte_partida %>
+    <p class="text-sm">Revierte la partida <%= link_to p.revierte_partida.numero_visible, contabilidad_partida_path(p.revierte_partida) %>.</p>
+  <% end %>
+  <% if p.reversion %>
+    <p class="text-sm">Revertida por la partida <%= link_to p.reversion.numero_visible, contabilidad_partida_path(p.reversion) %>.</p>
+  <% end %>
+</section>
+
+<%= render TablaComponent.new(filas: p.lineas.includes(:cuenta_contable, :tienda).to_a, id: "lineas", vacio: "La partida no tiene líneas.") do |t| %>
+  <% t.columna("Cuenta") { |l| l.cuenta_contable.etiqueta } %>
+  <% t.columna("Descripción") { |l| l.descripcion } %>
+  <% t.columna("Debe", alinear: :derecha) { |l| lempiras(l.debe_centavos) if l.debe_centavos.positive? } %>
+  <% t.columna("Haber", alinear: :derecha) { |l| lempiras(l.haber_centavos) if l.haber_centavos.positive? } %>
+<% end %>
+<div class="flex justify-end gap-6 text-sm font-semibold" id="totales-partida">
+  <span>Debe <span class="cifra"><%= lempiras(p.total_debe) %></span></span>
+  <span>Haber <span class="cifra"><%= lempiras(p.total_haber) %></span></span>
+  <% unless p.cuadra? %><span class="text-error">No cuadra</span><% end %>
+</div>
+
+<% if policy([ :contabilidad, p ]).revertir? %>
+  <%= form_with url: revertir_contabilidad_partida_path(p), method: :post, id: "form-revertir",
+        class: "tarjeta flex flex-wrap items-end gap-3 p-4",
+        data: { turbo_confirm: "Se contabiliza una partida que anula esta (mismas cuentas, debe y haber cambiados). ¿Revertir?" } do |f| %>
+    <div class="min-w-64 flex-1">
+      <%= f.label :motivo, "Motivo de la reversión", class: "etiqueta" %>
+      <%= f.text_field :motivo, class: "campo", required: true, maxlength: 200 %>
+    </div>
+    <%= f.submit "Revertir partida", class: "boton-secundario text-error cursor-pointer" %>
+  <% end %>
+<% end %>

@@ -1,0 +1,5 @@
+<%# Botones de exportación de un libro. ruta: lambda que recibe el formato. %>
+<div class="flex flex-wrap gap-2" id="exportar-libro">
+  <%= link_to "Excel", ruta.call(:xlsx), class: "boton-secundario", data: { turbo: false } %>
+  <%= link_to "PDF", ruta.call(:pdf), class: "boton-secundario", data: { turbo: false } %>
+</div>

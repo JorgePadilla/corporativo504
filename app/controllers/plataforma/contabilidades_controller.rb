@@ -2,7 +2,7 @@
 # Pestaña "Contabilidad": activar con la fecha de inicio (primer día de un mes, no futuro), pausar y reanudar.
 # - La fecha de inicio no cambia una vez puesta (los libros empiezan ahí; ver Empresa::Contabilidad).
 # - Pausar deja los libros en solo lectura; nunca se borra nada (Código Tributario: conservar los registros).
-# Cada acción queda en la bitácora (BitacoraPlataforma).
+# Cada acción queda en la bitácora (BitacoraPlataforma). Activar instala el catálogo (Contabilidad::Activacion).
 class Plataforma::ContabilidadesController < Plataforma::BaseController
   around_action :con_tenant_de_la_empresa
 
@@ -29,6 +29,7 @@ class Plataforma::ContabilidadesController < Plataforma::BaseController
 
     Empresa.transaction do
       @empresa.update!(contabilidad_desde: desde, contabilidad_pausada_at: nil)
+      Contabilidad::Activacion.new(@empresa).ejecutar! # catálogo, cuentas de enlace, categorías y meses
       bitacora!("contabilidad_activada", desde: desde.iso8601)
     end
     redirect_to plataforma_empresa_contabilidad_path(@empresa),
@@ -52,6 +53,7 @@ class Plataforma::ContabilidadesController < Plataforma::BaseController
 
     Empresa.transaction do
       @empresa.update!(contabilidad_pausada_at: nil)
+      Contabilidad::Activacion.new(@empresa).ejecutar! # los meses que pasaron en pausa
       bitacora!("contabilidad_reanudada")
     end
     redirect_to plataforma_empresa_contabilidad_path(@empresa), notice: "Contabilidad reanudada."

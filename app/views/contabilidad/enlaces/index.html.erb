@@ -1,0 +1,37 @@
+<% content_for :title, "Cuentas de enlace" %>
+<%= render PageHeaderComponent.new(titulo: "Cuentas de enlace", subtitulo: "A qué cuenta va cada parte de las partidas automáticas") %>
+<% editable = policy([ :contabilidad, CuentaEnlace ]).update? %>
+<% opciones = @cuentas.map { |c| [ c.etiqueta, c.id ] } %>
+
+<%= form_with url: contabilidad_actualizar_enlaces_path, method: :patch, id: "form-enlaces", class: "flex flex-col gap-4" do |f| %>
+  <section class="tarjeta animate-entra flex flex-col gap-3 p-5" id="enlaces">
+    <h2 class="text-lg font-semibold">Partidas automáticas</h2>
+    <div class="grid gap-3 md:grid-cols-2">
+      <% Contabilidad::CatalogoBase::ENLACES.each do |clave, (_codigo, uso)| %>
+        <div>
+          <%= label_tag "enlaces_#{clave}", uso, class: "etiqueta" %>
+          <%= select_tag "enlaces[#{clave}]", options_for_select(opciones, @enlaces[clave.to_s]&.cuenta_contable_id),
+                         id: "enlaces_#{clave}", class: "campo", disabled: !editable, include_blank: @enlaces[clave.to_s].nil? %>
+        </div>
+      <% end %>
+    </div>
+  </section>
+
+  <section class="tarjeta animate-entra flex flex-col gap-3 p-5" id="categorias-gasto">
+    <h2 class="text-lg font-semibold">Categorías de gasto</h2>
+    <p class="text-sm text-tenue">Los gastos de caja chica y los documentos de proveedores (agua, luz, alquiler...) van a la cuenta de su categoría.</p>
+    <div class="grid gap-3 md:grid-cols-2">
+      <% @categorias.each do |categoria| %>
+        <div>
+          <%= label_tag "categorias_#{categoria.codigo}", categoria.nombre, class: "etiqueta" %>
+          <%= select_tag "categorias[#{categoria.codigo}]", options_for_select(opciones, categoria.cuenta_contable_id),
+                         id: "categorias_#{categoria.codigo}", class: "campo", disabled: !editable %>
+        </div>
+      <% end %>
+    </div>
+  </section>
+
+  <% if editable %>
+    <%= f.submit "Guardar cuentas de enlace", class: "boton-primario cursor-pointer self-start" %>
+  <% end %>
+<% end %>

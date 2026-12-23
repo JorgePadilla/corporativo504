@@ -1,0 +1,22 @@
+<% content_for :title, "Catálogo de cuentas" %>
+<%= render PageHeaderComponent.new(titulo: "Catálogo de cuentas", subtitulo: "Plantilla PYME de Honduras (NIIF para PYMES), editable") do |c| %>
+  <% c.with_acciones do %>
+    <% if policy([ :contabilidad, CuentaContable ]).create? %>
+      <%= link_to "+ Nueva cuenta", new_contabilidad_cuenta_path, class: "boton-primario" %>
+    <% end %>
+  <% end %>
+<% end %>
+
+<%= render TablaComponent.new(filas: @cuentas, id: "catalogo", vacio: "El catálogo está vacío.") do |t| %>
+  <% t.columna("Código") { |cuenta| tag.span(cuenta.codigo, class: "cifra #{"font-semibold" unless cuenta.acepta_movimiento?}") } %>
+  <% t.columna("Cuenta") do |cuenta| %>
+    <% sangria = %w[pl-0 pl-4 pl-8 pl-12 pl-16 pl-20 pl-24 pl-28].fetch(cuenta.nivel - 1, "pl-28") %>
+    <span class="<%= sangria %> <%= cuenta.acepta_movimiento? ? "" : "font-semibold" %> <%= cuenta.activa? ? "" : "text-tenue line-through" %>"><%= cuenta.nombre %></span>
+  <% end %>
+  <% t.columna("Tipo") { |cuenta| cuenta.tipo.capitalize } %>
+  <% t.columna("Naturaleza") { |cuenta| cuenta.naturaleza.capitalize } %>
+  <% t.columna("Clase") { |cuenta| cuenta.acepta_movimiento? ? "Movimiento" : tag.span("Grupo", class: "text-tenue") } %>
+  <% t.columna("Acciones", alinear: :derecha) do |cuenta| %>
+    <% if policy([ :contabilidad, cuenta ]).update? %><%= link_to "Editar", edit_contabilidad_cuenta_path(cuenta) %><% end %>
+  <% end %>
+<% end %>

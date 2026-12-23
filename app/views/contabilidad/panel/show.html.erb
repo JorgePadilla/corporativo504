@@ -1,17 +1,47 @@
 <% content_for :title, "Contabilidad" %>
 <% desde = empresa_contable.contabilidad_desde %>
-<%= render PageHeaderComponent.new(titulo: "Contabilidad", subtitulo: "#{empresa_contable.nombre_visible} · desde el #{l(desde, format: "%-d de %B de %Y")}") %>
+<%= render PageHeaderComponent.new(titulo: "Contabilidad", subtitulo: "#{empresa_contable.nombre_visible} · desde el #{l(desde, format: "%-d de %B de %Y")}") do |c| %>
+  <% c.with_acciones do %>
+    <% if policy([ :contabilidad, Partida ]).create? %>
+      <%= link_to "+ Partida manual", new_contabilidad_partida_path, class: "boton-primario" %>
+    <% end %>
+  <% end %>
+<% end %>
 
 <section class="tarjeta animate-entra flex flex-col gap-3 p-5" id="estado-contabilidad">
-  <div class="flex items-center gap-2">
+  <div class="flex flex-wrap items-center gap-2">
     <% if empresa_contable.contabilidad_activa? %>
       <%= render BadgeComponent.new(tono: :exito, punto: true).with_content("Activa") %>
     <% else %>
       <%= render BadgeComponent.new(tono: :aviso, punto: true).with_content("Pausada: solo lectura") %>
     <% end %>
+    <% if @balanza.cuadra? %>
+      <%= render BadgeComponent.new(tono: :exito, punto: true).with_content("La balanza cuadra") %>
+    <% else %>
+      <%= render BadgeComponent.new(tono: :error, punto: true).with_content("La balanza no cuadra") %>
+    <% end %>
   </div>
   <p class="text-sm text-tenue">
     Libro Diario, Mayor y Balanza de comprobación de la empresa (Código de Comercio, Art. 430), con partida doble:
-    cada partida cuadra (debe = haber) o no se contabiliza.
+    cada partida cuadra (debe = haber) o no se contabiliza, y una vez contabilizada no se modifica (se corrige con una reversión).
   </p>
+</section>
+
+<section class="grid gap-4 sm:grid-cols-3" id="resumen-contabilidad">
+  <%= render KpiCardComponent.new(titulo: "Partidas de #{l(@mes, format: "%B").downcase}", valor: @partidas_mes,
+                                  detalle: (@periodo ? "Mes #{@periodo.estado}" : "Mes sin abrir"), tono: :primario) %>
+  <%= render KpiCardComponent.new(titulo: "Borradores", valor: @borradores, detalle: "Por revisar y contabilizar", tono: :acento) %>
+  <%= render KpiCardComponent.new(titulo: "Errores de contabilización", valor: @errores, detalle: "Se reintentan solos", tono: (@errores.zero? ? :exito : :aviso)) %>
+</section>
+
+<section class="grid gap-4 lg:grid-cols-3" id="libros">
+  <% [ [ "Libro Diario", "Las partidas en orden de fecha, con sus cuentas.", contabilidad_diario_path ],
+       [ "Libro Mayor", "Los movimientos y el saldo de cada cuenta.", contabilidad_mayor_path ],
+       [ "Balanza de comprobación", "Saldos de todas las cuentas: el debe y el haber cuadran.", contabilidad_balanza_path ] ].each do |titulo, texto, ruta| %>
+    <div class="tarjeta tarjeta-viva flex flex-col gap-2 p-5">
+      <h2 class="text-lg font-semibold"><%= titulo %></h2>
+      <p class="text-sm text-tenue"><%= texto %></p>
+      <%= link_to "Abrir", ruta, class: "boton-secundario mt-auto self-start" %>
+    </div>
+  <% end %>
 </section>

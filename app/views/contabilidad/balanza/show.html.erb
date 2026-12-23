@@ -1,0 +1,28 @@
+<% content_for :title, "Balanza de comprobación" %>
+<% b = @balanza %>
+<%= render PageHeaderComponent.new(titulo: "Balanza de comprobación", subtitulo: "#{Reportes::Formato.fecha(desde)} al #{Reportes::Formato.fecha(hasta)} · #{tienda_filtro&.nombre || "Toda la empresa"}") do |c| %>
+  <% c.with_acciones { render "contabilidad/exportar", ruta: ->(formato) { contabilidad_balanza_path(parametros_libro(format: formato)) } } %>
+<% end %>
+<%= render "contabilidad/filtros", url: contabilidad_balanza_path %>
+
+<div class="flex flex-wrap items-center gap-2" id="cuadre-balanza">
+  <% if b.cuadra? %>
+    <%= render BadgeComponent.new(tono: :exito, punto: true).with_content("Cuadra: debe = haber") %>
+  <% else %>
+    <%= render BadgeComponent.new(tono: :error, punto: true).with_content("No cuadra: diferencia #{lempiras(b.total_debe - b.total_haber)}") %>
+  <% end %>
+  <% if tienda_filtro %><span class="text-xs text-tenue">De una tienda solo cuentan las líneas con esa tienda: puede no cuadrar si hay partidas de toda la empresa.</span><% end %>
+</div>
+
+<%= render TablaComponent.new(filas: b.filas, id: "balanza", vacio: "Sin saldos ni movimientos en el rango.") do |t| %>
+  <% t.columna("Código") { |f| tag.span(f.cuenta.codigo, class: "cifra #{"font-semibold" if f.grupo?}") } %>
+  <% t.columna("Cuenta") { |f| link_to f.cuenta.nombre, contabilidad_mayor_path(parametros_libro(cuenta_id: f.cuenta.id)), class: (f.grupo? ? "font-semibold" : "") } %>
+  <% t.columna("Saldo inicial", alinear: :derecha) { |f| lempiras(f.saldo_inicial) } %>
+  <% t.columna("Debe", alinear: :derecha) { |f| lempiras(f.debe) } %>
+  <% t.columna("Haber", alinear: :derecha) { |f| lempiras(f.haber) } %>
+  <% t.columna("Saldo final", alinear: :derecha) { |f| lempiras(f.saldo_final) } %>
+<% end %>
+<div class="flex justify-end gap-6 text-sm font-semibold" id="totales-balanza">
+  <span>Debe <span class="cifra"><%= lempiras(b.total_debe) %></span></span>
+  <span>Haber <span class="cifra"><%= lempiras(b.total_haber) %></span></span>
+</div>
