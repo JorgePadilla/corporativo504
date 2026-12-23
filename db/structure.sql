@@ -531,7 +531,7 @@ FROM (
   GROUP BY s.id
 ) b
 /* v_cierre_sesion(sesion_id,empresa_id,caja_id,tienda_id,usuario_id,fecha,abierta_at,cerrada_at,fondo_inicial_centavos,efectivo,tarjeta,transferencia,credito,devoluciones_efectivo,neto_movimientos,efectivo_esperado_calculado_centavos,efectivo_contado_centavos,efectivo_esperado_guardado_centavos,diferencia_centavos,primera_factura,ultima_factura,anuladas,recibos,recibos_centavos) */;
-CREATE TABLE "empresas" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "razon_social" varchar NOT NULL, "nombre_comercial" varchar, "rtn" varchar, "direccion" varchar, "telefono" varchar, "email" varchar, "activa" boolean DEFAULT TRUE NOT NULL, "created_at" datetime(6) NOT NULL, "updated_at" datetime(6) NOT NULL, "formato_etiqueta" varchar DEFAULT 'qr' NOT NULL, "tamano_etiqueta" varchar DEFAULT '50x25' NOT NULL, "clave_costo" varchar, "descuento_libre_pct" integer, "contabilidad_desde" date, "contabilidad_pausada_at" datetime(6), CONSTRAINT empresas_rtn_14 CHECK (rtn IS NULL OR length(rtn) = 14), CONSTRAINT empresas_activa_bool CHECK (activa IN (0,1)), CONSTRAINT empresas_formato_etiqueta CHECK (formato_etiqueta IN ('qr','code128')), CONSTRAINT empresas_tamano_etiqueta CHECK (tamano_etiqueta IN ('50x25','100x50','100x150')), CONSTRAINT empresas_descuento_libre_pct CHECK (descuento_libre_pct IS NULL OR (descuento_libre_pct BETWEEN 0 AND 100)), CONSTRAINT empresas_contabilidad_desde_dia_1 CHECK (contabilidad_desde IS NULL OR strftime('%d', contabilidad_desde) = '01'));
+CREATE TABLE "empresas" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "razon_social" varchar NOT NULL, "nombre_comercial" varchar, "rtn" varchar, "direccion" varchar, "telefono" varchar, "email" varchar, "activa" boolean DEFAULT TRUE NOT NULL, "created_at" datetime(6) NOT NULL, "updated_at" datetime(6) NOT NULL, "formato_etiqueta" varchar DEFAULT 'qr' NOT NULL, "tamano_etiqueta" varchar DEFAULT '50x25' NOT NULL, "clave_costo" varchar, "descuento_libre_pct" integer, "contabilidad_desde" date, "contabilidad_pausada_at" datetime(6), "contabilidad_barrido_at" datetime(6), CONSTRAINT empresas_rtn_14 CHECK (rtn IS NULL OR length(rtn) = 14), CONSTRAINT empresas_activa_bool CHECK (activa IN (0,1)), CONSTRAINT empresas_formato_etiqueta CHECK (formato_etiqueta IN ('qr','code128')), CONSTRAINT empresas_tamano_etiqueta CHECK (tamano_etiqueta IN ('50x25','100x50','100x150')), CONSTRAINT empresas_descuento_libre_pct CHECK (descuento_libre_pct IS NULL OR (descuento_libre_pct BETWEEN 0 AND 100)), CONSTRAINT empresas_contabilidad_desde_dia_1 CHECK (contabilidad_desde IS NULL OR strftime('%d', contabilidad_desde) = '01'));
 CREATE UNIQUE INDEX "index_empresas_on_rtn" ON "empresas" ("rtn");
 CREATE TABLE "membresias" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "usuario_id" integer NOT NULL, "empresa_id" integer NOT NULL, "rol" varchar NOT NULL, "tienda_id" integer, "activa" boolean DEFAULT TRUE NOT NULL, "created_at" datetime(6) NOT NULL, "updated_at" datetime(6) NOT NULL, CONSTRAINT "fk_rails_fd33c0f6b2"
 FOREIGN KEY ("usuario_id")
@@ -578,16 +578,6 @@ FOREIGN KEY ("padre_id")
 , CONSTRAINT cuentas_contables_tipo CHECK (tipo IN ('activo','pasivo','patrimonio','ingreso','costo','gasto')), CONSTRAINT cuentas_contables_naturaleza CHECK (naturaleza IN ('deudora','acreedora')), CONSTRAINT cuentas_contables_codigo CHECK (length(codigo) BETWEEN 1 AND 20 AND codigo NOT GLOB '*[^0-9]*'), CONSTRAINT cuentas_contables_nivel CHECK (nivel BETWEEN 1 AND 8), CONSTRAINT cuentas_contables_bool CHECK (acepta_movimiento IN (0,1) AND activa IN (0,1) AND sistema IN (0,1)));
 CREATE INDEX "index_cuentas_contables_on_padre_id" ON "cuentas_contables" ("padre_id");
 CREATE UNIQUE INDEX "index_cuentas_contables_on_empresa_id_and_codigo" ON "cuentas_contables" ("empresa_id", "codigo");
-CREATE TABLE "periodos_contables" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "empresa_id" integer NOT NULL, "anio" integer NOT NULL, "mes" integer NOT NULL, "fecha_inicio" date NOT NULL, "fecha_fin" date NOT NULL, "estado" varchar DEFAULT 'abierto' NOT NULL, "cerrado_at" datetime(6), "cerrado_por_id" integer, "conciliacion" json DEFAULT '{}' NOT NULL, "created_at" datetime(6) NOT NULL, "updated_at" datetime(6) NOT NULL, CONSTRAINT "fk_rails_8a104464e6"
-FOREIGN KEY ("empresa_id")
-  REFERENCES "empresas" ("id")
-, CONSTRAINT "fk_rails_c8b4f66b57"
-FOREIGN KEY ("cerrado_por_id")
-  REFERENCES "usuarios" ("id")
-, CONSTRAINT periodos_contables_estado CHECK (estado IN ('abierto','cerrado')), CONSTRAINT periodos_contables_mes CHECK (mes BETWEEN 1 AND 12), CONSTRAINT periodos_contables_rango CHECK (fecha_fin >= fecha_inicio), CONSTRAINT periodos_contables_conciliacion_json CHECK (json_valid(conciliacion)));
-CREATE INDEX "index_periodos_contables_on_cerrado_por_id" ON "periodos_contables" ("cerrado_por_id");
-CREATE UNIQUE INDEX "index_periodos_contables_on_empresa_id_and_anio_and_mes" ON "periodos_contables" ("empresa_id", "anio", "mes");
-CREATE INDEX "idx_on_empresa_id_fecha_inicio_fecha_fin_e707c4326e" ON "periodos_contables" ("empresa_id", "fecha_inicio", "fecha_fin");
 CREATE TABLE "partidas" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "empresa_id" integer NOT NULL, "ejercicio" integer NOT NULL, "numero" integer, "fecha" date NOT NULL, "fecha_origen" date, "concepto" varchar NOT NULL, "tipo" varchar DEFAULT 'manual' NOT NULL, "estado" varchar DEFAULT 'borrador' NOT NULL, "origen_type" varchar, "origen_id" integer, "evento" varchar, "tienda_id" integer, "sesion_caja_id" integer, "revierte_partida_id" integer, "usuario_id" integer, "contabilizada_at" datetime(6), "huella" varchar, "created_at" datetime(6) NOT NULL, "updated_at" datetime(6) NOT NULL, CONSTRAINT "fk_rails_ce48d00a52"
 FOREIGN KEY ("empresa_id")
   REFERENCES "empresas" ("id")
@@ -715,7 +705,44 @@ BEGIN SELECT RAISE(ABORT, 'partida: contabilizada, sus líneas no se modifican')
 CREATE TRIGGER partida_lineas_borrar BEFORE DELETE ON partida_lineas
 WHEN (SELECT estado FROM partidas WHERE id = OLD.partida_id) = 'contabilizada'
 BEGIN SELECT RAISE(ABORT, 'partida: contabilizada, sus líneas no se borran'); END;
+CREATE TABLE "partidas_kardex" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "empresa_id" integer NOT NULL, "partida_id" integer, "movimiento_inventario_id" integer NOT NULL, "tienda_id" integer NOT NULL, "valor_centavos" integer NOT NULL, "created_at" datetime(6) NOT NULL, CONSTRAINT "fk_rails_4cff75b480"
+FOREIGN KEY ("empresa_id")
+  REFERENCES "empresas" ("id")
+, CONSTRAINT "fk_rails_fe78da7833"
+FOREIGN KEY ("partida_id")
+  REFERENCES "partidas" ("id")
+, CONSTRAINT "fk_rails_7790281791"
+FOREIGN KEY ("movimiento_inventario_id")
+  REFERENCES "movimientos_inventario" ("id")
+, CONSTRAINT "fk_rails_e94364f16c"
+FOREIGN KEY ("tienda_id")
+  REFERENCES "tiendas" ("id")
+);
+CREATE INDEX "index_partidas_kardex_on_partida_id" ON "partidas_kardex" ("partida_id");
+CREATE UNIQUE INDEX "index_partidas_kardex_on_movimiento_inventario_id" ON "partidas_kardex" ("movimiento_inventario_id");
+CREATE INDEX "index_partidas_kardex_on_empresa_id_and_tienda_id" ON "partidas_kardex" ("empresa_id", "tienda_id");
+CREATE TABLE "periodos_contables" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "empresa_id" integer NOT NULL, "anio" integer NOT NULL, "mes" integer NOT NULL, "fecha_inicio" date NOT NULL, "fecha_fin" date NOT NULL, "estado" varchar DEFAULT 'abierto' NOT NULL, "cerrado_at" datetime(6), "cerrado_por_id" integer, "conciliacion" json DEFAULT '{}' NOT NULL, "created_at" datetime(6) NOT NULL, "updated_at" datetime(6) NOT NULL, "reabierto_at" datetime(6), "reabierto_por_id" integer, "motivo_reapertura" varchar, CONSTRAINT "fk_rails_c8b4f66b57"
+FOREIGN KEY ("cerrado_por_id")
+  REFERENCES "usuarios" ("id")
+, CONSTRAINT "fk_rails_8a104464e6"
+FOREIGN KEY ("empresa_id")
+  REFERENCES "empresas" ("id")
+, CONSTRAINT "fk_rails_4e7aa2ea19"
+FOREIGN KEY ("reabierto_por_id")
+  REFERENCES "usuarios" ("id")
+, CONSTRAINT periodos_contables_estado CHECK (estado IN ('abierto','cerrado')), CONSTRAINT periodos_contables_mes CHECK (mes BETWEEN 1 AND 12), CONSTRAINT periodos_contables_rango CHECK (fecha_fin >= fecha_inicio), CONSTRAINT periodos_contables_conciliacion_json CHECK (json_valid(conciliacion)));
+CREATE INDEX "index_periodos_contables_on_cerrado_por_id" ON "periodos_contables" ("cerrado_por_id");
+CREATE UNIQUE INDEX "index_periodos_contables_on_empresa_id_and_anio_and_mes" ON "periodos_contables" ("empresa_id", "anio", "mes");
+CREATE INDEX "idx_on_empresa_id_fecha_inicio_fecha_fin_e707c4326e" ON "periodos_contables" ("empresa_id", "fecha_inicio", "fecha_fin");
+CREATE INDEX "index_periodos_contables_on_reabierto_por_id" ON "periodos_contables" ("reabierto_por_id");
+CREATE INDEX "idx_kardex_referencia" ON "movimientos_inventario" ("empresa_id", "referencia");
+CREATE TRIGGER partidas_kardex_inmutables BEFORE UPDATE ON partidas_kardex
+BEGIN SELECT RAISE(ABORT, 'partidas_kardex: el movimiento ya se contabilizó, no se modifica'); END;
+CREATE TRIGGER partidas_kardex_no_se_borran BEFORE DELETE ON partidas_kardex
+WHEN (SELECT estado FROM partidas WHERE id = OLD.partida_id) = 'contabilizada' OR OLD.partida_id IS NULL
+BEGIN SELECT RAISE(ABORT, 'partidas_kardex: el movimiento ya se contabilizó, no se borra'); END;
 INSERT INTO "schema_migrations" (version) VALUES
+('20261223000029'),
 ('20261223000028'),
 ('20261223000027'),
 ('20261222000026'),
