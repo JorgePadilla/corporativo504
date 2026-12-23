@@ -894,7 +894,68 @@ CREATE TRIGGER declaraciones_isv_inmutables BEFORE UPDATE ON declaraciones_isv
 BEGIN SELECT RAISE(ABORT, 'declaración de ISV: presentada no se modifica'); END;
 CREATE TRIGGER declaraciones_isv_no_se_borran BEFORE DELETE ON declaraciones_isv
 BEGIN SELECT RAISE(ABORT, 'declaración de ISV: presentada no se borra'); END;
+CREATE TABLE "cuentas_por_cobrar" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "empresa_id" integer NOT NULL, "factura_id" integer, "cliente_id" integer, "cliente_nombre" varchar NOT NULL, "tienda_id" integer, "fecha" date NOT NULL, "vencimiento" date NOT NULL, "monto_centavos" integer NOT NULL, "origen" varchar NOT NULL, "descripcion" varchar, "usuario_id" integer, "anulada_at" datetime(6), "motivo_anulacion" varchar, "created_at" datetime(6) NOT NULL, "updated_at" datetime(6) NOT NULL, CONSTRAINT "fk_rails_1ba7c5cf03"
+FOREIGN KEY ("empresa_id")
+  REFERENCES "empresas" ("id")
+, CONSTRAINT "fk_rails_4eaeeda549"
+FOREIGN KEY ("factura_id")
+  REFERENCES "facturas" ("id")
+, CONSTRAINT "fk_rails_5c16bf5c72"
+FOREIGN KEY ("cliente_id")
+  REFERENCES "clientes" ("id")
+, CONSTRAINT "fk_rails_446dde4c2c"
+FOREIGN KEY ("tienda_id")
+  REFERENCES "tiendas" ("id")
+, CONSTRAINT "fk_rails_c346d047b8"
+FOREIGN KEY ("usuario_id")
+  REFERENCES "usuarios" ("id")
+, CONSTRAINT cuentas_por_cobrar_monto CHECK (monto_centavos > 0), CONSTRAINT cuentas_por_cobrar_origen CHECK (origen IN ('venta','apertura')), CONSTRAINT cuentas_por_cobrar_venta_factura CHECK (origen <> 'venta' OR factura_id IS NOT NULL), CONSTRAINT cuentas_por_cobrar_vencimiento CHECK (vencimiento >= fecha), CONSTRAINT cuentas_por_cobrar_anulacion CHECK ((anulada_at IS NULL) = (motivo_anulacion IS NULL) AND (anulada_at IS NULL OR origen = 'apertura')));
+CREATE INDEX "index_cuentas_por_cobrar_on_cliente_id" ON "cuentas_por_cobrar" ("cliente_id");
+CREATE INDEX "index_cuentas_por_cobrar_on_tienda_id" ON "cuentas_por_cobrar" ("tienda_id");
+CREATE INDEX "index_cuentas_por_cobrar_on_usuario_id" ON "cuentas_por_cobrar" ("usuario_id");
+CREATE UNIQUE INDEX "idx_cuentas_por_cobrar_factura" ON "cuentas_por_cobrar" ("factura_id") WHERE factura_id IS NOT NULL AND anulada_at IS NULL;
+CREATE INDEX "index_cuentas_por_cobrar_on_empresa_id_and_fecha" ON "cuentas_por_cobrar" ("empresa_id", "fecha");
+CREATE TABLE "abonos_cliente" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "empresa_id" integer NOT NULL, "cuenta_por_cobrar_id" integer NOT NULL, "fecha" date NOT NULL, "monto_centavos" integer NOT NULL, "medio" varchar NOT NULL, "cuenta_bancaria_id" integer, "tienda_id" integer, "sesion_caja_id" integer, "movimiento_caja_id" integer, "referencia" varchar, "usuario_id" integer, "anulado_at" datetime(6), "motivo_anulacion" varchar, "created_at" datetime(6) NOT NULL, "updated_at" datetime(6) NOT NULL, CONSTRAINT "fk_rails_84e164e08a"
+FOREIGN KEY ("empresa_id")
+  REFERENCES "empresas" ("id")
+, CONSTRAINT "fk_rails_b7489b4957"
+FOREIGN KEY ("cuenta_por_cobrar_id")
+  REFERENCES "cuentas_por_cobrar" ("id")
+, CONSTRAINT "fk_rails_e64c5c4c6c"
+FOREIGN KEY ("cuenta_bancaria_id")
+  REFERENCES "cuentas_bancarias" ("id")
+, CONSTRAINT "fk_rails_3f48b842f0"
+FOREIGN KEY ("tienda_id")
+  REFERENCES "tiendas" ("id")
+, CONSTRAINT "fk_rails_92462d0056"
+FOREIGN KEY ("sesion_caja_id")
+  REFERENCES "sesiones_caja" ("id")
+, CONSTRAINT "fk_rails_c0df07f38f"
+FOREIGN KEY ("movimiento_caja_id")
+  REFERENCES "movimientos_caja" ("id")
+, CONSTRAINT "fk_rails_00f08dfc99"
+FOREIGN KEY ("usuario_id")
+  REFERENCES "usuarios" ("id")
+, CONSTRAINT abonos_cliente_monto CHECK (monto_centavos > 0), CONSTRAINT abonos_cliente_medio CHECK (medio IN ('caja','banco')), CONSTRAINT abonos_cliente_banco CHECK (medio <> 'banco' OR cuenta_bancaria_id IS NOT NULL), CONSTRAINT abonos_cliente_tienda CHECK (medio <> 'caja' OR tienda_id IS NOT NULL), CONSTRAINT abonos_cliente_anulacion CHECK ((anulado_at IS NULL) = (motivo_anulacion IS NULL)));
+CREATE INDEX "index_abonos_cliente_on_cuenta_por_cobrar_id" ON "abonos_cliente" ("cuenta_por_cobrar_id");
+CREATE INDEX "index_abonos_cliente_on_cuenta_bancaria_id" ON "abonos_cliente" ("cuenta_bancaria_id");
+CREATE INDEX "index_abonos_cliente_on_tienda_id" ON "abonos_cliente" ("tienda_id");
+CREATE INDEX "index_abonos_cliente_on_sesion_caja_id" ON "abonos_cliente" ("sesion_caja_id");
+CREATE UNIQUE INDEX "index_abonos_cliente_on_movimiento_caja_id" ON "abonos_cliente" ("movimiento_caja_id");
+CREATE INDEX "index_abonos_cliente_on_usuario_id" ON "abonos_cliente" ("usuario_id");
+CREATE INDEX "index_abonos_cliente_on_empresa_id_and_fecha" ON "abonos_cliente" ("empresa_id", "fecha");
+CREATE TRIGGER cuentas_por_cobrar_inmutables BEFORE UPDATE ON cuentas_por_cobrar
+WHEN NEW.empresa_id IS NOT OLD.empresa_id OR NEW.factura_id IS NOT OLD.factura_id OR NEW.cliente_id IS NOT OLD.cliente_id OR NEW.cliente_nombre IS NOT OLD.cliente_nombre OR NEW.tienda_id IS NOT OLD.tienda_id OR NEW.fecha IS NOT OLD.fecha OR NEW.vencimiento IS NOT OLD.vencimiento OR NEW.monto_centavos IS NOT OLD.monto_centavos OR NEW.origen IS NOT OLD.origen OR (OLD.anulada_at IS NOT NULL AND NEW.anulada_at IS NOT OLD.anulada_at)
+BEGIN SELECT RAISE(ABORT, 'cuenta por cobrar: registrada no se modifica'); END;
+CREATE TRIGGER cuentas_por_cobrar_no_se_borran BEFORE DELETE ON cuentas_por_cobrar
+BEGIN SELECT RAISE(ABORT, 'cuenta por cobrar: no se borra'); END;
+CREATE TRIGGER abonos_cliente_inmutables BEFORE UPDATE ON abonos_cliente
+WHEN NEW.empresa_id IS NOT OLD.empresa_id OR NEW.cuenta_por_cobrar_id IS NOT OLD.cuenta_por_cobrar_id OR NEW.fecha IS NOT OLD.fecha OR NEW.monto_centavos IS NOT OLD.monto_centavos OR NEW.medio IS NOT OLD.medio OR NEW.cuenta_bancaria_id IS NOT OLD.cuenta_bancaria_id OR NEW.tienda_id IS NOT OLD.tienda_id OR NEW.sesion_caja_id IS NOT OLD.sesion_caja_id OR NEW.movimiento_caja_id IS NOT OLD.movimiento_caja_id OR (OLD.anulado_at IS NOT NULL AND NEW.anulado_at IS NOT OLD.anulado_at)
+BEGIN SELECT RAISE(ABORT, 'abono de cliente: registrado no se modifica (anúlelo)'); END;
+CREATE TRIGGER abonos_cliente_no_se_borran BEFORE DELETE ON abonos_cliente
+BEGIN SELECT RAISE(ABORT, 'abono de cliente: no se borra (anúlelo)'); END;
 INSERT INTO "schema_migrations" (version) VALUES
+('20261224000032'),
 ('20261224000031'),
 ('20261224000030'),
 ('20261223000029'),

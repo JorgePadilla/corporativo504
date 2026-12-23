@@ -606,3 +606,8 @@ docs/DECISIONES.md ("Módulo de contabilidad").
   `Fuentes::MovimientoDeCajaChica`. Rutas `/contabilidad/proveedores/...`, `/contabilidad/libro-compras` (`vista=dmc`, `.xlsx`),
   `/contabilidad/isv`; política `Contabilidad::CuentasPorPagarPolicy`. El formulario de compras (frente inventario) avisa que el
   costo va sin ISV cuando la empresa tiene contabilidad.
+- Fase 6 (esquema `20261224000032_create_cuentas_por_cobrar.rb`): `cuentas_por_cobrar` (una vigente por factura) y
+  `abonos_cliente` (no cambian ni se borran, triggers). `Contabilidad::CuentasPorCobrar.sincronizar!(empresa)` (la corre el
+  barrido), `CuentaPorCobrar.registrar_apertura!`, `AbonoCliente.registrar!`. Rutas `/contabilidad/cuentas-por-cobrar`
+  (`.xlsx`) y `/contabilidad/libro-ventas` (`.xlsx`); política `Contabilidad::CuentasPorCobrarPolicy`
+  (`registrar_abonos_cliente`: el supervisor ve y abona las de sus tiendas).

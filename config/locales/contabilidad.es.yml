@@ -27,6 +27,8 @@ es:
       documento_proveedor: { one: Documento de proveedor, other: Documentos de proveedores }
       pago_proveedor: { one: Pago a proveedor, other: Pagos a proveedores }
       declaracion_isv: { one: Declaración de ISV, other: Declaraciones de ISV }
+      cuenta_por_cobrar: { one: Cuenta por cobrar, other: Cuentas por cobrar }
+      abono_cliente: { one: Abono de cliente, other: Abonos de clientes }
     attributes:
       cuenta_bancaria:
         banco: Banco
@@ -70,6 +72,24 @@ es:
         condicion: Condición
         descripcion: Descripción
       pago_proveedor:
+        monto: Monto
+        fecha: Fecha
+        medio: Medio
+        cuenta_bancaria: Cuenta bancaria
+        tienda: Tienda
+        sesion_caja: Turno de caja
+        referencia: Referencia
+      cuenta_por_cobrar:
+        cliente: Cliente
+        cliente_nombre: Nombre del cliente
+        factura: Factura
+        tienda: Tienda
+        fecha: Fecha
+        vencimiento: Vencimiento
+        monto: Saldo
+        monto_centavos: Saldo
+        descripcion: Descripción
+      abono_cliente:
         monto: Monto
         fecha: Fecha
         medio: Medio

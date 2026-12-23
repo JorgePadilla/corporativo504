@@ -1,0 +1,50 @@
+<% c = @cuenta %>
+<% content_for :title, "Cuenta por cobrar · #{c.cliente_nombre}" %>
+<% politica = policy([ :contabilidad, :cuentas_por_cobrar ]) %>
+<%= render PageHeaderComponent.new(titulo: c.cliente_nombre, subtitulo: c.concepto) do |h| %>
+  <% h.with_acciones do %>
+    <% if politica.registrar? && c.origen_apertura? && !c.anulada? && c.abonos.vigentes.none? %>
+      <%= form_with url: anular_contabilidad_cuenta_por_cobrar_path(c), method: :post, class: "flex gap-1" do |f| %>
+        <%= f.text_field :motivo, class: "campo w-48", placeholder: "Motivo", required: true, maxlength: 200 %>
+        <%= f.submit "Anular", class: "boton-secundario cursor-pointer", data: { turbo_confirm: "Se contabiliza una partida espejo. ¿Anular?" } %>
+      <% end %>
+    <% end %>
+  <% end %>
+<% end %>
+
+<section class="grid gap-4 sm:grid-cols-4" id="resumen-cuenta">
+  <%= render KpiCardComponent.new(titulo: "Monto", valor: lempiras(c.monto_centavos), detalle: "#{c.origen_apertura? ? "Saldo inicial" : "Factura"} del #{l(c.fecha)}", tono: :primario) %>
+  <%= render KpiCardComponent.new(titulo: "Abonado", valor: lempiras(c.abonado_centavos), detalle: "#{@abonos.count { |a| !a.anulado? }} abonos", tono: :acento) %>
+  <%= render KpiCardComponent.new(titulo: "Notas de crédito", valor: lempiras(c.notas_credito_centavos), detalle: (c.factura_anulada? ? "Factura anulada" : "Al crédito del cliente"), tono: :neutro) %>
+  <%= render KpiCardComponent.new(titulo: "Saldo", valor: (c.anulada? ? "Anulada" : lempiras(c.saldo_centavos)), detalle: "Vence #{l(c.vencimiento)}", tono: (c.saldo_centavos.positive? ? :aviso : :exito)) %>
+</section>
+
+<h2 class="mt-2 text-lg font-semibold">Abonos</h2>
+<%= render TablaComponent.new(filas: @abonos, id: "abonos-cuenta", vacio: "Sin abonos.") do |t| %>
+  <% t.columna("Fecha") { |a| tag.span(Reportes::Formato.fecha(a.fecha), class: "cifra") } %>
+  <% t.columna("Medio") { |a| a.medio_banco? ? "Banco #{a.cuenta_bancaria&.etiqueta}" : "Caja" } %>
+  <% t.columna("Referencia") { |a| a.referencia } %>
+  <% t.columna("Monto", alinear: :derecha) { |a| a.anulado? ? tag.span("Anulado", class: "text-error") : lempiras(a.monto_centavos) } %>
+  <% t.columna("Acciones", alinear: :derecha) do |a| %>
+    <% if politica.abonar? && a.medio_banco? && !a.anulado? %>
+      <%= form_with url: anular_contabilidad_abono_cliente_path(a), method: :post, class: "flex justify-end gap-1" do |f| %>
+        <%= f.text_field :motivo, class: "campo w-36 py-1 text-xs", placeholder: "Motivo", required: true %>
+        <%= f.submit "Anular", class: "boton-secundario cursor-pointer py-1 text-xs" %>
+      <% end %>
+    <% end %>
+  <% end %>
+<% end %>
+
+<% if politica.abonar? && c.saldo_centavos.positive? %>
+  <%= form_with model: AbonoCliente.new(fecha: Reportes::Periodo.hoy, tienda_id: c.tienda_id), scope: :abono_cliente,
+        url: contabilidad_cuenta_por_cobrar_abonos_cliente_path(c), class: "tarjeta grid gap-4 p-5 sm:grid-cols-6", id: "form-abono" do |f| %>
+    <div><%= f.label :monto, "Monto (L)", class: "etiqueta" %><%= f.text_field :monto, value: Reportes::Formato.decimal(c.saldo_centavos), class: "campo cifra text-right", required: true %></div>
+    <div><%= f.label :fecha, "Fecha", class: "etiqueta" %><%= f.date_field :fecha, class: "campo", max: Reportes::Periodo.hoy.iso8601 %></div>
+    <div><%= f.label :medio, "Medio", class: "etiqueta" %><%= f.select :medio, [ [ "Caja", "caja" ], [ "Banco", "banco" ] ], {}, class: "campo" %></div>
+    <div><%= f.label :tienda_id, "Tienda (caja)", class: "etiqueta" %><%= f.select :tienda_id, tiendas_filtro.map { |t| [ t.nombre, t.id ] }, { include_blank: "—" }, class: "campo" %></div>
+    <div><%= f.label :sesion_caja_id, "Gaveta de un turno", class: "etiqueta" %><%= f.select :sesion_caja_id, @sesiones.map { |s| [ "#{s.caja.tienda.nombre} · #{s.caja.nombre}", s.id ] }, { include_blank: "No" }, class: "campo" %></div>
+    <div><%= f.label :cuenta_bancaria_id, "Cuenta bancaria", class: "etiqueta" %><%= f.select :cuenta_bancaria_id, @cuentas_bancarias.map { |b| [ b.etiqueta, b.id ] }, { include_blank: "—" }, class: "campo" %></div>
+    <div class="sm:col-span-5"><%= f.label :referencia, "Referencia", class: "etiqueta" %><%= f.text_field :referencia, class: "campo", maxlength: 80 %></div>
+    <div class="flex items-end"><%= f.submit "Registrar abono", class: "boton-primario cursor-pointer" %></div>
+  <% end %>
+<% end %>

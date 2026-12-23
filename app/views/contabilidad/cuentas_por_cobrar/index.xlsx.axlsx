@@ -1,0 +1,14 @@
+excel = Reportes::Excel.new(xlsx_package)
+a = @antiguedad
+excel.hoja("Cuentas por cobrar", titulo: [ Current.empresa.nombre_visible, "Cuentas por cobrar · antigüedad", "Al #{Reportes::Formato.fecha(@al)}" ]) do |hoja|
+  excel.encabezado(hoja, [ "Cliente", "Cuentas", *a.titulos, "Total" ])
+  a.filas.each { |f| excel.fila(hoja, [ f.tercero, f.documentos.size, *f.tramos.map { |m| excel.monto(m) }, excel.monto(f.total) ]) }
+  excel.fila(hoja, [ "Total", nil, *a.totales.map { |m| excel.monto(m) }, excel.monto(a.total) ], negrita: true)
+end
+excel.hoja("Detalle", titulo: [ Current.empresa.nombre_visible, "Cuentas por cobrar abiertas" ]) do |hoja|
+  excel.encabezado(hoja, [ "Fecha", "Cliente", "Documento", "Vence", "Monto", "Abonado", "Saldo" ])
+  @abiertas.each do |c|
+    excel.fila(hoja, [ Reportes::Formato.fecha(c.fecha), c.cliente_nombre, c.referencia, Reportes::Formato.fecha(c.vencimiento),
+                       excel.monto(c.monto_centavos), excel.monto(c.abonado_centavos), excel.monto(c.saldo_centavos) ])
+  end
+end
