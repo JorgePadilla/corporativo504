@@ -1,0 +1,31 @@
+<% b = @borrador %>
+<% content_for :title, "ISV del mes" %>
+<%= render PageHeaderComponent.new(titulo: "Borrador de la declaración del ISV", subtitulo: "#{l(b.mes, format: "%B de %Y").capitalize} · formulario 201 del SAR, vence el #{l(b.vence)}") %>
+<%= form_with url: contabilidad_isv_path, method: :get, class: "tarjeta flex flex-wrap items-end gap-3 p-4", id: "filtro-mes" do |f| %>
+  <div><%= f.label :mes, "Mes", class: "etiqueta" %><%= f.month_field :mes, value: b.mes.strftime("%Y-%m"), class: "campo" %></div>
+  <%= f.submit "Ver", name: nil, class: "boton-primario" %>
+<% end %>
+<p class="text-sm text-tenue" id="aviso-isv">Es un borrador para el contador: las casillas exactas del formulario 201 se validan con el contador o con el SAR. Se presenta en la Oficina Virtual del SAR.</p>
+
+<section class="tarjeta animate-entra p-5" id="calculo-isv">
+  <table class="w-full text-sm">
+    <tbody>
+      <tr><td class="py-1">Débito fiscal 15 % (ventas − anulaciones − notas de crédito)</td><td class="py-1 text-right cifra"><%= lempiras(b.debito_15) %></td></tr>
+      <tr><td class="py-1">Débito fiscal 18 %</td><td class="py-1 text-right cifra"><%= lempiras(b.debito_18) %></td></tr>
+      <tr><td class="py-1">− Crédito fiscal (<%= b.documentos_con_credito.size %> facturas de proveedores con CAI)</td><td class="py-1 text-right cifra"><%= lempiras(-b.credito) %></td></tr>
+      <tr><td class="py-1">− Saldo a favor del mes anterior<%= " (sin declaración guardada)" unless b.declaracion_anterior %></td><td class="py-1 text-right cifra"><%= lempiras(-b.saldo_favor_anterior) %></td></tr>
+      <tr class="border-t border-borde font-semibold">
+        <td class="py-2"><%= b.resultado.negative? ? "Saldo a favor para el mes siguiente" : "ISV a pagar" %></td>
+        <td class="py-2 text-right cifra" id="resultado-isv"><%= lempiras(b.resultado.negative? ? b.saldo_a_favor : b.a_pagar) %></td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
+<% if (presentada = b.presentada) %>
+  <p class="text-sm" id="declaracion-presentada">Guardada como presentada el <%= l(presentada.presentada_at.in_time_zone(Reportes::Periodo::ZONA), format: "%-d/%m/%Y %H:%M") %>:
+    resultado <strong class="cifra"><%= lempiras(presentada.resultado_centavos) %></strong>.</p>
+<% elsif policy([ :contabilidad, :cuentas_por_pagar ]).presentar_isv? && b.mes.end_of_month < Reportes::Periodo.hoy %>
+  <%= button_to "Guardar como presentada", contabilidad_presentar_isv_path(mes: b.mes.strftime("%Y-%m")), class: "boton-primario cursor-pointer",
+                form: { data: { turbo_confirm: "Queda fija y su saldo a favor pasa al mes siguiente. ¿Guardar?" } } %>
+<% end %>

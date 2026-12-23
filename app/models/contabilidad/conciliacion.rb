@@ -33,7 +33,7 @@ module Contabilidad
 
     def verificaciones
       @verificaciones ||= ActsAsTenant.with_tenant(empresa) do
-        [ partida_doble, completitud, ventas, isv, inventario, valuacion, caja, caja_chica, recibos, *verificaciones_de_bancos ].compact
+        [ partida_doble, completitud, ventas, isv, inventario, valuacion, caja, caja_chica, recibos, *verificaciones_de_bancos, *verificaciones_de_proveedores ].compact
       end
     end
 
@@ -251,6 +251,43 @@ module Contabilidad
         detalle = sin_conciliar.map { |c| "#{c.etiqueta}: sin conciliación cerrada al #{I18n.l(fin)} (libros #{Dinero.lempiras(c.saldo_libros(hasta: fin))})" }
         Verificacion.new(clave: :bancos, titulo: "Cuentas bancarias conciliadas al cierre del mes", estado: estado(sin_conciliar.empty?, aviso: true),
                          esperado: cuentas.size, contabilizado: cuentas.size - sin_conciliar.size, detalle: detalle)
+      end
+
+      # Fase 5 (proveedores): de toda la empresa. Errores: el auxiliar tiene que dar lo mismo que la cuenta de control.
+      def verificaciones_de_proveedores = tienda ? [] : [ proveedores, compras_por_facturar ]
+
+      # Documentos (y pagos) con su partida hasta el fin del mes y sin anulación hasta entonces.
+      def vigentes_al_fin(modelo)
+        partidas = Partida.contabilizadas.where(origen_type: modelo.name, fecha: ..fin)
+        modelo.where(id: partidas.where(evento: "registro").select(:origen_id)).where.not(id: partidas.where(evento: "anulacion").select(:origen_id))
+      end
+
+      # Proveedores (cuentas por pagar) = documentos de proveedores vigentes − sus pagos.
+      def proveedores
+        documentos = vigentes_al_fin(::DocumentoProveedor)
+        esperado = documentos.sum(:total_centavos) - vigentes_al_fin(::PagoProveedor).sum(:monto_centavos)
+        libros = saldo(:proveedores, Partida.contabilizadas.where(fecha: ..fin), tienda: nil, acreedora: true)
+        return nil if esperado.zero? && libros.zero? && !::DocumentoProveedor.exists?
+
+        detalle = [ "#{documentos.count} documentos registrados; por pagar según los documentos #{Dinero.lempiras(esperado)}, en libros #{Dinero.lempiras(libros)}" ]
+        Verificacion.new(clave: :proveedores, titulo: "Proveedores = saldo de los documentos por pagar", estado: estado(esperado == libros),
+                         esperado: esperado, contabilizado: libros, detalle: detalle)
+      end
+
+      # Compras recibidas por facturar = lo que el bodeguero recibió (kardex) − lo que ya cubren facturas de proveedor.
+      def compras_por_facturar
+        cuentas = cuentas(:compras_por_facturar)
+        recibidas = Partida.contabilizadas.where(origen_type: "Compra", fecha: ..fin)
+        recibido = PartidaLinea.where(partida_id: recibidas.select(:id), cuenta_contable_id: cuentas).sum("haber_centavos - debe_centavos")
+        enlaces = ::DocumentoProveedorCompra.where(documento_proveedor_id: vigentes_al_fin(::DocumentoProveedor).select(:id))
+        esperado = recibido - enlaces.sum(:valor_centavos)
+        libros = saldo(:compras_por_facturar, Partida.contabilizadas.where(fecha: ..fin), tienda: nil, acreedora: true)
+        return nil if esperado.zero? && libros.zero? && !recibidas.exists?
+
+        sin_factura = ::Compra.where(id: recibidas.select(:origen_id)).where.not(id: enlaces.select(:compra_id)).count
+        Verificacion.new(clave: :compras_por_facturar, titulo: "Compras por facturar = compras recibidas sin factura del proveedor",
+                         estado: estado(esperado == libros), esperado: esperado, contabilizado: libros,
+                         detalle: [ "#{sin_factura} compras sin factura del proveedor" ])
       end
 
       def kardex_de(tienda) = ::MovimientoInventario.where(bodega_id: ::Bodega.where(tienda_id: tienda.id).select(:id))

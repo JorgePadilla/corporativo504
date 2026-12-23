@@ -44,3 +44,19 @@ scope "contabilidad", module: "contabilidad", as: "contabilidad" do
     member { post :anular }
   end
 end
+
+# Fase 5: proveedores. contabilidad_documentos_proveedor_path, new_contabilidad_documento_proveedor_path(tipo:),
+# contabilidad_cuentas_por_pagar_path, contabilidad_libro_compras_path(mes:, vista: "dmc", format: :xlsx), contabilidad_isv_path(mes:)
+scope "contabilidad", module: "contabilidad", as: "contabilidad" do
+  resources :documentos_proveedor, path: "proveedores/documentos", only: %i[index show new create] do
+    member { post :anular }
+    resources :pagos_proveedor, path: "pagos", only: :create
+  end
+  resources :pagos_proveedor, path: "proveedores/pagos", only: [] do
+    member { post :anular }
+  end
+  get "proveedores/cuentas-por-pagar", to: "cuentas_por_pagar#index", as: :cuentas_por_pagar
+  get "libro-compras", to: "libro_compras#show", as: :libro_compras
+  get "isv", to: "isv#show", as: :isv
+  post "isv", to: "isv#create", as: :presentar_isv
+end

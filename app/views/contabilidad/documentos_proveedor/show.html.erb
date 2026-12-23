@@ -1,0 +1,59 @@
+<% d = @documento %>
+<% content_for :title, d.etiqueta %>
+<% politica = policy([ :contabilidad, :cuentas_por_pagar ]) %>
+<%= render PageHeaderComponent.new(titulo: d.etiqueta, subtitulo: d.concepto) do |c| %>
+  <% c.with_acciones do %>
+    <% if politica.registrar? && !d.anulado? && d.pagos.vigentes.none? %>
+      <%= form_with url: anular_contabilidad_documento_proveedor_path(d), method: :post, class: "flex gap-1" do |f| %>
+        <%= f.text_field :motivo, class: "campo w-48", placeholder: "Motivo", required: true, maxlength: 200 %>
+        <%= f.submit "Anular", class: "boton-secundario cursor-pointer", data: { turbo_confirm: "Se contabiliza una partida espejo. ¿Anular?" } %>
+      <% end %>
+    <% end %>
+  <% end %>
+<% end %>
+
+<section class="grid gap-4 sm:grid-cols-4" id="resumen-documento">
+  <%= render KpiCardComponent.new(titulo: "Total", valor: lempiras(d.total_centavos), detalle: "Base #{lempiras(d.base_centavos)} · ISV #{lempiras(d.isv_centavos)}", tono: :primario) %>
+  <%= render KpiCardComponent.new(titulo: "Crédito fiscal", valor: lempiras(d.credito_fiscal_centavos), detalle: (d.comprobante_factura_cai? ? "Factura con CAI" : "Sin CAI: no da crédito"), tono: :acento) %>
+  <%= render KpiCardComponent.new(titulo: "Pagado", valor: lempiras(d.pagado_centavos), detalle: d.condicion_contado? ? "Contado" : "Crédito", tono: :neutro) %>
+  <%= render KpiCardComponent.new(titulo: "Saldo", valor: (d.anulado? ? "Anulado" : lempiras(d.saldo_centavos)), detalle: "Vence #{l(d.vencimiento)}", tono: (d.saldo_centavos.zero? ? :exito : :aviso)) %>
+</section>
+
+<dl class="tarjeta grid gap-2 p-5 text-sm sm:grid-cols-3" id="datos-documento">
+  <div><dt class="text-tenue">RTN</dt><dd class="cifra"><%= d.rtn || "—" %></dd></div>
+  <div><dt class="text-tenue">CAI</dt><dd class="cifra break-all"><%= d.cai || "—" %></dd></div>
+  <div><dt class="text-tenue">Fecha</dt><dd><%= l(d.fecha_documento) %></dd></div>
+  <% if d.partida %><div><dt class="text-tenue">Partida</dt><dd><%= link_to d.partida.numero_visible, contabilidad_partida_path(d.partida) %></dd></div><% end %>
+  <% if d.compras.any? %><div class="sm:col-span-2"><dt class="text-tenue">Compras que cubre</dt><dd><%= d.compras.map { |c| "##{c.id} #{c.proveedor} (#{lempiras(c.total_centavos)})" }.join(", ") %></dd></div><% end %>
+  <% if d.anulado? %><div class="sm:col-span-3 text-error"><dt>Anulado</dt><dd><%= d.motivo_anulacion %></dd></div><% end %>
+</dl>
+
+<h2 class="mt-2 text-lg font-semibold">Pagos</h2>
+<%= render TablaComponent.new(filas: @pagos, id: "pagos-documento", vacio: "Sin pagos.") do |t| %>
+  <% t.columna("Fecha") { |p| tag.span(Reportes::Formato.fecha(p.fecha), class: "cifra") } %>
+  <% t.columna("Medio") { |p| { "caja" => "Caja", "banco" => "Banco #{p.cuenta_bancaria&.etiqueta}", "caja_chica" => "Caja chica" }.fetch(p.medio) } %>
+  <% t.columna("Referencia") { |p| p.referencia } %>
+  <% t.columna("Monto", alinear: :derecha) { |p| p.anulado? ? tag.span("Anulado", class: "text-error") : lempiras(p.monto_centavos) } %>
+  <% t.columna("Acciones", alinear: :derecha) do |p| %>
+    <% if politica.pagar? && p.medio_banco? && !p.anulado? %>
+      <%= form_with url: anular_contabilidad_pago_proveedor_path(p), method: :post, class: "flex justify-end gap-1" do |f| %>
+        <%= f.text_field :motivo, class: "campo w-36 py-1 text-xs", placeholder: "Motivo", required: true %>
+        <%= f.submit "Anular", class: "boton-secundario cursor-pointer py-1 text-xs" %>
+      <% end %>
+    <% end %>
+  <% end %>
+<% end %>
+
+<% if politica.pagar? && d.saldo_centavos.positive? %>
+  <%= form_with model: PagoProveedor.new(fecha: Reportes::Periodo.hoy, tienda_id: d.tienda_id), scope: :pago_proveedor,
+        url: contabilidad_documento_proveedor_pagos_proveedor_path(d), class: "tarjeta grid gap-4 p-5 sm:grid-cols-6", id: "form-pago-proveedor" do |f| %>
+    <div><%= f.label :monto, "Monto (L)", class: "etiqueta" %><%= f.text_field :monto, value: Reportes::Formato.decimal(d.saldo_centavos), class: "campo cifra text-right", required: true %></div>
+    <div><%= f.label :fecha, "Fecha", class: "etiqueta" %><%= f.date_field :fecha, class: "campo", max: Reportes::Periodo.hoy.iso8601 %></div>
+    <div><%= f.label :medio, "Medio", class: "etiqueta" %><%= f.select :medio, [ [ "Banco", "banco" ], [ "Caja", "caja" ], [ "Caja chica", "caja_chica" ] ], {}, class: "campo" %></div>
+    <div><%= f.label :cuenta_bancaria_id, "Cuenta bancaria", class: "etiqueta" %><%= f.select :cuenta_bancaria_id, @cuentas_bancarias.map { |c| [ c.etiqueta, c.id ] }, { include_blank: "—" }, class: "campo" %></div>
+    <div><%= f.label :tienda_id, "Tienda (caja)", class: "etiqueta" %><%= f.select :tienda_id, tiendas_filtro.map { |t| [ t.nombre, t.id ] }, { include_blank: "—" }, class: "campo" %></div>
+    <div><%= f.label :sesion_caja_id, "Gaveta de un turno", class: "etiqueta" %><%= f.select :sesion_caja_id, @sesiones.map { |s| [ "#{s.caja.tienda.nombre} · #{s.caja.nombre}", s.id ] }, { include_blank: "No" }, class: "campo" %></div>
+    <div class="sm:col-span-5"><%= f.label :referencia, "Referencia (cheque, transferencia)", class: "etiqueta" %><%= f.text_field :referencia, class: "campo", maxlength: 80 %></div>
+    <div class="flex items-end"><%= f.submit "Registrar pago", class: "boton-primario cursor-pointer" %></div>
+  <% end %>
+<% end %>
