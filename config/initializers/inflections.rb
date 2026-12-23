@@ -48,4 +48,6 @@ ActiveSupport::Inflector.inflections(:en) do |inflect|
   inflect.irregular "documento_proveedor_compra", "documento_proveedor_compras"
   inflect.irregular "pago_proveedor", "pagos_proveedor"
   inflect.irregular "declaracion_isv", "declaraciones_isv"
+  inflect.irregular "cuenta_por_cobrar", "cuentas_por_cobrar"
+  inflect.irregular "abono_cliente", "abonos_cliente"
 end

@@ -33,7 +33,7 @@ module Contabilidad
 
     def verificaciones
       @verificaciones ||= ActsAsTenant.with_tenant(empresa) do
-        [ partida_doble, completitud, ventas, isv, inventario, valuacion, caja, caja_chica, recibos, *verificaciones_de_bancos, *verificaciones_de_proveedores ].compact
+        [ partida_doble, completitud, ventas, isv, inventario, valuacion, caja, caja_chica, recibos, *verificaciones_de_bancos, *verificaciones_de_proveedores, *verificaciones_de_clientes ].compact
       end
     end
 
@@ -288,6 +288,28 @@ module Contabilidad
         Verificacion.new(clave: :compras_por_facturar, titulo: "Compras por facturar = compras recibidas sin factura del proveedor",
                          estado: estado(esperado == libros), esperado: esperado, contabilizado: libros,
                          detalle: [ "#{sin_factura} compras sin factura del proveedor" ])
+      end
+
+      # Fase 6 (cuentas por cobrar): de toda la empresa. Error: el auxiliar tiene que dar lo mismo que Clientes.
+      def verificaciones_de_clientes = tienda ? [] : [ clientes ]
+
+      # Clientes = cuentas por cobrar (ventas al crédito con su partida, saldos iniciales) − abonos − notas de crédito al
+      # crédito − facturas al crédito anuladas, todo con su partida hasta el fin del mes.
+      def clientes
+        partidas = Partida.contabilizadas.where(fecha: ..fin)
+        emitidas = partidas.where(origen_type: "Factura", evento: "emision").select(:origen_id)
+        anuladas = partidas.where(origen_type: "Factura", evento: "anulacion").select(:origen_id)
+        ventas = ::CuentaPorCobrar.origen_venta.where(factura_id: emitidas)
+        con_credito = ::Pago.joins(:factura).merge(::Factura.nota_credito).where(forma: "credito")
+        notas = con_credito.where(factura_id: emitidas).sum(:monto_centavos) - con_credito.where(factura_id: anuladas).sum(:monto_centavos)
+        esperado = ventas.sum(:monto_centavos) - ventas.where(factura_id: anuladas).sum(:monto_centavos) +
+                   vigentes_al_fin(::CuentaPorCobrar).sum(:monto_centavos) - vigentes_al_fin(::AbonoCliente).sum(:monto_centavos) - notas
+        libros = saldo(:clientes, partidas, tienda: nil)
+        return nil if esperado.zero? && libros.zero? && !::CuentaPorCobrar.exists?
+
+        detalle = [ "#{ventas.count} ventas al crédito; por cobrar según el auxiliar #{Dinero.lempiras(esperado)}, en libros #{Dinero.lempiras(libros)}" ]
+        Verificacion.new(clave: :clientes, titulo: "Clientes = saldo de las cuentas por cobrar", estado: estado(esperado == libros),
+                         esperado: esperado, contabilizado: libros, detalle: detalle)
       end
 
       def kardex_de(tienda) = ::MovimientoInventario.where(bodega_id: ::Bodega.where(tienda_id: tienda.id).select(:id))

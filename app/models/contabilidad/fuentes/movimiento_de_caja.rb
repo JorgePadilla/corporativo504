@@ -6,7 +6,7 @@ module Contabilidad
     class MovimientoDeCaja < Base
       # [modelo, columna]: documentos que dejan su propio movimiento de caja y lo contabilizan ellos mismos.
       LIGADOS = [ [ "MovimientoCajaChica", :movimiento_caja_id ], [ "MovimientoBancario", :movimiento_caja_id ],
-                  [ "PagoProveedor", :movimiento_caja_id ] ].freeze
+                  [ "PagoProveedor", :movimiento_caja_id ], [ "AbonoCliente", :movimiento_caja_id ] ].freeze
 
       def evento = "registro"
 

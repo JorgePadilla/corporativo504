@@ -1,0 +1,21 @@
+<% content_for :title, "Libro de Ventas" %>
+<%= render PageHeaderComponent.new(titulo: "Libro de Ventas", subtitulo: "#{l(mes_consulta, format: "%B de %Y").capitalize} · facturas, notas de crédito y de débito, también las anuladas") do |c| %>
+  <% c.with_acciones { link_to "Excel", contabilidad_libro_ventas_path(mes: mes_consulta.strftime("%Y-%m"), format: :xlsx), class: "boton-secundario", data: { turbo: false } } %>
+<% end %>
+<%= form_with url: contabilidad_libro_ventas_path, method: :get, class: "tarjeta flex flex-wrap items-end gap-3 p-4", id: "filtro-mes" do |f| %>
+  <div><%= f.label :mes, "Mes", class: "etiqueta" %><%= f.month_field :mes, value: mes_consulta.strftime("%Y-%m"), class: "campo" %></div>
+  <%= f.submit "Ver", name: nil, class: "boton-primario" %>
+<% end %>
+<%= render TablaComponent.new(filas: @documentos, id: "libro-ventas", vacio: "Sin documentos en el mes.") do |t| %>
+  <% t.columna("Fecha") { |d| tag.span(Reportes::Formato.fecha(d.created_at.in_time_zone(Reportes::Periodo::ZONA).to_date), class: "cifra") } %>
+  <% t.columna("Tipo") { |d| CaiRango.tipo_documentos.fetch(d.tipo_documento) } %>
+  <% t.columna("Número") { |d| tag.span(d.numero, class: "cifra") } %>
+  <% t.columna("Cliente") { |d| [ d.cliente_nombre, d.cliente_rtn ].compact.join(" · ") } %>
+  <% t.columna("Estado") { |d| d.anulada? ? tag.span("Anulada", class: "text-error") : "Emitida" } %>
+  <% t.columna("Exento", alinear: :derecha) { |d| lempiras(d.subtotal_exento_centavos) } %>
+  <% t.columna("Gravado 15 %", alinear: :derecha) { |d| lempiras(d.subtotal_g15_centavos) } %>
+  <% t.columna("ISV 15 %", alinear: :derecha) { |d| lempiras(d.isv15_centavos) } %>
+  <% t.columna("Gravado 18 %", alinear: :derecha) { |d| lempiras(d.subtotal_g18_centavos) } %>
+  <% t.columna("ISV 18 %", alinear: :derecha) { |d| lempiras(d.isv18_centavos) } %>
+  <% t.columna("Total", alinear: :derecha) { |d| lempiras(d.total_centavos) } %>
+<% end %>

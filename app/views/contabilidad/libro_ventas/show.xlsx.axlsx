@@ -1,0 +1,6 @@
+excel = Reportes::Excel.new(xlsx_package)
+columnas = Reportes::Sar::ArchivoFacturas::ENCABEZADO
+excel.hoja("Libro de Ventas", titulo: [ Current.empresa.nombre_visible, "Libro de Ventas", l(mes_consulta, format: "%B de %Y").capitalize ]) do |hoja|
+  excel.encabezado(hoja, columnas)
+  @archivo.lineas.drop(1).each { |campos| excel.fila(hoja, campos) }
+end

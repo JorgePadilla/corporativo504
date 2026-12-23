@@ -60,3 +60,16 @@ scope "contabilidad", module: "contabilidad", as: "contabilidad" do
   get "isv", to: "isv#show", as: :isv
   post "isv", to: "isv#create", as: :presentar_isv
 end
+
+# Fase 6: cuentas por cobrar. contabilidad_cuentas_por_cobrar_path(format: :xlsx), new_contabilidad_cuenta_por_cobrar_path
+# (saldo inicial), contabilidad_cuenta_por_cobrar_abonos_cliente_path(cuenta), contabilidad_libro_ventas_path(mes:)
+scope "contabilidad", module: "contabilidad", as: "contabilidad" do
+  resources :cuentas_por_cobrar, path: "cuentas-por-cobrar", only: %i[index show new create] do
+    member { post :anular }
+    resources :abonos_cliente, path: "abonos", only: :create
+  end
+  resources :abonos_cliente, path: "abonos-clientes", only: [] do
+    member { post :anular }
+  end
+  get "libro-ventas", to: "libro_ventas#show", as: :libro_ventas
+end
