@@ -1,9 +1,11 @@
 # Mes contable de la empresa: abierto o cerrado. Nada se contabiliza en un mes cerrado (trigger partidas_contabilizar).
-# Cerrarlo (fase 2) numera las partidas del mes y guarda el cuadre (conciliacion).
+# Cerrarlo (Contabilidad::CierreMes) numera las partidas del mes y guarda el cuadre (conciliacion); reabrirlo es del admin,
+# con motivo (reabierto_at, reabierto_por, motivo_reapertura).
 class PeriodoContable < ApplicationRecord
   acts_as_tenant :empresa
 
   belongs_to :cerrado_por, class_name: "Usuario", optional: true
+  belongs_to :reabierto_por, class_name: "Usuario", optional: true
 
   enum :estado, { abierto: "abierto", cerrado: "cerrado" }, prefix: :estado, validate: true
 

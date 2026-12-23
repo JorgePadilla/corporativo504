@@ -1,0 +1,25 @@
+<%# Libro Diario resumido (Contabilidad::DiarioResumido): por día y fuente, la suma de cada cuenta. %>
+<% if resumen.grupos.empty? %>
+  <%= render EstadoVacioComponent.new(titulo: "Sin partidas contabilizadas", descripcion: "No hay partidas contabilizadas en el rango.") %>
+<% end %>
+<div class="flex flex-col gap-4" id="diario-resumido">
+  <% resumen.grupos.each do |g| %>
+    <section class="tarjeta animate-entra overflow-hidden">
+      <div class="flex flex-wrap items-baseline justify-between gap-2 border-b border-borde bg-fondo px-4 py-2 text-sm">
+        <span><span class="cifra font-semibold"><%= Reportes::Formato.fecha(g.fecha) %></span> · <%= g.fuente %></span>
+        <span class="text-tenue"><%= g.partidas %> <%= g.partidas == 1 ? "partida" : "partidas" %></span>
+      </div>
+      <table class="w-full text-sm">
+        <tbody>
+          <% g.lineas.each do |cuenta, debe, haber| %>
+            <tr class="border-b border-borde last:border-0">
+              <td class="px-4 py-1.5"><%= cuenta.etiqueta %></td>
+              <td class="cifra w-36 px-4 py-1.5 text-right"><%= lempiras(debe) if debe.positive? %></td>
+              <td class="cifra w-36 px-4 py-1.5 text-right"><%= lempiras(haber) if haber.positive? %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </section>
+  <% end %>
+</div>

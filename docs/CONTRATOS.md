@@ -574,3 +574,22 @@ docs/DECISIONES.md ("Módulo de contabilidad").
     la llama la consola plataforma al activar y al reanudar.
 - Rutas bajo `/contabilidad`: `cuentas`, `enlaces`, `partidas` (`contabilizar`, `revertir`), `periodos`, `diario`, `mayor`,
   `balanza` (los libros con `.xlsx` y `.pdf`). Políticas en `app/policies/contabilidad/`.
+- Fase 2 (esquema `20261223000029_contabilidad_automatica.rb`): `partidas_kardex` (movimiento del kardex → partida, valor y
+  tienda; único por movimiento; `partida_id` NULL = no mueve la contabilidad; no cambian ni se borran, triggers),
+  `empresas.contabilidad_barrido_at`, `periodos_contables.reabierto_at/reabierto_por_id/motivo_reapertura` e índice
+  `idx_kardex_referencia` (empresa_id, referencia).
+  - `Contabilidad::Barrido.run!(empresa, limite: nil)` y `#pendientes(hasta:)`; job `Contabilidad::BarridoJob`
+    (`config/recurring.yml`, cada 5 minutos; con `empresa_id` lo encola `Contabilidad::Activacion`). Las fuentes son
+    `Contabilidad::Fuentes::*` (una por documento: `evento`, `alcance`, `columna_fecha`, `asiento(origen)`); un frente que
+    agregue un documento que mueva dinero, inventario o impuesto agrega su fuente a `Barrido::FUENTES`.
+  - **Contrato con el POS:** la contabilidad encuentra el kardex de un documento por su número en
+    `movimientos_inventario.referencia` (factura y nota: `numero`; recibo: `referencia`), por `compra_id`,
+    `orden_consumo_id` o `CONTEO-<id>`. Lo que no es de un documento conocido se contabiliza como movimiento suelto
+    (ajuste, traslado, carga). Si un frente cambia esas referencias, avisa al frente contabilidad.
+  - `Contabilidad::ValorKardex` (valor de un movimiento, también en SQL), `Contabilidad::Apertura`,
+    `Contabilidad::Conciliacion.new(periodo, tienda:)` (verificaciones del cuadre), `Contabilidad::CierreMes`
+    (`impedimentos`, `cerrar!`, `reabrir!(motivo:)`), `Contabilidad::DiarioResumido`.
+  - Rutas: `POST /contabilidad/barrido`, `/contabilidad/cuadre`, `/contabilidad/apertura`,
+    `POST /contabilidad/periodos/:id/cerrar` y `reabrir`, `diario?vista=resumido` (también `.xlsx`).
+  - `CajaChica`: con la contabilidad de la empresa, `fondo_centavos` no cambia en un update (ajuste o reposición).
+  - Pruebas: `barrer!(empresa)`, `partida_de(origen, evento)`, `asientos(partida)`, `saldo_enlace(empresa, clave, tienda:, sesion:)`.

@@ -1,15 +1,30 @@
 <% content_for :title, "Meses contables" %>
-<%= render PageHeaderComponent.new(titulo: "Meses contables", subtitulo: "Nada se contabiliza en un mes cerrado") %>
+<%= render PageHeaderComponent.new(titulo: "Meses contables", subtitulo: "Al cerrar un mes se revisa el cuadre, se numeran sus partidas y nada más se contabiliza en él") %>
 
 <%= render TablaComponent.new(filas: @periodos, id: "periodos", vacio: "Sin meses.") do |t| %>
   <% t.columna("Mes") { |periodo| periodo.nombre } %>
   <% t.columna("Estado") do |periodo| %>
     <%= render BadgeComponent.new(tono: (periodo.estado_abierto? ? :exito : :neutro), punto: true).with_content(periodo.estado.capitalize) %>
+    <% if periodo.reabierto_at %>
+      <span class="block text-xs text-tenue">Reabierto el <%= Reportes::Formato.fecha(periodo.reabierto_at.to_date) %>: <%= periodo.motivo_reapertura %></span>
+    <% end %>
   <% end %>
   <% t.columna("Contabilizadas", alinear: :derecha) { |periodo| @conteos.fetch([ periodo.anio, periodo.mes, "contabilizada" ], 0) } %>
   <% t.columna("Borradores", alinear: :derecha) { |periodo| @conteos.fetch([ periodo.anio, periodo.mes, "borrador" ], 0) } %>
   <% t.columna("Libros", alinear: :derecha) do |periodo| %>
+    <%= link_to "Cuadre", contabilidad_cuadre_path(periodo_id: periodo.id) %> ·
     <%= link_to "Diario", contabilidad_diario_path(desde: periodo.fecha_inicio.iso8601, hasta: periodo.fecha_fin.iso8601) %> ·
     <%= link_to "Balanza", contabilidad_balanza_path(desde: periodo.fecha_inicio.iso8601, hasta: periodo.fecha_fin.iso8601) %>
+  <% end %>
+  <% t.columna("", alinear: :derecha) do |periodo| %>
+    <% if periodo.estado_abierto? && policy([ :contabilidad, periodo ]).cerrar? %>
+      <%= link_to "Revisar y cerrar", contabilidad_cuadre_path(periodo_id: periodo.id), class: "boton-secundario" %>
+    <% elsif periodo.estado_cerrado? && policy([ :contabilidad, periodo ]).reabrir? %>
+      <%= form_with url: reabrir_contabilidad_periodo_path(periodo), method: :post, class: "flex items-center justify-end gap-2",
+            data: { turbo_confirm: "¿Reabrir #{periodo.nombre}? Lo que se agregue se numera al cerrar de nuevo." } do |f| %>
+        <%= f.text_field :motivo, class: "campo w-48", placeholder: "Motivo", required: true, maxlength: 250, id: "motivo-#{periodo.id}" %>
+        <%= f.submit "Reabrir", class: "boton-secundario cursor-pointer" %>
+      <% end %>
+    <% end %>
   <% end %>
 <% end %>
