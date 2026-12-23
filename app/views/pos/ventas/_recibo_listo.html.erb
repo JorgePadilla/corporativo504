@@ -1,0 +1,27 @@
+<%# Panel "Recibo listo" después de cobrar con recibo sin CAI: cobrado y con el inventario descontado, sin factura. %>
+<div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/35 p-6 backdrop-blur-[3px]"
+     data-pos--venta-target="reciboListo" data-action="keydown.esc@window->pos--venta#nuevaVenta">
+  <div class="animate-anillo flex w-[420px] max-w-full flex-col items-center gap-2.5 rounded-3xl bg-superficie p-8 text-center shadow-[0_40px_80px_-30px_rgb(79_70_229/0.6)]"
+       role="dialog" aria-modal="true" aria-labelledby="recibo-listo-titulo" id="recibo-listo">
+    <svg width="72" height="72" viewBox="0 0 76 76" aria-hidden="true">
+      <circle cx="38" cy="38" r="34" class="fill-primario-suave stroke-primario" stroke-width="3"/>
+      <path class="pos-check stroke-primario" d="M24 39l9 9 19-20" fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <h2 class="mt-1 font-display text-2xl font-bold" id="recibo-listo-titulo">Recibo cobrado</h2>
+    <p class="text-tenue">Recibo <span class="cifra font-semibold text-texto" id="recibo-listo-numero"><%= recibo.referencia %></span></p>
+    <p class="text-sm text-tenue"><%= recibo.cliente_nombre %><%= " · RTN #{recibo.cliente_rtn}" if recibo.cliente_rtn %></p>
+    <strong class="cifra font-display text-4xl text-primario" id="recibo-listo-total"><%= lempiras(recibo.total_centavos) %></strong>
+    <% if recibo.forma_efectivo? && recibo.vuelto_centavos.positive? %>
+      <p class="cifra text-lg font-semibold text-exito" id="recibo-listo-vuelto">Vuelto <%= lempiras(recibo.vuelto_centavos) %></p>
+    <% end %>
+    <p class="text-xs font-medium text-aviso">No es factura · sin CAI · ya descontó inventario · se factura desde Recibos</p>
+
+    <div class="mt-2 grid w-full grid-cols-2 gap-2">
+      <%= link_to "Imprimir (80 mm)", imprimir_pos_recibo_path(recibo, desde: "pos"),
+                  target: "_blank", rel: "noopener", data: { turbo: false },
+                  class: "boton-secundario min-h-11 justify-center" %>
+      <%= link_to "Ver recibo", pos_recibo_path(recibo), class: "boton-secundario min-h-11 justify-center" %>
+    </div>
+    <button type="button" autofocus class="boton-primario min-h-11 w-full justify-center" data-action="pos--venta#nuevaVenta">Nueva venta</button>
+  </div>
+</div>

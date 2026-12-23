@@ -8,6 +8,7 @@ es:
       pago_suscripcion: { one: Pago de suscripción, other: Pagos de suscripción }
       pago_implementacion: { one: Abono de implementación, other: Abonos de implementación }
       acceso_soporte: { one: Acceso de soporte, other: Accesos de soporte }
+      autorizacion_descuento: { one: Autorización de descuento, other: Autorizaciones de descuento }
       tienda: { one: Tienda, other: Tiendas }
       usuario: { one: Usuario, other: Usuarios }
       membresia: { one: Membresía, other: Membresías }
@@ -35,6 +36,8 @@ es:
       movimiento_caja_chica: { one: Movimiento de caja chica, other: Movimientos de caja chica }
       cotizacion: { one: Cotización, other: Cotizaciones }
       cotizacion_item: { one: Línea de cotización, other: Líneas de cotización }
+      recibo: { one: Recibo, other: Recibos }
+      recibo_item: { one: Línea de recibo, other: Líneas de recibo }
     attributes:
       empresa:
         razon_social: Razón social
@@ -47,6 +50,7 @@ es:
         formato_etiqueta: Formato de etiqueta
         tamano_etiqueta: Tamaño de etiqueta
         clave_costo: Clave del costo
+        descuento_libre_pct: Descuento sin autorización (% de la ganancia)
       suscripcion:
         prueba_hasta: Prueba hasta
         pagado_hasta: Pagado hasta
@@ -71,6 +75,11 @@ es:
         referencia: Referencia
         nota: Nota
         registrado_por: Registrado por
+      autorizacion_descuento:
+        factura: Factura
+        autorizado_por: Autorizado por
+        usuario: Cobró
+        porcentaje: Porcentaje sin autorización
       acceso_soporte:
         motivo: Motivo
         inicio_at: Inicio
@@ -91,6 +100,8 @@ es:
         password_confirmation: Confirmación de contraseña
         activo: Activo
         plataforma: Plataforma
+        pin: PIN
+        pin_confirmation: Confirmación del PIN
       membresia:
         usuario: Usuario
         empresa: Empresa
@@ -281,5 +292,38 @@ es:
         cantidad_milesimas: Cantidad
         precio_unit_centavos: Precio unitario
         descuento_centavos: Descuento
+        tipo_isv: ISV
+        total_centavos: Total
+      recibo:
+        tienda: Tienda
+        caja: Caja
+        sesion_caja: Turno de caja
+        usuario: Usuario
+        cliente: Cliente
+        factura: Factura
+        numero: Número
+        referencia: Número de recibo
+        estado: Estado
+        cliente_nombre: Nombre del cliente
+        cliente_rtn: RTN del cliente
+        cliente_identidad: Identidad del cliente
+        total_centavos: Total
+        forma: Forma de pago
+        efectivo_recibido_centavos: Efectivo recibido
+        vuelto_centavos: Vuelto
+        referencia_pago: Referencia del pago
+        facturado_at: Fecha de facturación
+        anulado_at: Fecha de anulación
+        anulado_por: Anulado por
+        motivo_anulacion: Motivo de la anulación
+      recibo_item:
+        recibo: Recibo
+        producto: Producto
+        descripcion: Descripción
+        unidad: Unidad
+        cantidad_milesimas: Cantidad
+        precio_unit_centavos: Precio unitario
+        descuento_centavos: Descuento
+        costo_unit_centavos: Costo unitario
         tipo_isv: ISV
         total_centavos: Total

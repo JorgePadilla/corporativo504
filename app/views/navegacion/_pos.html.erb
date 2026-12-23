@@ -2,3 +2,4 @@
 <%= enlace_navegacion "Punto de venta", pos_root_path, icono: :caja,
       activo: request.path == pos_root_path || request.path.start_with?("/pos/cajas") %>
 <%= enlace_navegacion "Cotizaciones", pos_cotizaciones_path, icono: :cotizacion %>
+<%= enlace_navegacion "Recibos", pos_recibos_path, icono: :recibo %>

@@ -1,0 +1,80 @@
+<% content_for :title, "Recibos" %>
+<%= render PageHeaderComponent.new(
+      titulo: "Recibos",
+      subtitulo: "Ventas cobradas con recibo sin CAI · descontaron inventario · se convierten en factura una por una"
+    ) do |c| %>
+  <% c.with_acciones do %>
+    <%= link_to "Punto de venta", pos_root_path, class: "boton-primario" %>
+  <% end %>
+<% end %>
+
+<%= form_with url: pos_recibos_path, method: :get, id: "filtros-recibos",
+      class: "tarjeta animate-entra grid grid-cols-2 gap-3 p-4 md:grid-cols-4 xl:grid-cols-6",
+      data: { turbo_frame: "_top" } do |f| %>
+  <div>
+    <%= f.label :desde, "Desde", class: "etiqueta" %>
+    <%= f.date_field :desde, value: @filtros.desde, class: "campo" %>
+  </div>
+  <div>
+    <%= f.label :hasta, "Hasta", class: "etiqueta" %>
+    <%= f.date_field :hasta, value: @filtros.hasta, class: "campo" %>
+  </div>
+  <% if @filtros.tiendas_opciones.size > 1 %>
+    <div>
+      <%= f.label :tienda_id, "Tienda", class: "etiqueta" %>
+      <%= f.select :tienda_id,
+            options_from_collection_for_select(@filtros.tiendas_opciones, :id, :nombre, @filtros.tienda_id),
+            { include_blank: "Todas" }, class: "campo" %>
+    </div>
+  <% end %>
+  <div>
+    <%= f.label :estado, "Estado", class: "etiqueta" %>
+    <%= f.select :estado, options_for_select(Pos::FiltroRecibos::ESTADOS.invert, @filtros.estado),
+          { include_blank: "Todos" }, class: "campo" %>
+  </div>
+  <div class="col-span-2 md:col-span-2 xl:col-span-1">
+    <%= f.label :q, "Buscar", class: "etiqueta" %>
+    <%= f.search_field :q, value: @filtros.q, placeholder: "R-000-001-…, cliente o RTN", class: "campo" %>
+  </div>
+  <div class="col-span-2 flex items-end gap-2 md:col-span-2 xl:col-span-1">
+    <%= f.submit "Filtrar", name: nil, class: "boton-primario w-full" %>
+    <% if @filtros.activos? %>
+      <%= link_to "Limpiar", pos_recibos_path, class: "boton-secundario" %>
+    <% end %>
+  </div>
+<% end %>
+
+<p class="text-sm text-tenue" id="conteo-recibos">
+  <%= pluralize(@total_encontrados, "recibo") %>
+  del <%= l(@filtros.desde, format: "%d/%m/%Y") %><%= " al #{l(@filtros.hasta, format: "%d/%m/%Y")}" if @filtros.hasta != @filtros.desde %>
+  <% if @total_encontrados > @recibos.size %>· se muestran los <%= @recibos.size %> más recientes<% end %>
+</p>
+
+<%= render TablaComponent.new(
+      filas: @recibos,
+      id: "recibos",
+      vacio: "No hay recibos con estos filtros. Se emiten desde el carrito de una caja abierta con «Recibo (sin CAI)»."
+    ) do |t| %>
+  <% t.columna("Número") { |r| link_to r.referencia, pos_recibo_path(r), class: "cifra whitespace-nowrap font-semibold text-primario hover:underline" } %>
+  <% t.columna("Fecha") { |r| fecha_hora_pos(r.created_at) } %>
+  <% t.columna("Tienda") { |r| r.tienda.nombre } %>
+  <% t.columna("Cliente") do |r| %>
+    <%= safe_join([ r.cliente_nombre, (tag.span(" RTN #{r.cliente_rtn}", class: "text-tenue") if r.cliente_rtn) ].compact) %>
+  <% end %>
+  <% t.columna("Estado") { |r| badge_estado_recibo(r) } %>
+  <% t.columna("Total", alinear: :derecha) { |r| render MoneyComponent.new(centavos: r.total_centavos) } %>
+  <% t.columna("") do |r| %>
+    <div class="flex flex-wrap items-center justify-end gap-2.5 text-sm font-medium">
+      <%= link_to "80 mm", imprimir_pos_recibo_path(r), target: "_blank", rel: "noopener" %>
+      <% if r.estado_pendiente? %>
+        <%= link_to "Facturar", pos_recibo_path(r, anchor: "facturar-recibo"), class: "text-primario font-semibold" %>
+      <% elsif r.estado_facturado? && r.factura %>
+        <% if (ruta_fac = ruta_ver_factura(r.factura)) %>
+          <%= link_to r.factura.numero, ruta_fac, class: "cifra text-exito" %>
+        <% else %>
+          <span class="cifra text-exito"><%= r.factura.numero %></span>
+        <% end %>
+      <% end %>
+    </div>
+  <% end %>
+<% end %>

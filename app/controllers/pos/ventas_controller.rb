@@ -2,6 +2,7 @@
 # Sin sesión abierta manda a abrir la caja (caja_abrir_path del frente caja, si ya existe).
 # Después de cobrar, ?venta=<id> abre el panel "Venta lista" de esa factura.
 # Después de cotizar, ?cotizacion_lista=<id> abre el panel "Cotización lista".
+# Después de cobrar con recibo sin CAI, ?recibo_listo=<id> abre el panel "Recibo cobrado".
 # Con ?cotizacion=<id> precarga una cotización abierta en el carrito para cobrarla y facturarla.
 class Pos::VentasController < Pos::BaseController
   before_action :cargar_caja
@@ -25,6 +26,7 @@ class Pos::VentasController < Pos::BaseController
 
     @venta = venta_lista(texto_param(:venta))
     @cotizacion_lista = cotizacion_recien_creada(texto_param(:cotizacion_lista))
+    @recibo_listo = recibo_recien_emitido(texto_param(:recibo_listo))
   end
 
   private
@@ -49,6 +51,13 @@ class Pos::VentasController < Pos::BaseController
 
       cotizacion = Cotizacion.where(caja_id: @caja.id).includes(:items, :tienda).find_by(id: id.to_i)
       cotizacion if cotizacion && policy(cotizacion).show?
+    end
+
+    def recibo_recien_emitido(id)
+      return if id.blank? || !id.match?(/\A\d+\z/)
+
+      recibo = Recibo.where(caja_id: @caja.id).find_by(id: id.to_i)
+      recibo if recibo && policy(recibo).show?
     end
 
     def cotizacion_para_precargar(id)

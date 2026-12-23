@@ -113,6 +113,9 @@ El frente la reemplaza por las suyas **dentro del mismo `scope`** y conserva el 
   - `efectivo_esperado_calculado_centavos` = fondo + efectivo − devoluciones_efectivo + neto_movimientos, en vivo.
   - `efectivo_esperado_guardado_centavos` = `sesiones_caja.efectivo_esperado_centavos`, lo que se guardó al cerrar
     (nil mientras el turno está abierto). Junto con `efectivo_contado_centavos` y `diferencia_centavos` (guardados).
+  - Desde el 22 de diciembre de 2026 `efectivo`, `tarjeta` y `transferencia` suman también los recibos sin CAI cobrados
+    en el turno (no anulados), y no cuentan el pago de una factura que salió de un recibo (ese dinero ya está en el turno
+    del recibo). Columnas nuevas al final: `recibos` (cantidad) y `recibos_centavos`.
 
 Convenciones del esquema que los frentes deben respetar:
 
@@ -200,6 +203,14 @@ crea los `pagos` (efectivo con recibido y vuelto) y llama a `Inventario::Kardex.
 línea con la bodega de la caja (`caja.bodega`). Todo o nada. Una caja con la bodega inactiva no cobra
 (`Ventas::Error` antes de emitir).
 
+**Límite de descuento (`Ventas::Cobrar#cobrar!(autorizador: nil, pin: nil)`).** Con `empresas.descuento_libre_pct`
+puesto, antes de abrir la transacción `Ventas::Cobrar` revisa cada línea con `Ventas::LimiteDescuento`: si alguna pasa
+del límite libre, autoriza quien cobra si es admin o supervisor de la tienda; si no, `autorizador:` (Usuario) y su
+`pin:` (Usuario::PinAutorizacion, el intento fallido queda guardado aunque el cobro se rechace). Sin autorización,
+`Ventas::DescuentoRequiereAutorizacion` (subclase de `Ventas::Error`, con `lineas`). Nunca deja menos de L 1.00 por
+unidad (`Ventas::Error`). La autorización queda en `AutorizacionDescuento` (tenant, una por factura) en la misma
+transacción. Los argumentos nuevos son opcionales: quien llama sin ellos cobra igual que antes.
+
 **Idempotencia del cobro (`pagos.token_cobro`).** La pantalla de venta lleva un token por carga
 (`SecureRandom.urlsafe_base64(24)`, campo oculto `token_cobro`; uno nuevo también tras un rechazo) y
 `Ventas::Cobrar#cobrar!(token_cobro:)` lo guarda en el pago de la venta. Dentro de la transacción, si ya hay un pago
@@ -211,7 +222,8 @@ segundo (`ActiveRecord::RecordNotUnique`) y se devuelve la factura del primero. 
 antes de este cambio) sigue la guardia anterior por `serie_vista`.
 
 **fiscal (anulación y nota de crédito) → kardex y pagos.** `Facturacion::Anulacion` registra `anulacion` (+) por línea
-con producto. La nota de crédito (pantalla de fiscal) registra `devolucion` (+) y crea el `pago` de lo devuelto.
+con producto. Si la factura salió de un recibo sin CAI, no mueve kardex: el recibo vuelve a `pendiente`
+(`Recibo#volver_a_pendiente!`). La nota de crédito (pantalla de fiscal) registra `devolucion` (+) y crea el `pago` de lo devuelto.
 
 **caja (cuadre y cierre) → reportes.** Mientras el turno está abierto, el cuadre muestra
 `CierreSesion#efectivo_esperado_calculado_centavos`. Al cerrar, caja guarda en `sesiones_caja` ese valor calculado
@@ -503,3 +515,22 @@ Frente dueño: **pos**.
   dentro de `Factura.transaction`.
 - Rutas bajo `/pos`: `POST /pos/cajas/:caja_id/cotizaciones` y `resources :cotizaciones, only: %i[index show]` con
   `get :imprimir` (80 mm, layout `print`), `show.pdf` (PDF carta) y `post :cancelar`. Permiso: `vender` (`CotizacionPolicy`).
+
+## Recibos sin CAI (22 de diciembre de 2026)
+
+Esquema en `20261222000026_create_recibos.rb` (`recibos`, `recibo_items`, ambas con `acts_as_tenant :empresa`).
+Frente dueño: **pos**. Decisión en docs/DECISIONES.md ("Recibo sin CAI convertible a factura").
+
+- `Ventas::EmitirRecibo#emitir!(lineas:, forma:, cliente_documento: nil, cliente_nombre: nil, efectivo_recibido_centavos: nil,
+  referencia: nil, token_cobro: nil, autorizador: nil, pin: nil)` (subclase de `Ventas::Cobrar`: mismas validaciones de líneas,
+  bodega y límite de descuento). Correlativo por caja (`numero`, `referencia` `R-000-001-00000001`), pago en las columnas del
+  recibo, kardex `venta` / `consumo` con la referencia del recibo. No consume CAI ni crea `Pago`. El `token_cobro` es único por
+  empresa en `recibos` y no puede repetirse entre un recibo y una factura.
+- `Ventas::FacturarRecibo.new(recibo:, sesion_caja:, usuario:).facturar!(cliente_documento: nil, cliente_nombre: nil)`: emite la
+  factura con `Facturacion::Emision` y las líneas guardadas del recibo; crea su `Pago` (excluido del cuadre) y su
+  `AutorizacionDescuento` si el recibo la tenía; no mueve kardex. `recibos.factura_id` es único.
+- `Recibo#anular!(usuario:, motivo:)`: pendiente, permiso `anular_recibos` (admin y supervisor); kardex `anulacion` (+).
+- Rutas bajo `/pos`: `POST /pos/cajas/:caja_id/recibos` y `resources :recibos, only: %i[index show]` con `get :imprimir`,
+  `post :facturar` y `post :anular`. Política `ReciboPolicy`.
+- No entran en `v_ventas_diarias`, `v_notas_credito_diarias` ni en las exportaciones del SAR. `Reportes::RecibosPendientes`
+  los informa en el cierre y el panel.

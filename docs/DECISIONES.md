@@ -94,7 +94,7 @@
   | Rol | Puede |
   |---|---|
   | admin | todo: usuarios, CAI, tiendas, cajas, configuración, más lo de abajo |
-  | supervisor | vender, abrir y cerrar cualquier caja de su tienda, anular facturas, notas de crédito, reportes y cifras de ventas, ver inventario, aprobar diferencias de cierre (de turnos ajenos) |
+  | supervisor | vender, abrir y cerrar cualquier caja de su tienda, anular facturas, notas de crédito, reportes y cifras de ventas, ver inventario, aprobar diferencias de cierre (de turnos ajenos), autorizar con su PIN descuentos que pasan del límite |
   | cajero | vender, abrir y cerrar **su** caja, ver productos y precios, reimprimir **sus** facturas (no anula, no ve reportes ni cifras de ventas, no ajusta inventario) |
   | bodeguero | productos, compras, ajustes, traslados, kardex (no vende, no ve reportes ni cifras de ventas) |
 
@@ -243,4 +243,21 @@
 - **Por qué:** lo pidió el cliente de la llantera. Confundía a los cajeros en cada cobro, y el ticket de entrenamiento salía con el CAI y el rango reales de la caja sin quedar registrado: en papel no se distinguía de una factura válida.
 - **Datos viejos:** las tiendas que tenían `{"demo" => true}` en `tiendas.modulos` conservan la llave, pero nada la lee (no hace falta migración).
 - **Para practicar** se usa una cuenta demo (sección "Cuentas demo en producción"), cuyo CAI dice `DEMO-SIN-VALOR-FISCAL`.
+
+## Límite de descuento por ganancia con autorización por PIN (22 de diciembre de 2026)
+- **Regla (la pidió el cliente de la llantera):** el admin pone en Administración → Descuentos un porcentaje de la ganancia (`empresas.descuento_libre_pct`). En cada línea, cualquiera que vende puede descontar sin autorización hasta ese porcentaje de la ganancia de la línea. Más que eso lo autoriza un administrador o supervisor: si él mismo cobra, sin más; si cobra un cajero, el autorizador escoge su nombre en la caja y escribe su PIN. Con autorización se puede vender incluso bajo costo, pero cada unidad queda en **por lo menos L 1.00** (nunca gratis).
+- **Ganancia sin ISV:** precio sin ISV (el precio del catálogo lleva ISV) menos el costo (costo promedio del producto; en un servicio, el costo de su receta). El límite se convierte de vuelta a lempiras con ISV, que es como el cajero escribe el descuento. Ejemplo al 50 %: costo L 100.00, precio L 180.00 con ISV 15 % → precio sin ISV L 156.52, ganancia L 56.52 → sin autorización hasta L 32.49. La fórmula está en un solo lugar: `Ventas::LimiteDescuento`.
+- **Apagada por omisión** (`NULL`): encenderla para todas las empresas a la vez cambiaría el cobro de un día para otro sin que nadie tuviera PIN. Apagada, el descuento va de 0 al valor de la línea, como antes.
+- **PIN:** cada admin o supervisor pone el suyo (4 a 6 dígitos, cifrado) en "Mi PIN de autorización", con su contraseña. Cinco intentos fallidos lo bloquean 15 minutos. Solo cuenta un admin o supervisor activo de la empresa, con todas las tiendas o con la de la caja.
+- **Registro:** la factura es un documento fiscal que no cambia después de emitida, así que quién autorizó va en `autorizaciones_descuento` (una por factura) y se ve en el detalle de la factura, no en la impresa.
+- **Cotizaciones:** al guardarlas no se revisa el límite; se revisa al cobrarlas en caja.
+
+## Recibo sin CAI convertible a factura (22 de diciembre de 2026)
+- **Decisión del dueño ("recibo sin restricción"):** en la caja, además de COBRAR, el botón **Recibo (sin CAI)** cobra la venta (efectivo, tarjeta o transferencia; a crédito no) y descuenta el inventario como una venta, pero no emite factura. El cliente se lleva la mercadería con un recibo impreso que dice **"RECIBO — NO ES FACTURA, sin validez fiscal"**. No hay plazo para facturarlo.
+- **Aviso fiscal:** el Reglamento del Régimen de Facturación pide entregar la factura al momento de la venta. El recibo es un comprobante interno; el dueño debe confirmar con su contador en qué casos usarlo y cuándo facturar. Mientras tanto, el panel y el cierre diario avisan los **recibos pendientes de facturar** (cantidad y monto) para que no se olviden, y la lista **POS → Recibos** los filtra por estado.
+- **Numeración:** correlativo propio **por caja**, sin huecos (`R-<establecimiento>-<punto>-<8 dígitos>`, p. ej. `R-000-001-00000001`), distinto del número del SAR. Por caja como la serie del SAR por punto de emisión: cada caja imprime su secuencia y dos cajas no compiten por el mismo número.
+- **Un recibo = una factura:** "Facturar recibo" emite una factura 01 con CAI en una caja abierta de la misma tienda, con exactamente las líneas del recibo (descripción, cantidad, precio, descuento, tarifa y costo de ese momento, no los del catálogo de hoy). Se puede poner el RTN o la identidad del cliente al facturar. No vuelve a descontar inventario ni a cobrar.
+- **Dinero y cuadre:** el dinero cuenta una sola vez, en el turno donde se cobró el recibo (`v_cierre_sesion` suma los recibos del turno). La factura que sale del recibo lleva un pago con la misma forma, para los reportes fiscales por forma de pago, pero el cuadre de caja no lo cuenta. Los reportes fiscales (cierre, SAR) cuentan la factura en la fecha en que se emite; el recibo no entra en ellos.
+- **Anular:** un recibo pendiente lo anula un admin o supervisor, con motivo: el inventario vuelve a la bodega y el recibo deja de contar en el cuadre de su turno (como una factura anulada). Anular la **factura** que salió de un recibo no mueve inventario: el recibo vuelve a pendiente para facturarlo otra vez (p. ej. con el RTN correcto). Una nota de crédito sobre esa factura funciona igual que siempre.
+- **Descuentos:** el recibo aplica el mismo límite de descuento con autorización por PIN; al facturarlo, la factura queda con la misma autorización.
 

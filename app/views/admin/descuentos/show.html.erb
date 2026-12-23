@@ -1,0 +1,53 @@
+<% content_for :title, "Descuentos" %>
+<%= render PageHeaderComponent.new(titulo: "Descuentos",
+                                   subtitulo: "Cuánto puede descontar un cajero sin autorización, según la ganancia de cada producto") %>
+<%= render "admin/pestanas" %>
+
+<% ejemplo_pct = @empresa.descuento_libre_pct_in_database || 50 %>
+<% ejemplo = Ventas::LimiteDescuento.new(porcentaje: ejemplo_pct)
+             .linea(producto: Producto.new(nombre: "Llanta", precio_centavos: 18_000, tipo_isv: "g15"),
+                    cantidad_milesimas: 1_000, descuento_centavos: 0, costo_unit_centavos: 10_000) %>
+
+<div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+  <%= form_with model: @empresa, scope: :empresa, url: admin_descuentos_path, method: :patch,
+        class: "tarjeta animate-entra flex flex-col gap-4 p-6", id: "form-descuentos" do |f| %>
+    <%= render "admin/errores", modelo: @empresa %>
+    <div>
+      <%= f.label :descuento_libre_pct, "Descuento sin autorización (% de la ganancia)", class: "etiqueta" %>
+      <div class="flex items-center gap-2">
+        <%= f.number_field :descuento_libre_pct, in: 0..100, step: 1, class: "campo cifra w-28", placeholder: "Apagado",
+                           aria: { describedby: "ayuda-descuentos" } %>
+        <span class="text-tenue">%</span>
+      </div>
+    </div>
+    <div class="flex flex-col gap-2 text-sm text-tenue" id="ayuda-descuentos">
+      <p>Vacío = <strong class="text-texto">apagado</strong>: cualquiera que vende puede descontar hasta el valor de la línea, como hasta ahora.</p>
+      <p>Con un porcentaje, cada línea se puede descontar sin autorización hasta ese porcentaje de su ganancia
+        (precio sin ISV menos el costo). Para dar más, un administrador o supervisor lo autoriza con su PIN, o cobra él mismo.
+        Aun con autorización, cada unidad queda en por lo menos <%= lempiras(Ventas::LimiteDescuento::PISO_POR_UNIDAD_CENTAVOS) %>.</p>
+      <p id="ejemplo-descuentos">Ejemplo con <%= ejemplo_pct %> %: una llanta de <%= lempiras(10_000) %> de costo que se vende en
+        <%= lempiras(18_000) %> con ISV deja <%= lempiras(ejemplo.ganancia) %> de ganancia sin ISV; el cajero puede descontar hasta
+        <strong class="cifra text-texto"><%= lempiras(ejemplo.libre) %></strong> sin autorización.</p>
+    </div>
+    <%= f.submit "Guardar", class: "boton-primario self-start" %>
+  <% end %>
+
+  <section class="tarjeta animate-entra flex flex-col gap-3 p-6" id="autorizadores">
+    <h2 class="font-display text-lg font-semibold">Quién puede autorizar</h2>
+    <p class="text-sm text-tenue">Administradores y supervisores. Cada uno pone su propio PIN en
+      <%= link_to "Mi PIN de autorización", pos_pin_path %>; sin PIN no aparece en la caja.</p>
+    <ul class="flex flex-col divide-y divide-borde/70 text-sm">
+      <% @autorizadores.each do |membresia| %>
+        <li class="flex items-center justify-between gap-3 py-2" id="<%= dom_id(membresia, :autoriza) %>">
+          <span><%= membresia.usuario.nombre %> <span class="text-tenue">· <%= membresia.rol.capitalize %> ·
+            <%= membresia.tienda_id ? @tiendas[membresia.tienda_id]&.nombre : "todas las tiendas" %></span></span>
+          <% if membresia.usuario.pin? %>
+            <%= render BadgeComponent.new(tono: :exito).with_content("Con PIN") %>
+          <% else %>
+            <%= render BadgeComponent.new(tono: :aviso).with_content("Sin PIN") %>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+  </section>
+</div>

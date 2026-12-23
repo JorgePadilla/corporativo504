@@ -29,6 +29,15 @@
   </div>
 </section>
 
+<% if c.recibos_pendientes.any? %>
+  <%# Recibos sin CAI pendientes de facturar: no son ventas fiscales (no suman aquí ni en el SAR); se avisan para facturarlos. %>
+  <p class="animate-entra rounded-xl border border-amber-300 bg-aviso-suave px-4 py-3 text-sm text-aviso" id="recibos-pendientes-cierre">
+    <strong><%= pluralize(c.recibos_pendientes.cantidad, "recibo pendiente", plural: "recibos pendientes") %> de facturar</strong>
+    por <%= lempiras(c.recibos_pendientes.total) %> (cobrados con recibo sin CAI hasta este periodo; no suman a las ventas hasta facturarse).
+    <%= link_to "Ver recibos", pos_recibos_path(estado: "pendiente", desde: (Recibo.fecha_hoy - 365).iso8601), class: "font-semibold underline" if policy(Recibo).index? %>
+  </p>
+<% end %>
+
 <div class="grid gap-5 xl:grid-cols-2">
   <section aria-labelledby="titulo-tarifas" class="flex flex-col gap-3">
     <h2 class="text-lg font-semibold" id="titulo-tarifas">Desglose por tarifa</h2>

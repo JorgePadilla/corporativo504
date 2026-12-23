@@ -49,7 +49,7 @@ export default class extends Controller {
   static targets = [ "busqueda", "busquedaForm", "frame", "lineas", "plantilla", "vacio", "total", "totalBoton",
                      "articulos", "descuentos", "forma", "panelEfectivo", "panelReferencia", "recibido", "vuelto",
                      "cobrar", "cotizar", "formulario", "tipoCliente", "clienteDocumento", "clienteNombre",
-                     "clienteAviso", "ventaLista", "cotizacionLista" ]
+                     "clienteAviso", "ventaLista", "cotizacionLista", "recibo", "reciboListo" ]
   static values = { lineas: Array, umbralIdentidad: Number, bloqueado: Boolean, clientesUrl: String, productosUrl: String }
 
   connect() {
@@ -360,6 +360,10 @@ export default class extends Controller {
     if (this.hasCotizarTarget) {
       this.cotizarTarget.disabled = baseInvalida
     }
+    // Recibo sin CAI: se cobra igual que la venta, pero nunca a crédito.
+    if (this.hasReciboTarget) {
+      this.reciboTarget.disabled = this.bloqueadoValue || baseInvalida || noAlcanza || this.forma === "credito"
+    }
   }
 
   // --- Cobrar o cotizar ------------------------------------------------------------------------------------
@@ -375,6 +379,7 @@ export default class extends Controller {
     requestAnimationFrame(() => {
       this.cobrarTarget.disabled = true
       if (this.hasCotizarTarget) this.cotizarTarget.disabled = true
+      if (this.hasReciboTarget) this.reciboTarget.disabled = true
     })
   }
 
@@ -387,9 +392,11 @@ export default class extends Controller {
   nuevaVenta() {
     if (this.hasVentaListaTarget) this.ventaListaTarget.remove()
     if (this.hasCotizacionListaTarget) this.cotizacionListaTarget.remove()
+    if (this.hasReciboListoTarget) this.reciboListoTarget.remove()
     const url = new URL(window.location.href)
     url.searchParams.delete("venta")
     url.searchParams.delete("cotizacion_lista")
+    url.searchParams.delete("recibo_listo")
     url.searchParams.delete("cotizacion")
     window.history.replaceState(window.history.state, "", url)
     this.busquedaTarget.focus()

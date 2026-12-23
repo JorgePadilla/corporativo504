@@ -21,4 +21,6 @@ scope "admin", module: "admin", as: "admin" do
   resource :emisor, only: %i[show edit update], controller: "emisor"
   # Formato (QR o Code 128) y tamaño de las etiquetas de productos.
   resource :etiquetas, only: %i[show update], controller: "etiquetas"
+  # Límite de descuento sin autorización (% de la ganancia) y quién tiene PIN para autorizar.
+  resource :descuentos, only: %i[show update], controller: "descuentos"
 end

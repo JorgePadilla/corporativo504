@@ -22,6 +22,8 @@ class Fiscal::FacturasController < ApplicationController
     @items = @factura.items.order(:id)
     @pagos = @factura.pagos.order(:id)
     @notas = @factura.notas.order(:id)
+    @autorizacion_descuento = AutorizacionDescuento.includes(:autorizado_por).find_by(factura: @factura)
+    @recibo_origen = Recibo.find_by(factura_id: @factura.id) if @factura.factura?
   end
 
   # Factura (01) o nota de crédito (06) en 80 mm, negro sobre blanco, con el documento tal como se emitió.

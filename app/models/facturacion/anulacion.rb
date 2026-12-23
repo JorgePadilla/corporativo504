@@ -11,6 +11,8 @@
 #   Un servicio no lleva stock: su línea no mueve el kardex. Lo que sí vuelve son los insumos que gastó su receta al
 #   venderse: cada `consumo` con el número de la factura (y sin orden de consumo) se revierte con `anulacion` (+) por
 #   la misma cantidad, en su bodega y a su costo. Se revierte lo que se registró, no la receta de hoy (pudo cambiar).
+# - Una factura que salió de un recibo sin CAI (Ventas::FacturarRecibo) no mueve stock al anularse: el recibo vuelve a
+#   `pendiente` (la mercadería salió con el recibo; vuelve si se anula el recibo, Recibo#anular!).
 # - No pide sesión abierta: una factura de un turno ya cerrado también se anula (el cuadre guardado de ese
 #   turno no cambia; el calculado sí, ver docs/CONTRATOS.md).
 # - Una factura con notas de crédito emitidas no se anula: primero se anulan sus notas (si no, el stock que la
@@ -35,7 +37,11 @@ class Facturacion::Anulacion
         verificar_documento!
         invoicehn.annul(factura.numero, reason: motivo, on: Date.current)
         factura.reload
-        devolver_stock!(motivo)
+        if (recibo = recibo_de_la_factura)
+          recibo.volver_a_pendiente! # la mercadería y el dinero son del recibo: no se tocan
+        else
+          devolver_stock!(motivo)
+        end
       end
       factura
     end
@@ -75,6 +81,10 @@ class Facturacion::Anulacion
       Invoicehn::Issuance.new(store: store, sequence: Facturacion::InvoicehnSequence.new(empresa: empresa),
                               ledger: Facturacion::InvoicehnLedger.new)
     end
+
+    # La factura salió de un recibo sin CAI (Ventas::FacturarRecibo): el recibo vuelve a pendiente para facturarlo de
+    # nuevo (p. ej. con el RTN correcto) y el stock no se mueve: salió con el recibo y vuelve solo si se anula el recibo.
+    def recibo_de_la_factura = (Recibo.find_by(factura_id: factura.id) if factura.factura?)
 
     # Factura: la mercadería vuelve a la bodega (+). Nota de crédito: lo que había devuelto sale otra vez (−).
     def devolver_stock!(motivo)
