@@ -13,7 +13,9 @@ module Contabilidad
     def cerrar
       authorize [ :contabilidad, @periodo ]
       CierreMes.new(@periodo, usuario: Current.usuario).cerrar!
-      redirect_to contabilidad_periodos_path, notice: "#{@periodo.nombre} cerrado: partidas numeradas y cuadre guardado."
+      aviso = "#{@periodo.nombre} cerrado: partidas numeradas y cuadre guardado."
+      aviso += " Ejercicio #{@periodo.anio} cerrado: revise y contabilice los borradores del 1 de enero (traslado del resultado y reserva legal)." if @periodo.mes == 12
+      redirect_to contabilidad_periodos_path, notice: aviso
     rescue Contabilidad::Error => error
       redirect_to contabilidad_cuadre_path(periodo_id: @periodo.id), alert: error.message
     end

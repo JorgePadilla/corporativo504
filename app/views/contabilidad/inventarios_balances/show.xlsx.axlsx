@@ -1,0 +1,44 @@
+excel = Reportes::Excel.new(xlsx_package)
+libro = @libro
+titulo = [ Current.empresa.nombre_visible, "Libro de Inventarios y Balances", "Al #{Reportes::Formato.fecha(hasta)} · Toda la empresa" ]
+
+excel.hoja("Inventario", titulo: titulo) do |hoja|
+  libro.inventarios.each do |inv|
+    excel.seccion(hoja, "#{inv.tienda.nombre} · #{inv.tienda.establecimiento}")
+    excel.encabezado(hoja, [ "Código", "Producto", "Unidad", "Cantidad", "Costo unitario", "Valor" ])
+    inv.lineas.each do |l|
+      excel.fila(hoja, [ l.producto.codigo, l.producto.nombre, l.producto.unidad, Cantidad.formatear(l.cantidad_milesimas),
+                         excel.monto(l.costo_unitario), excel.monto(l.valor) ])
+    end
+    excel.fila(hoja, [ nil, "Redondeo", nil, nil, nil, excel.monto(inv.redondeo) ]) if inv.redondeo.nonzero?
+    excel.fila(hoja, [ nil, "Total", nil, nil, nil, excel.monto(inv.total) ], negrita: true)
+    excel.fila(hoja, [ nil, "Saldo de Inventario en libros", nil, nil, nil, excel.monto(inv.saldo_libros) ])
+  end
+end
+
+bg = libro.balance
+excel.hoja("Balance general", titulo: titulo) do |hoja|
+  excel.encabezado(hoja, [ "Código", "Cuenta", "Saldo" ])
+  bg.secciones.each do |seccion|
+    excel.seccion(hoja, seccion.titulo)
+    seccion.filas.each { |f| excel.fila(hoja, [ f.cuenta.codigo, f.cuenta.nombre, excel.monto(f.monto) ], negrita: f.grupo?) }
+    excel.fila(hoja, [ nil, "Total #{seccion.titulo.downcase}", excel.monto(seccion.total) ], negrita: true)
+  end
+  hoja.add_row []
+  excel.fila(hoja, [ nil, "Resultado del ejercicio en curso (aún no cerrado)", excel.monto(bg.resultado_en_curso) ], negrita: true)
+  excel.fila(hoja, [ nil, "Total activo", excel.monto(bg.total_activo) ], negrita: true)
+  excel.fila(hoja, [ nil, "Total pasivo + patrimonio + resultado", excel.monto(bg.total_pasivo_y_patrimonio) ], negrita: true)
+end
+
+er = libro.resultados
+excel.hoja("Estado de resultados", titulo: titulo) do |hoja|
+  excel.encabezado(hoja, [ "Código", "Cuenta", "Ejercicio" ])
+  er.secciones_del_periodo.each do |seccion|
+    excel.seccion(hoja, seccion.titulo)
+    seccion.filas.each { |f| excel.fila(hoja, [ f.cuenta.codigo, f.cuenta.nombre, excel.monto(f.monto) ], negrita: f.grupo?) }
+    excel.fila(hoja, [ nil, "Total #{seccion.titulo.downcase}", excel.monto(seccion.totales.first) ], negrita: true)
+  end
+  hoja.add_row []
+  excel.fila(hoja, [ nil, "Utilidad bruta (ingresos − costos)", excel.monto(er.utilidad_bruta.first) ], negrita: true)
+  excel.fila(hoja, [ nil, "Utilidad (pérdida) neta", excel.monto(er.utilidad_neta.first) ], negrita: true)
+end

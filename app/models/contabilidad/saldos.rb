@@ -7,14 +7,17 @@
 #   saldos.saldo(cuenta)      # => saldo al final del rango, con el signo de su naturaleza (positivo = normal)
 #
 # tienda: solo las líneas de esa tienda (centro de costo); nil = todas.
+# excluir_tipos: deja fuera partidas de esos tipos (el Estado de Resultados no cuenta la partida de cierre del
+# ejercicio, que deja las cuentas 4, 5 y 6 en cero).
 module Contabilidad
   class Saldos
     attr_reader :desde, :hasta, :tienda
 
-    def initialize(desde:, hasta:, tienda: nil)
+    def initialize(desde:, hasta:, tienda: nil, excluir_tipos: [])
       @desde = desde
       @hasta = hasta
       @tienda = tienda
+      @excluir_tipos = Array(excluir_tipos).map(&:to_s)
     end
 
     def movimientos = @movimientos ||= sumas(partidas.where(fecha: desde..hasta))
@@ -24,7 +27,7 @@ module Contabilidad
     def saldo(cuenta) = saldo_inicial(cuenta) + con_signo(cuenta, movimientos)
 
     private
-      def partidas = Partida.contabilizadas
+      def partidas = @excluir_tipos.empty? ? Partida.contabilizadas : Partida.contabilizadas.where.not(tipo: @excluir_tipos)
 
       def sumas(alcance)
         lineas = PartidaLinea.joins(:partida).merge(alcance)

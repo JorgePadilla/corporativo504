@@ -1,0 +1,20 @@
+<% content_for :title, "Balance General" %>
+<% bg = @balance %>
+<%= render PageHeaderComponent.new(titulo: "Balance General", subtitulo: "Al #{Reportes::Formato.fecha(hasta)} · Toda la empresa") do |c| %>
+  <% c.with_acciones { render "contabilidad/exportar", ruta: ->(formato) { contabilidad_balance_path(parametros_libro(format: formato).except(:desde, :tienda_id)) } } %>
+<% end %>
+<%= render "contabilidad/filtros", url: contabilidad_balance_path, con_desde: false, con_tienda: false, con_nivel: true %>
+
+<div class="flex flex-wrap items-center gap-2" id="cuadre-balance">
+  <% if bg.cuadra? %>
+    <%= render BadgeComponent.new(tono: :exito, punto: true).with_content("Cuadra: Activo = Pasivo + Patrimonio") %>
+  <% else %>
+    <%= render BadgeComponent.new(tono: :error, punto: true).with_content("No cuadra: diferencia #{lempiras(bg.diferencia)}") %>
+  <% end %>
+</div>
+
+<%= render "contabilidad/estado", id: "balance-general", titulos: [ "Saldo" ], secciones: bg.secciones,
+           resumen: [ [ "Resultado del ejercicio en curso (aún no cerrado)", [ bg.resultado_en_curso ], "resultado-en-curso" ],
+                      [ "Total activo", [ bg.total_activo ], "total-activo" ],
+                      [ "Total pasivo + patrimonio + resultado", [ bg.total_pasivo_y_patrimonio ], "total-pasivo-patrimonio" ] ],
+           mayor: ->(cuenta) { contabilidad_mayor_path(cuenta_id: cuenta.id, hasta: hasta.iso8601) } %>

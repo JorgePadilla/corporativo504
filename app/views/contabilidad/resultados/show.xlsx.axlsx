@@ -1,0 +1,18 @@
+excel = Reportes::Excel.new(xlsx_package)
+er = @estado
+titulo = [ Current.empresa.nombre_visible, "Estado de Resultados",
+           "Del #{Reportes::Formato.fecha(desde)} al #{Reportes::Formato.fecha(hasta)} · #{tienda_filtro&.nombre || "Toda la empresa"}" ]
+
+excel.hoja("Estado de resultados", titulo: titulo) do |hoja|
+  excel.encabezado(hoja, [ "Código", "Cuenta", *er.columnas.map { |c| "#{c.titulo} (#{Reportes::Formato.fecha(c.desde)} – #{Reportes::Formato.fecha(c.hasta)})" } ])
+  er.secciones.each do |seccion|
+    excel.seccion(hoja, seccion.titulo)
+    seccion.filas.each do |f|
+      excel.fila(hoja, [ f.cuenta.codigo, f.cuenta.nombre, *f.montos.map { |m| excel.monto(m) } ], negrita: f.grupo?)
+    end
+    excel.fila(hoja, [ nil, "Total #{seccion.titulo.downcase}", *seccion.totales.map { |m| excel.monto(m) } ], negrita: true)
+  end
+  hoja.add_row []
+  excel.fila(hoja, [ nil, "Utilidad bruta (ingresos − costos)", *er.utilidad_bruta.map { |m| excel.monto(m) } ], negrita: true)
+  excel.fila(hoja, [ nil, "Utilidad (pérdida) neta", *er.utilidad_neta.map { |m| excel.monto(m) } ], negrita: true)
+end

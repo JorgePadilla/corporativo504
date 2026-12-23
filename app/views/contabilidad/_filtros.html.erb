@@ -1,6 +1,8 @@
 <%# Filtros de los libros por GET: rango de fechas y tienda (centro de costo). url: ruta del libro.
-    con_tienda: muestra la tienda. cuentas / cuenta: escoger la cuenta (Mayor). %>
+    con_tienda: muestra la tienda. cuentas / cuenta: escoger la cuenta (Mayor).
+    con_desde: false deja solo la fecha final ("Al", para el Balance). con_nivel: profundidad del catálogo. %>
 <% con_tienda = local_assigns.fetch(:con_tienda, true) %>
+<% con_desde = local_assigns.fetch(:con_desde, true) %>
 <%= form_with url: url, method: :get, class: "tarjeta animate-entra grid grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] items-end gap-3 p-4", id: "filtros-libro", data: { turbo_action: "advance" } do |f| %>
   <% if local_assigns[:cuentas] %>
     <div class="sm:col-span-2">
@@ -8,12 +10,14 @@
       <%= f.select :cuenta_id, cuentas.map { |c| [ "#{"  " * (c.nivel - 1)}#{c.etiqueta}", c.id ] }, { selected: local_assigns[:cuenta]&.id }, class: "campo" %>
     </div>
   <% end %>
+  <% if con_desde %>
+    <div>
+      <%= f.label :desde, "Desde", class: "etiqueta" %>
+      <%= f.date_field :desde, value: desde.iso8601, class: "campo" %>
+    </div>
+  <% end %>
   <div>
-    <%= f.label :desde, "Desde", class: "etiqueta" %>
-    <%= f.date_field :desde, value: desde.iso8601, class: "campo" %>
-  </div>
-  <div>
-    <%= f.label :hasta, "Hasta", class: "etiqueta" %>
+    <%= f.label :hasta, (con_desde ? "Hasta" : "Al"), class: "etiqueta" %>
     <%= f.date_field :hasta, value: hasta.iso8601, class: "campo" %>
   </div>
   <% if con_tienda && tiendas_filtro.size > 1 %>
@@ -21,6 +25,13 @@
       <%= f.label :tienda_id, "Tienda", class: "etiqueta" %>
       <%= f.select :tienda_id, [ [ "Toda la empresa", "" ] ] + tiendas_filtro.map { |t| [ "#{t.nombre} · #{t.establecimiento}", t.id ] },
                    { selected: tienda_filtro&.id }, class: "campo" %>
+    </div>
+  <% end %>
+  <% if local_assigns[:con_nivel] %>
+    <div>
+      <%= f.label :nivel, "Detalle", class: "etiqueta" %>
+      <%= f.select :nivel, [ [ "Todas las cuentas", "" ], [ "Grupos (nivel 2)", 2 ], [ "Hasta nivel 3", 3 ], [ "Hasta nivel 4", 4 ] ],
+                   { selected: nivel_filtro }, class: "campo" %>
     </div>
   <% end %>
   <%= f.submit "Ver", name: nil, class: "boton-primario justify-self-start" %>

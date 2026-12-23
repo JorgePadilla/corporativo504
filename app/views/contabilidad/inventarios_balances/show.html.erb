@@ -1,0 +1,47 @@
+<% content_for :title, "Libro de Inventarios y Balances" %>
+<% libro = @libro %>
+<%= render PageHeaderComponent.new(titulo: "Libro de Inventarios y Balances", subtitulo: "Al #{Reportes::Formato.fecha(hasta)} · Toda la empresa (Código de Comercio Art. 430)") do |c| %>
+  <% c.with_acciones { render "contabilidad/exportar", ruta: ->(formato) { contabilidad_inventarios_balances_path(hasta: hasta.iso8601, format: formato) } } %>
+<% end %>
+<%= render "contabilidad/filtros", url: contabilidad_inventarios_balances_path, con_desde: false, con_tienda: false %>
+
+<p class="text-sm text-tenue">Inventario valorizado a costo promedio en la fecha de corte, el Balance General y el Estado de Resultados del ejercicio (del <%= Reportes::Formato.fecha(libro.inicio_ejercicio) %> al <%= Reportes::Formato.fecha(hasta) %>). Para el libro impreso use el PDF.</p>
+
+<h2 class="text-base font-semibold">1. Inventario valorizado</h2>
+<% libro.inventarios.each do |inv| %>
+  <section class="flex flex-col gap-2" id="inventario-tienda-<%= inv.tienda.id %>">
+    <div class="flex flex-wrap items-center gap-2">
+      <h3 class="text-sm font-semibold"><%= inv.tienda.nombre %> · <%= inv.tienda.establecimiento %></h3>
+      <% if inv.cuadra? %>
+        <%= render BadgeComponent.new(tono: :exito, punto: true).with_content("Igual al saldo de Inventario en libros") %>
+      <% else %>
+        <%= render BadgeComponent.new(tono: :aviso, punto: true).with_content("Libros #{lempiras(inv.saldo_libros)}: diferencia #{lempiras(inv.diferencia)} (el cierre del mes la ajusta)") %>
+      <% end %>
+    </div>
+    <%= render TablaComponent.new(filas: inv.lineas, vacio: "Sin inventario en la fecha.", ilustracion: false) do |t| %>
+      <% t.columna("Código") { |l| tag.span(l.producto.codigo, class: "cifra") } %>
+      <% t.columna("Producto") { |l| l.producto.nombre } %>
+      <% t.columna("Cantidad", alinear: :derecha) { |l| cantidad(l.cantidad_milesimas, unidad: l.producto.unidad) } %>
+      <% t.columna("Costo unitario", alinear: :derecha) { |l| lempiras(l.costo_unitario) } %>
+      <% t.columna("Valor", alinear: :derecha) { |l| lempiras(l.valor) } %>
+    <% end %>
+    <div class="flex justify-end gap-6 text-sm font-semibold">
+      <% if inv.redondeo.nonzero? %><span class="font-normal text-tenue">Redondeo <span class="cifra"><%= lempiras(inv.redondeo) %></span></span><% end %>
+      <span>Total <span class="cifra"><%= lempiras(inv.total) %></span></span>
+    </div>
+  </section>
+<% end %>
+<div class="flex justify-end text-sm font-semibold" id="total-inventario">Inventario de la empresa <span class="cifra ml-2"><%= lempiras(libro.total_inventario) %></span></div>
+
+<h2 class="text-base font-semibold">2. Balance General al <%= Reportes::Formato.fecha(hasta) %></h2>
+<% bg = libro.balance %>
+<%= render "contabilidad/estado", id: "balance-general", titulos: [ "Saldo" ], secciones: bg.secciones,
+           resumen: [ [ "Resultado del ejercicio en curso (aún no cerrado)", [ bg.resultado_en_curso ], "resultado-en-curso" ],
+                      [ "Total activo", [ bg.total_activo ], "total-activo" ],
+                      [ "Total pasivo + patrimonio + resultado", [ bg.total_pasivo_y_patrimonio ], "total-pasivo-patrimonio" ] ] %>
+
+<h2 class="text-base font-semibold">3. Estado de Resultados del ejercicio</h2>
+<% er = libro.resultados %>
+<%= render "contabilidad/estado", id: "estado-resultados", titulos: [ "Ejercicio" ], secciones: er.secciones_del_periodo,
+           resumen: [ [ "Utilidad bruta (ingresos − costos)", [ er.utilidad_bruta.first ], "utilidad-bruta" ],
+                      [ "Utilidad (pérdida) neta", [ er.utilidad_neta.first ], "utilidad-neta" ] ] %>
