@@ -27,6 +27,7 @@ module Permisos
     ver_facturas:               %w[admin supervisor],
     reimprimir_facturas_propias: %w[admin supervisor cajero],           # fiscal: solo facturas de las sesiones de caja propias
     anular_facturas:            %w[admin supervisor],
+    anular_recibos:             %w[admin supervisor],                   # recibo sin CAI pendiente: devuelve stock
     emitir_notas_credito:       %w[admin supervisor],
     exportar_sar:               %w[admin],
     # Inventario

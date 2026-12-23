@@ -89,6 +89,9 @@ module Reportes
                                 .includes(caja: :tienda).order(:abierta_at).to_a
     end
 
+    # Recibos sin CAI pendientes de facturar en todas las tiendas permitidas (aviso, como los turnos abiertos).
+    def recibos_pendientes = @recibos_pendientes ||= RecibosPendientes.de(tiendas: tiendas)
+
     # Frente caja-chica. Turnos de caja abiertos antes de hoy (hora de Honduras) que siguen abiertos: alguien olvidó
     # cerrar. La vista los pinta con operar_cajas_tienda.
     def turnos_abiertos_desde_ayer

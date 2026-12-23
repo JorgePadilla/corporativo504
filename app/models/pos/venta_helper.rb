@@ -50,6 +50,14 @@ module Pos::VentaHelper
     end
   end
 
+  def badge_estado_recibo(recibo)
+    case recibo.estado
+    when "pendiente" then render BadgeComponent.new(tono: :aviso, punto: true).with_content("Pendiente de facturar")
+    when "facturado" then render BadgeComponent.new(tono: :exito, punto: true).with_content("Facturado")
+    else render BadgeComponent.new(tono: :neutro).with_content("Anulado")
+    end
+  end
+
   def fecha_hora_pos(momento) = momento&.in_time_zone(Reportes::Periodo::ZONA)&.strftime("%d/%m/%Y %H:%M")
 
   # Rutas de otros frentes (docs/CONTRATOS.md): nil mientras no existan en la rama.

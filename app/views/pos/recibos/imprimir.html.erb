@@ -1,0 +1,103 @@
+<%# Recibo en 80 mm (layout print: negro sobre blanco). Nunca lleva CAI, rango, número del SAR ni el título de Factura. %>
+<% empresa = @recibo.empresa %>
+<% tienda = @recibo.tienda %>
+<% fecha_emision = @recibo.created_at.in_time_zone(Reportes::Periodo::ZONA) %>
+<% content_for :title, "Recibo #{@recibo.referencia}" %>
+<% content_for :head do %>
+  <link rel="icon" href="/icon.png" type="image/png">
+  <style>
+    .titulo { font-size: 17px; letter-spacing: 0.8px; }
+    .aviso-no-fiscal { font-size: 12px; border: 2px solid #000; padding: 1.5mm; margin: 1.5mm 0; }
+    .grande { font-size: 15px; }
+    #resumen td.derecha, #detalle td.derecha { white-space: nowrap; padding-left: 2mm; }
+    .tenue { font-size: 11px; }
+    .detalle td { padding-top: 1mm; }
+    .acciones button, .acciones a { font: inherit; padding: 2mm 3mm; border: 1px solid #000; background: #fff; color: #000; text-decoration: none; cursor: pointer; }
+  </style>
+<% end %>
+
+<article id="recibo-80mm" data-referencia="<%= @recibo.referencia %>">
+  <header class="centro" id="emisor">
+    <p class="negrita grande"><%= empresa.nombre_visible.upcase %></p>
+    <p><%= tienda.nombre %></p>
+    <% if (dir = tienda.direccion.presence || empresa.direccion.presence) %><p><%= dir %></p><% end %>
+    <% if (tel = tienda.telefono.presence || empresa.telefono.presence) %><p>Tel.: <%= tel %></p><% end %>
+  </header>
+
+  <div class="linea"></div>
+  <section class="centro" id="documento">
+    <p class="negrita titulo">RECIBO</p>
+    <p class="negrita aviso-no-fiscal" id="leyenda-no-fiscal">NO ES FACTURA · SIN VALIDEZ FISCAL</p>
+    <p class="negrita">No. <%= @recibo.referencia %></p>
+    <p>Fecha: <%= fecha_emision.strftime("%d/%m/%Y %H:%M") %></p>
+    <% if @recibo.estado_anulado? %>
+      <p class="negrita">ESTADO: ANULADO</p>
+    <% elsif @recibo.estado_facturado? && @recibo.factura %>
+      <p class="negrita">FACTURADO: <%= @recibo.factura.numero %></p>
+    <% end %>
+  </section>
+
+  <div class="linea"></div>
+  <section id="cliente">
+    <p>Cliente: <%= @recibo.cliente_nombre %></p>
+    <% if @recibo.cliente_rtn.present? %><p>RTN: <%= @recibo.cliente_rtn %></p><% end %>
+    <% if @recibo.cliente_identidad.present? %><p>Identidad: <%= @recibo.cliente_identidad %></p><% end %>
+  </section>
+
+  <div class="linea"></div>
+  <p class="tenue">Precios en lempiras con ISV incluido</p>
+  <table class="detalle" id="detalle">
+    <thead>
+      <tr><th>Cant. x V. unitario</th><th class="derecha">Valor</th></tr>
+    </thead>
+    <tbody>
+      <% @items.each do |item| %>
+        <tr><td colspan="2"><%= item.descripcion %></td></tr>
+        <tr>
+          <td>
+            <%= cantidad(item.cantidad_milesimas, unidad: item.unidad) %> x <%= lempiras(item.precio_unit_centavos) %>
+            <% if item.descuento_centavos.positive? %><br>Descuento: -<%= lempiras(item.descuento_centavos) %><% end %>
+          </td>
+          <td class="derecha"><%= lempiras(item.total_centavos) %></td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+
+  <div class="linea"></div>
+  <table id="resumen">
+    <% if @recibo.descuento_centavos.positive? %>
+      <tr><td>Descuentos:</td><td class="derecha"><%= lempiras(@recibo.descuento_centavos) %></td></tr>
+    <% end %>
+    <tr class="negrita grande"><td>TOTAL:</td><td class="derecha" id="total"><%= lempiras(@recibo.total_centavos) %></td></tr>
+    <tr><td>Pago:</td><td class="derecha"><%= Pago::Cobro::FORMAS_COBRO.fetch(@recibo.forma, @recibo.forma) %></td></tr>
+    <% if @recibo.forma_efectivo? %>
+      <tr><td>Efectivo:</td><td class="derecha"><%= lempiras(@recibo.efectivo_recibido_centavos) %></td></tr>
+      <tr><td>Vuelto:</td><td class="derecha"><%= lempiras(@recibo.vuelto_centavos) %></td></tr>
+    <% end %>
+  </table>
+
+  <div class="linea"></div>
+  <footer id="pie">
+    <p class="tenue">Atendió: <%= @recibo.usuario.nombre %></p>
+    <p class="centro negrita tenue">ESTE RECIBO NO ES UNA FACTURA. PIDA SU FACTURA CON ESTE NÚMERO DE RECIBO.</p>
+  </footer>
+</article>
+
+<div class="no-imprimir acciones centro">
+  <button type="button" data-imprimir id="boton-imprimir">Imprimir</button>
+  <%= link_to "Volver", @volver, id: "volver" %>
+</div>
+
+<% if @autoimprimir %>
+  <%= javascript_tag nonce: true do %>
+    (function () {
+      function imprimir() {
+        if (document.body.dataset.impresion === "pedida") return;
+        document.body.dataset.impresion = "pedida";
+        window.print();
+      }
+      if (document.readyState === "complete") { setTimeout(imprimir, 0); } else { window.addEventListener("load", imprimir); }
+    })();
+  <% end %>
+<% end %>

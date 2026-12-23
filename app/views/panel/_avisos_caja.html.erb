@@ -2,8 +2,19 @@
     con el saldo bajo el 20 % del fondo (usar_caja_chica). Datos en Reportes::Panel. %>
 <% turnos = permite?(:operar_cajas_tienda) ? p.turnos_abiertos_desde_ayer : [] %>
 <% bajas = permite?(:usar_caja_chica) ? p.cajas_chicas_bajas : [] %>
-<% if turnos.any? || bajas.any? %>
+<% recibos = permite?(:vender) ? p.recibos_pendientes : nil %>
+<% if turnos.any? || bajas.any? || recibos&.any? %>
   <div class="flex flex-col gap-2" id="avisos-caja">
+    <% if recibos&.any? %>
+      <div class="animate-entra flex items-start gap-3 rounded-xl border border-amber-300 bg-aviso-suave px-4 py-3 text-sm text-aviso" role="alert" id="recibos-pendientes">
+        <svg class="mt-0.5 size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3h12v18l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5L6 21zM9 8h6M9 12h6"/></svg>
+        <div>
+          <strong><%= pluralize(recibos.cantidad, "recibo pendiente", plural: "recibos pendientes") %> de facturar</strong>
+          por <%= lempiras(recibos.total) %>.
+          <%= link_to "Ver recibos", pos_recibos_path(estado: "pendiente", desde: (Recibo.fecha_hoy - 365).iso8601), class: "font-semibold underline" %>
+        </div>
+      </div>
+    <% end %>
     <% if turnos.any? %>
       <div class="animate-entra flex items-start gap-3 rounded-xl border border-amber-300 bg-aviso-suave px-4 py-3 text-sm text-aviso" role="alert" id="turnos-desde-ayer">
         <svg class="mt-0.5 size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 8v4l3 2M12 21a9 9 0 100-18 9 9 0 000 18z"/></svg>

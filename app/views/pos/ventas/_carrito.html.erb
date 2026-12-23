@@ -172,6 +172,14 @@
       COBRAR <span class="cifra" data-pos--venta-target="totalBoton">L 0.00</span>
     </button>
 
+    <%# Recibo sin CAI (docs/DECISIONES.md, 22 de diciembre de 2026): se cobra y descuenta inventario como la venta, pero
+        no emite factura; se factura después desde Recibos. A crédito no. %>
+    <button type="submit" id="pos-recibo" formaction="<%= pos_caja_recibos_path(@caja) %>" disabled
+            class="boton-secundario min-h-11 w-full justify-center text-sm"
+            data-pos--venta-target="recibo" data-turbo-submits-with="Cobrando con recibo…">
+      Recibo (sin CAI)
+    </button>
+
     <div class="flex flex-col gap-2 border-t border-borde/70 pt-2.5">
       <details class="rounded-xl border border-borde bg-fondo/60 px-3 py-2 text-xs text-tenue" <%= "open" if datos[:notas_cotizacion].present? || (datos[:dias_vigencia].present? && datos[:dias_vigencia].to_s != Cotizacion::Registro::VIGENCIA_DIAS.to_s) %>>
         <summary class="cursor-pointer select-none font-medium text-texto">Opciones de cotización (vigencia y notas)</summary>

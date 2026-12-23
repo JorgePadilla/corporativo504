@@ -44,6 +44,9 @@ module Reportes
     def notas_credito = @notas_credito ||= NotaCreditoDiaria.de_tiendas(tiendas).en_fechas(fechas).totales
     def neto = ventas - notas_credito
 
+    # Recibos sin CAI emitidos hasta el fin del periodo que siguen pendientes de facturar: no suman, se informan.
+    def recibos_pendientes = @recibos_pendientes ||= RecibosPendientes.de(tiendas: tiendas, hasta: rango.end)
+
     # Facturas 01 anuladas en el periodo (por fecha de emisión): no suman, se informan.
     def anuladas = @anuladas ||= Totales.de_facturas(facturas.factura.anulada)
 

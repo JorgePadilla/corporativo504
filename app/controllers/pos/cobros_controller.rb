@@ -59,20 +59,4 @@ class Pos::CobrosController < Pos::BaseController
         pin: texto_param(:pin)
       }
     end
-
-    # Quien autoriza el descuento: un usuario de esta empresa (Ventas::Cobrar revisa rol, tienda y PIN). Membresia no es
-    # tenant: se busca por la empresa activa para que el id de un usuario de otra empresa no encuentre a nadie.
-    def autorizador_del_cobro
-      id = texto_param(:autoriza_id)
-      return if id.blank? || !id.match?(/\A\d+\z/)
-
-      Membresia.activas.where(empresa_id: Current.empresa.id).find_by(usuario_id: id.to_i)&.usuario
-    end
-
-    # Admins y supervisores activos de la empresa que pueden autorizar en esta tienda (menos quien cobra), con su PIN.
-    def autorizadores_de_descuento
-      Membresia.activas.includes(:usuario).where(empresa_id: Current.empresa.id, rol: Permisos::MATRIZ[:autorizar_descuentos])
-               .where("membresias.tienda_id IS NULL OR membresias.tienda_id = ?", @caja.tienda_id)
-               .map(&:usuario).select(&:activo?).reject { |u| u.id == Current.usuario.id }.sort_by(&:nombre)
-    end
 end

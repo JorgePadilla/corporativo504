@@ -101,6 +101,7 @@ class Ventas::Cobrar
       lineas = pedido[:lineas]
       forma = pedido[:forma]
       Factura.transaction do
+        verificar_token_sin_recibo!(token_cobro)
         repetida = token_cobro ? venta_con_token(token_cobro, pedido) : venta_repetida(serie_vista, pedido)
         next resultado_repetido(repetida) if repetida
 
@@ -113,13 +114,20 @@ class Ventas::Cobrar
 
         pago = Pago.cobrar!(factura: factura, forma: forma, efectivo_recibido_centavos: efectivo_recibido_centavos,
                             referencia: referencia, token_cobro: token_cobro)
-        negativas = lineas.flat_map { |linea| descontar_stock!(factura, linea) }
+        negativas = lineas.flat_map { |linea| descontar_stock!(factura.numero, linea) }
         cotizacion_abierta&.facturar!(factura)
         if autorizacion
           AutorizacionDescuento.create!(factura: factura, usuario: usuario, **autorizacion)
         end
         Resultado.new(factura: factura, pago: pago, stock_negativo: negativas.reverse.uniq(&:id).reverse, repetida: false)
       end
+    end
+
+    # Un token de la pantalla que ya emitió un recibo (Ventas::EmitirRecibo): esa venta ya se cobró con recibo.
+    def verificar_token_sin_recibo!(token)
+      return if token.nil? || (recibo = Recibo.find_by(token_cobro: token)).nil?
+
+      raise Ventas::Error, "Esta pantalla ya cobró la venta con el recibo #{recibo.referencia}. Revise el carrito y cobre de nuevo."
     end
 
     def resultado_repetido(factura)
@@ -267,13 +275,13 @@ class Ventas::Cobrar
       end
     end
 
-    # Existencias que quedaron en negativo ([] si ninguna).
-    def descontar_stock!(factura, linea)
-      return consumir_receta!(factura, linea) if linea[:producto].servicio?
+    # Existencias que quedaron en negativo ([] si ninguna). `referencia`: el número de la factura (o del recibo).
+    def descontar_stock!(referencia, linea)
+      return consumir_receta!(referencia, linea) if linea[:producto].servicio?
 
       resultado = Inventario::Kardex.registrar!(
         bodega: caja.bodega, producto: linea[:producto], tipo: :venta,
-        cantidad_milesimas: -linea[:cantidad_milesimas], referencia: factura.numero, usuario: usuario
+        cantidad_milesimas: -linea[:cantidad_milesimas], referencia: referencia, usuario: usuario
       )
       resultado.stock_negativo? ? [ resultado.existencia ] : []
     end
@@ -302,7 +310,7 @@ class Ventas::Cobrar
       servicio.servicio? ? linea.merge(costo_unit_centavos: servicio.costo_receta_centavos(receta(servicio))) : linea
     end
 
-    def consumir_receta!(factura, linea)
+    def consumir_receta!(referencia, linea)
       servicio = linea[:producto]
       receta(servicio).filter_map do |item|
         cantidad = consumo_milesimas(linea[:cantidad_milesimas], item)
@@ -310,7 +318,7 @@ class Ventas::Cobrar
 
         resultado = Inventario::Kardex.registrar!(
           bodega: caja.bodega, producto: item.insumo, tipo: :consumo, cantidad_milesimas: -cantidad,
-          referencia: factura.numero, usuario: usuario, nota: "Receta de #{servicio.nombre}"
+          referencia: referencia, usuario: usuario, nota: "Receta de #{servicio.nombre}"
         )
         resultado.existencia if resultado.stock_negativo?
       end

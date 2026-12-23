@@ -1,0 +1,117 @@
+<% content_for :title, "Recibo #{@recibo.referencia}" %>
+<% etiquetas_isv = { "g15" => "15 %", "g18" => "18 %", "exento" => "Exento", "exonerado" => "Exonerado" } %>
+<%= render PageHeaderComponent.new(
+      titulo: "Recibo #{@recibo.referencia}",
+      subtitulo: "#{fecha_hora_pos(@recibo.created_at)} · #{@recibo.tienda.nombre} · #{@recibo.caja.nombre} · cobró #{@recibo.usuario.nombre}"
+    ) do |c| %>
+  <% c.with_acciones do %>
+    <%= link_to "Imprimir (80 mm)", imprimir_pos_recibo_path(@recibo),
+                class: "boton-secundario", target: "_blank", rel: "noopener", id: "imprimir-recibo" %>
+  <% end %>
+<% end %>
+
+<div class="flex flex-wrap items-center gap-2.5" id="estado-recibo">
+  <%= badge_estado_recibo(@recibo) %>
+  <span class="text-xs font-medium text-aviso">Recibo sin CAI: no es factura ni tiene validez fiscal</span>
+  <% if @recibo.estado_facturado? && @recibo.factura %>
+    <span class="text-sm text-exito">
+      Facturado con
+      <% if (ruta_fac = ruta_ver_factura(@recibo.factura)) %>
+        <%= link_to @recibo.factura.numero, ruta_fac, class: "cifra font-semibold underline" %>
+      <% else %>
+        <strong class="cifra"><%= @recibo.factura.numero %></strong>
+      <% end %>
+      el <%= fecha_hora_pos(@recibo.facturado_at) %>
+    </span>
+  <% elsif @recibo.estado_anulado? %>
+    <span class="text-sm text-tenue" id="anulacion-recibo">
+      Anulado el <%= fecha_hora_pos(@recibo.anulado_at) %> por <%= @recibo.anulado_por&.nombre %>: <%= @recibo.motivo_anulacion %>
+    </span>
+  <% end %>
+</div>
+
+<div class="grid gap-5 lg:grid-cols-3">
+  <section class="tarjeta animate-entra flex flex-col gap-3 p-5 lg:col-span-2" aria-labelledby="detalle-recibo-titulo">
+    <h2 id="detalle-recibo-titulo" class="font-display text-lg font-semibold">Detalle cobrado</h2>
+    <%= render TablaComponent.new(filas: @items, id: "items-recibo") do |t| %>
+      <% t.columna("Descripción") { |item| item.descripcion } %>
+      <% t.columna("Cantidad", alinear: :derecha) { |item| cantidad(item.cantidad_milesimas, unidad: item.unidad) } %>
+      <% t.columna("Precio", alinear: :derecha) { |item| lempiras(item.precio_unit_centavos) } %>
+      <% t.columna("Descuento", alinear: :derecha) { |item| lempiras(item.descuento_centavos) } %>
+      <% t.columna("ISV") { |item| etiquetas_isv.fetch(item.tipo_isv, item.tipo_isv) } %>
+      <% t.columna("Valor", alinear: :derecha) { |item| lempiras(item.total_centavos) } %>
+    <% end %>
+
+    <dl class="cifra ml-auto grid w-full max-w-sm grid-cols-2 gap-x-4 gap-y-1 text-sm" id="totales-recibo">
+      <dt class="text-tenue">Descuentos y rebajas</dt><dd class="text-right"><%= lempiras(@recibo.descuento_centavos) %></dd>
+      <dt class="border-t border-borde pt-1 font-semibold">Total cobrado</dt>
+      <dd class="border-t border-borde pt-1 text-right font-display text-lg font-bold"><%= render MoneyComponent.new(centavos: @recibo.total_centavos) %></dd>
+    </dl>
+    <p class="text-xs text-tenue">Precios con ISV incluido. El desglose de ISV por tarifa lo calcula la factura al convertir el recibo.</p>
+  </section>
+
+  <aside class="flex flex-col gap-5">
+    <section class="tarjeta animate-entra p-5 text-sm" aria-labelledby="pago-recibo-titulo" id="pago-recibo">
+      <h2 id="pago-recibo-titulo" class="mb-2 font-display text-lg font-semibold">Pago</h2>
+      <p class="font-medium"><%= Pago::Cobro::FORMAS_COBRO.fetch(@recibo.forma, @recibo.forma) %></p>
+      <% if @recibo.forma_efectivo? %>
+        <p class="cifra text-tenue">Recibido <%= lempiras(@recibo.efectivo_recibido_centavos) %> · vuelto <%= lempiras(@recibo.vuelto_centavos) %></p>
+      <% elsif @recibo.referencia_pago %>
+        <p class="text-tenue">Referencia <%= @recibo.referencia_pago %></p>
+      <% end %>
+      <% if @recibo.descuento_autorizado_por %>
+        <p class="mt-2 text-xs text-tenue" id="autorizacion-recibo">Descuento autorizado por <%= @recibo.descuento_autorizado_por.nombre %> (límite <%= @recibo.descuento_porcentaje %> %)</p>
+      <% end %>
+    </section>
+
+    <section class="tarjeta animate-entra p-5 text-sm" aria-labelledby="cliente-recibo-titulo">
+      <h2 id="cliente-recibo-titulo" class="mb-2 font-display text-lg font-semibold">Cliente</h2>
+      <p class="font-medium"><%= @recibo.cliente_nombre %></p>
+      <% if @recibo.cliente_rtn %><p class="text-tenue">RTN <%= @recibo.cliente_rtn %></p><% end %>
+      <% if @recibo.cliente_identidad %><p class="text-tenue">Identidad <%= @recibo.cliente_identidad %></p><% end %>
+    </section>
+
+    <% if policy(@recibo).facturar? %>
+      <section class="tarjeta animate-entra p-5 text-sm" aria-labelledby="facturar-recibo-titulo" id="facturar-recibo">
+        <h2 id="facturar-recibo-titulo" class="mb-1 font-display text-lg font-semibold">Facturar</h2>
+        <p class="mb-3 text-xs text-tenue">Emite la factura con CAI con estas mismas líneas. No vuelve a cobrar ni a descontar inventario.</p>
+        <% if @sesiones_para_facturar.any? %>
+          <%= form_with url: facturar_pos_recibo_path(@recibo), method: :post, class: "flex flex-col gap-2.5", data: { turbo: false } do |f| %>
+            <label class="flex flex-col gap-1 text-xs text-tenue">Caja
+              <%= f.select :sesion_caja_id, @sesiones_para_facturar.map { |s| [ "#{s.caja.nombre} (#{s.caja.punto_emision})", s.id ] },
+                           {}, class: "campo py-1.5 text-sm", id: "recibo-sesion" %>
+            </label>
+            <label class="flex flex-col gap-1 text-xs text-tenue">RTN o identidad (opcional)
+              <%= f.text_field :cliente_documento, inputmode: "numeric", autocomplete: "off", class: "campo py-1.5 text-sm cifra",
+                               placeholder: @recibo.cliente_rtn || @recibo.cliente_identidad || "Consumidor final", id: "recibo-documento" %>
+            </label>
+            <label class="flex flex-col gap-1 text-xs text-tenue">Nombre o razón social (opcional)
+              <%= f.text_field :cliente_nombre, autocomplete: "off", class: "campo py-1.5 text-sm", id: "recibo-nombre",
+                               placeholder: @recibo.cliente_nombre %>
+            </label>
+            <p class="text-xs text-tenue">Si los deja vacíos, la factura lleva el cliente del recibo. Sobre L 10,000 a consumidor final van nombre e identidad.</p>
+            <%= f.submit "Facturar recibo", class: "boton-primario min-h-11 justify-center", id: "facturar-recibo-boton",
+                         data: { turbo_submits_with: "Facturando…" } %>
+          <% end %>
+        <% else %>
+          <p class="text-tenue">No tiene una caja abierta en <%= @recibo.tienda.nombre %>. <%= link_to "Abrir caja", pos_root_path, class: "font-medium text-primario" %></p>
+        <% end %>
+      </section>
+    <% end %>
+
+    <% if policy(@recibo).anular? %>
+      <section class="tarjeta animate-entra p-5 text-sm" aria-labelledby="anular-recibo-titulo" id="anular-recibo">
+        <h2 id="anular-recibo-titulo" class="mb-1 font-display text-lg font-semibold">Anular</h2>
+        <p class="mb-3 text-xs text-tenue">Devuelve el inventario a la bodega y el recibo deja de contar en el cuadre de su turno. El número queda usado.</p>
+        <%= form_with url: anular_pos_recibo_path(@recibo), method: :post, class: "flex flex-col gap-2.5" do |f| %>
+          <label class="flex flex-col gap-1 text-xs text-tenue">Motivo
+            <%= f.text_field :motivo, required: true, maxlength: Recibo::MOTIVO_MAXIMO, class: "campo py-1.5 text-sm", id: "recibo-motivo" %>
+          </label>
+          <%= f.submit "Anular recibo", class: "boton-secundario min-h-11 justify-center text-error", id: "anular-recibo-boton" %>
+        <% end %>
+      </section>
+    <% end %>
+  </aside>
+</div>
+
+<p><%= link_to "← Volver a recibos", pos_recibos_path, class: "text-sm" %></p>

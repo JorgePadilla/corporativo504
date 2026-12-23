@@ -43,6 +43,15 @@
         <dt class="text-tenue">Importe gravado 18 %</dt><dd class="text-right"><%= lempiras(@factura.subtotal_g18_centavos) %></dd>
       <% end %>
       <dt class="text-tenue">Descuentos y rebajas</dt><dd class="text-right"><%= lempiras(@factura.descuento_centavos) %></dd>
+      <% if @recibo_origen %>
+        <dt class="col-span-2 text-xs text-tenue" id="recibo-origen">Factura del recibo
+          <% if policy(@recibo_origen).show? %>
+            <%= link_to @recibo_origen.referencia, pos_recibo_path(@recibo_origen), class: "cifra font-semibold underline" %>
+          <% else %>
+            <strong class="cifra"><%= @recibo_origen.referencia %></strong>
+          <% end %>
+          (cobrado el <%= Reportes::Formato.fecha_hora(@recibo_origen.created_at) %>; no volvió a cobrar ni a descontar inventario)</dt>
+      <% end %>
       <% if @autorizacion_descuento %>
         <dt class="col-span-2 text-xs text-aviso" id="descuento-autorizado">Descuento autorizado por
           <strong><%= @autorizacion_descuento.autorizado_por.nombre %></strong>
