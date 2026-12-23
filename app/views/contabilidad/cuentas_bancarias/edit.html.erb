@@ -1,0 +1,3 @@
+<% content_for :title, "Editar cuenta bancaria" %>
+<%= render PageHeaderComponent.new(titulo: "Editar #{@cuenta.etiqueta}", subtitulo: @cuenta.cuenta_contable.etiqueta) %>
+<%= render "form", cuenta: @cuenta, url: contabilidad_cuenta_bancaria_path(@cuenta) %>

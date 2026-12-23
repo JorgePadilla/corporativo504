@@ -12,3 +12,37 @@ es:
       ajuste: Ajuste
       cierre: Cierre
       reversion: Reversión
+    tipos_movimiento_bancario:
+      deposito_caja: Depósito de caja
+      liquidacion_tarjetas: Liquidación de tarjetas
+      transferencia_recibida: Transferencia recibida
+      abono: Abono del banco
+      cargo: Cargo del banco
+      retiro: Retiro
+  activerecord:
+    models:
+      cuenta_bancaria: { one: Cuenta bancaria, other: Cuentas bancarias }
+      movimiento_bancario: { one: Movimiento bancario, other: Movimientos bancarios }
+      conciliacion_bancaria: { one: Conciliación bancaria, other: Conciliaciones bancarias }
+    attributes:
+      cuenta_bancaria:
+        banco: Banco
+        numero: Número de cuenta
+        nombre: Nombre
+        cuenta_contable: Cuenta contable
+      movimiento_bancario:
+        cuenta_bancaria: Cuenta bancaria
+        fecha: Fecha
+        monto: Monto
+        monto_centavos: Monto
+        comision: Comisión
+        comision_centavos: Comisión
+        descripcion: Descripción
+        referencia: Referencia
+        cuenta_contrapartida: Contrapartida
+        tienda: Tienda
+        sesion_caja: Turno de caja
+      conciliacion_bancaria:
+        fecha_corte: Fecha de corte
+        saldo_estado_cuenta: Saldo del estado de cuenta
+        notas: Notas

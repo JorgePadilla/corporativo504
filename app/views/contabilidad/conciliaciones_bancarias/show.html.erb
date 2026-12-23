@@ -1,0 +1,34 @@
+<% content_for :title, "Conciliación al #{l(@conciliacion.fecha_corte)}" %>
+<% c = @conciliacion %>
+<%= render PageHeaderComponent.new(titulo: "Conciliación al #{l(c.fecha_corte)}", subtitulo: @cuenta.etiqueta) do |h| %>
+  <% h.with_acciones do %>
+    <% if !c.cerrada? && policy([ :contabilidad, :banco ]).update? %>
+      <div class="flex flex-wrap gap-2">
+        <%= link_to "Editar", new_contabilidad_cuenta_bancaria_conciliacion_bancaria_path(@cuenta, fecha_corte: c.fecha_corte.iso8601), class: "boton-secundario" %>
+        <%= button_to "Cerrar conciliación", cerrar_contabilidad_cuenta_bancaria_conciliacion_bancaria_path(@cuenta, c), class: "boton-primario cursor-pointer",
+                      disabled: !c.cuadra?, form: { data: { turbo_confirm: "Cerrada ya no cambia. ¿Cerrar?" } } %>
+      </div>
+    <% end %>
+  <% end %>
+<% end %>
+
+<section class="grid gap-4 sm:grid-cols-4" id="resumen-conciliacion">
+  <%= render KpiCardComponent.new(titulo: "Saldo en libros", valor: lempiras(c.saldo_libros_centavos), detalle: "Al #{l(c.fecha_corte)}", tono: :primario) %>
+  <%= render KpiCardComponent.new(titulo: "En tránsito", valor: lempiras(c.en_transito_centavos), detalle: "Registrado, el banco aún no lo refleja", tono: :acento) %>
+  <%= render KpiCardComponent.new(titulo: "Estado de cuenta", valor: lempiras(c.saldo_estado_cuenta_centavos), detalle: "Lo que dice el banco", tono: :neutro) %>
+  <%= render KpiCardComponent.new(titulo: "Diferencia", valor: lempiras(c.diferencia_centavos), detalle: (c.cuadra? ? "Cuadra" : "Revise lo marcado"), tono: (c.cuadra? ? :exito : :aviso)) %>
+</section>
+
+<h2 class="mt-2 text-lg font-semibold">En tránsito</h2>
+<%= render TablaComponent.new(filas: @transito, id: "transito", vacio: "Nada en tránsito.") do |t| %>
+  <% t.columna("Fecha") { |m| tag.span(Reportes::Formato.fecha(m.fecha), class: "cifra") } %>
+  <% t.columna("Movimiento") { |m| "#{translate("contabilidad.tipos_movimiento_bancario.#{m.tipo}")} · #{m.descripcion}" } %>
+  <% t.columna("Monto", alinear: :derecha) { |m| lempiras(m.efecto_en_banco) } %>
+<% end %>
+
+<h2 class="mt-2 text-lg font-semibold">Conciliados</h2>
+<%= render TablaComponent.new(filas: @conciliados, id: "conciliados", vacio: "Ninguno marcado.") do |t| %>
+  <% t.columna("Fecha") { |m| tag.span(Reportes::Formato.fecha(m.fecha), class: "cifra") } %>
+  <% t.columna("Movimiento") { |m| "#{translate("contabilidad.tipos_movimiento_bancario.#{m.tipo}")} · #{m.descripcion}" } %>
+  <% t.columna("Monto", alinear: :derecha) { |m| lempiras(m.efecto_en_banco) } %>
+<% end %>

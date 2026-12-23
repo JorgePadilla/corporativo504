@@ -741,7 +741,71 @@ BEGIN SELECT RAISE(ABORT, 'partidas_kardex: el movimiento ya se contabilizó, no
 CREATE TRIGGER partidas_kardex_no_se_borran BEFORE DELETE ON partidas_kardex
 WHEN (SELECT estado FROM partidas WHERE id = OLD.partida_id) = 'contabilizada' OR OLD.partida_id IS NULL
 BEGIN SELECT RAISE(ABORT, 'partidas_kardex: el movimiento ya se contabilizó, no se borra'); END;
+CREATE TABLE "cuentas_bancarias" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "empresa_id" integer NOT NULL, "banco" varchar NOT NULL, "numero" varchar NOT NULL, "nombre" varchar NOT NULL, "cuenta_contable_id" integer NOT NULL, "activa" boolean DEFAULT TRUE NOT NULL, "created_at" datetime(6) NOT NULL, "updated_at" datetime(6) NOT NULL, CONSTRAINT "fk_rails_5864d004a0"
+FOREIGN KEY ("empresa_id")
+  REFERENCES "empresas" ("id")
+, CONSTRAINT "fk_rails_7623edda75"
+FOREIGN KEY ("cuenta_contable_id")
+  REFERENCES "cuentas_contables" ("id")
+, CONSTRAINT cuentas_bancarias_activa_bool CHECK (activa IN (0,1)), CONSTRAINT cuentas_bancarias_textos CHECK (length(banco) BETWEEN 1 AND 80 AND length(numero) BETWEEN 1 AND 40));
+CREATE UNIQUE INDEX "index_cuentas_bancarias_on_empresa_id_and_cuenta_contable_id" ON "cuentas_bancarias" ("empresa_id", "cuenta_contable_id");
+CREATE UNIQUE INDEX "index_cuentas_bancarias_on_empresa_id_and_banco_and_numero" ON "cuentas_bancarias" ("empresa_id", "banco", "numero");
+CREATE TABLE "conciliaciones_bancarias" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "empresa_id" integer NOT NULL, "cuenta_bancaria_id" integer NOT NULL, "fecha_corte" date NOT NULL, "saldo_estado_cuenta_centavos" integer NOT NULL, "saldo_libros_centavos" integer DEFAULT 0 NOT NULL, "en_transito_centavos" integer DEFAULT 0 NOT NULL, "notas" text, "cerrada_at" datetime(6), "usuario_id" integer, "created_at" datetime(6) NOT NULL, "updated_at" datetime(6) NOT NULL, CONSTRAINT "fk_rails_c7a118ef68"
+FOREIGN KEY ("empresa_id")
+  REFERENCES "empresas" ("id")
+, CONSTRAINT "fk_rails_6031346290"
+FOREIGN KEY ("cuenta_bancaria_id")
+  REFERENCES "cuentas_bancarias" ("id")
+, CONSTRAINT "fk_rails_3d0bf8af58"
+FOREIGN KEY ("usuario_id")
+  REFERENCES "usuarios" ("id")
+);
+CREATE INDEX "index_conciliaciones_bancarias_on_usuario_id" ON "conciliaciones_bancarias" ("usuario_id");
+CREATE UNIQUE INDEX "idx_on_cuenta_bancaria_id_fecha_corte_82fe5b8a9a" ON "conciliaciones_bancarias" ("cuenta_bancaria_id", "fecha_corte");
+CREATE INDEX "index_conciliaciones_bancarias_on_empresa_id_and_fecha_corte" ON "conciliaciones_bancarias" ("empresa_id", "fecha_corte");
+CREATE TABLE "movimientos_bancarios" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "empresa_id" integer NOT NULL, "cuenta_bancaria_id" integer NOT NULL, "tipo" varchar NOT NULL, "fecha" date NOT NULL, "monto_centavos" integer NOT NULL, "comision_centavos" integer DEFAULT 0 NOT NULL, "referencia" varchar, "descripcion" varchar NOT NULL, "cuenta_contrapartida_id" integer, "tienda_id" integer, "sesion_caja_id" integer, "movimiento_caja_id" integer, "conciliacion_bancaria_id" integer, "usuario_id" integer, "anulado_at" datetime(6), "motivo_anulacion" varchar, "created_at" datetime(6) NOT NULL, "updated_at" datetime(6) NOT NULL, CONSTRAINT "fk_rails_0ac9d96929"
+FOREIGN KEY ("empresa_id")
+  REFERENCES "empresas" ("id")
+, CONSTRAINT "fk_rails_a386f46f07"
+FOREIGN KEY ("cuenta_bancaria_id")
+  REFERENCES "cuentas_bancarias" ("id")
+, CONSTRAINT "fk_rails_e6d4add451"
+FOREIGN KEY ("cuenta_contrapartida_id")
+  REFERENCES "cuentas_contables" ("id")
+, CONSTRAINT "fk_rails_de4dca99d3"
+FOREIGN KEY ("tienda_id")
+  REFERENCES "tiendas" ("id")
+, CONSTRAINT "fk_rails_ca9abf906c"
+FOREIGN KEY ("sesion_caja_id")
+  REFERENCES "sesiones_caja" ("id")
+, CONSTRAINT "fk_rails_4331bdd42d"
+FOREIGN KEY ("movimiento_caja_id")
+  REFERENCES "movimientos_caja" ("id")
+, CONSTRAINT "fk_rails_d7586c3898"
+FOREIGN KEY ("conciliacion_bancaria_id")
+  REFERENCES "conciliaciones_bancarias" ("id")
+, CONSTRAINT "fk_rails_5ec5a7e613"
+FOREIGN KEY ("usuario_id")
+  REFERENCES "usuarios" ("id")
+, CONSTRAINT movimientos_bancarios_tipo CHECK (tipo IN ('deposito_caja','liquidacion_tarjetas','transferencia_recibida','abono','cargo','retiro')), CONSTRAINT movimientos_bancarios_montos CHECK (monto_centavos > 0 AND comision_centavos >= 0), CONSTRAINT movimientos_bancarios_comision CHECK (comision_centavos = 0 OR tipo = 'liquidacion_tarjetas'), CONSTRAINT movimientos_bancarios_contrapartida CHECK (tipo NOT IN ('transferencia_recibida','abono','cargo','retiro') OR cuenta_contrapartida_id IS NOT NULL), CONSTRAINT movimientos_bancarios_deposito_tienda CHECK (tipo <> 'deposito_caja' OR tienda_id IS NOT NULL), CONSTRAINT movimientos_bancarios_anulacion CHECK ((anulado_at IS NULL) = (motivo_anulacion IS NULL)), CONSTRAINT movimientos_bancarios_descripcion CHECK (length(descripcion) BETWEEN 1 AND 300));
+CREATE INDEX "index_movimientos_bancarios_on_cuenta_contrapartida_id" ON "movimientos_bancarios" ("cuenta_contrapartida_id");
+CREATE INDEX "index_movimientos_bancarios_on_tienda_id" ON "movimientos_bancarios" ("tienda_id");
+CREATE INDEX "index_movimientos_bancarios_on_sesion_caja_id" ON "movimientos_bancarios" ("sesion_caja_id");
+CREATE UNIQUE INDEX "index_movimientos_bancarios_on_movimiento_caja_id" ON "movimientos_bancarios" ("movimiento_caja_id");
+CREATE INDEX "index_movimientos_bancarios_on_conciliacion_bancaria_id" ON "movimientos_bancarios" ("conciliacion_bancaria_id");
+CREATE INDEX "index_movimientos_bancarios_on_usuario_id" ON "movimientos_bancarios" ("usuario_id");
+CREATE INDEX "idx_movimientos_bancarios_cuenta" ON "movimientos_bancarios" ("empresa_id", "cuenta_bancaria_id", "fecha");
+CREATE TRIGGER movimientos_bancarios_inmutables BEFORE UPDATE ON movimientos_bancarios
+WHEN NEW.empresa_id <> OLD.empresa_id OR NEW.cuenta_bancaria_id <> OLD.cuenta_bancaria_id OR NEW.tipo <> OLD.tipo
+  OR NEW.fecha <> OLD.fecha OR NEW.monto_centavos <> OLD.monto_centavos OR NEW.comision_centavos <> OLD.comision_centavos
+  OR NEW.cuenta_contrapartida_id IS NOT OLD.cuenta_contrapartida_id OR NEW.tienda_id IS NOT OLD.tienda_id
+  OR NEW.sesion_caja_id IS NOT OLD.sesion_caja_id OR NEW.movimiento_caja_id IS NOT OLD.movimiento_caja_id
+  OR (OLD.anulado_at IS NOT NULL AND NEW.anulado_at IS NOT OLD.anulado_at)
+BEGIN SELECT RAISE(ABORT, 'movimiento bancario: registrado no se modifica (anúlelo)'); END;
+CREATE TRIGGER movimientos_bancarios_no_se_borran BEFORE DELETE ON movimientos_bancarios
+BEGIN SELECT RAISE(ABORT, 'movimiento bancario: no se borra (anúlelo)'); END;
 INSERT INTO "schema_migrations" (version) VALUES
+('20261224000030'),
 ('20261223000029'),
 ('20261223000028'),
 ('20261223000027'),

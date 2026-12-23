@@ -30,3 +30,17 @@ scope "contabilidad", module: "contabilidad", as: "contabilidad" do
   get "mayor", to: "mayor#show", as: :mayor
   get "balanza", to: "balanza#show", as: :balanza
 end
+
+# Fase 4: bancos. contabilidad_cuentas_bancarias_path, new_contabilidad_cuenta_bancaria_movimiento_bancario_path(cuenta, tipo:),
+# new_contabilidad_cuenta_bancaria_conciliacion_bancaria_path(cuenta), anular_contabilidad_movimiento_bancario_path(mov)
+scope "contabilidad", module: "contabilidad", as: "contabilidad" do
+  resources :cuentas_bancarias, path: "bancos", only: %i[index show new create edit update] do
+    resources :movimientos_bancarios, path: "movimientos", only: %i[new create]
+    resources :conciliaciones_bancarias, path: "conciliaciones", only: %i[new create show] do
+      member { post :cerrar }
+    end
+  end
+  resources :movimientos_bancarios, path: "movimientos-bancarios", only: [] do
+    member { post :anular }
+  end
+end
