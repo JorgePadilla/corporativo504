@@ -8,6 +8,7 @@ es:
       pago_suscripcion: { one: Pago de suscripción, other: Pagos de suscripción }
       pago_implementacion: { one: Abono de implementación, other: Abonos de implementación }
       acceso_soporte: { one: Acceso de soporte, other: Accesos de soporte }
+      autorizacion_descuento: { one: Autorización de descuento, other: Autorizaciones de descuento }
       tienda: { one: Tienda, other: Tiendas }
       usuario: { one: Usuario, other: Usuarios }
       membresia: { one: Membresía, other: Membresías }
@@ -47,6 +48,7 @@ es:
         formato_etiqueta: Formato de etiqueta
         tamano_etiqueta: Tamaño de etiqueta
         clave_costo: Clave del costo
+        descuento_libre_pct: Descuento sin autorización (% de la ganancia)
       suscripcion:
         prueba_hasta: Prueba hasta
         pagado_hasta: Pagado hasta
@@ -71,6 +73,11 @@ es:
         referencia: Referencia
         nota: Nota
         registrado_por: Registrado por
+      autorizacion_descuento:
+        factura: Factura
+        autorizado_por: Autorizado por
+        usuario: Cobró
+        porcentaje: Porcentaje sin autorización
       acceso_soporte:
         motivo: Motivo
         inicio_at: Inicio
@@ -91,6 +98,8 @@ es:
         password_confirmation: Confirmación de contraseña
         activo: Activo
         plataforma: Plataforma
+        pin: PIN
+        pin_confirmation: Confirmación del PIN
       membresia:
         usuario: Usuario
         empresa: Empresa

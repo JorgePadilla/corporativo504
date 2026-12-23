@@ -33,4 +33,5 @@ ActiveSupport::Inflector.inflections(:en) do |inflect|
   inflect.irregular "implementacion", "implementaciones" # antes que pago_implementacion: la última regla gana
   inflect.irregular "pago_implementacion", "pagos_implementacion"
   inflect.irregular "acceso_soporte", "accesos_soporte"
+  inflect.irregular "autorizacion_descuento", "autorizaciones_descuento"
 end
