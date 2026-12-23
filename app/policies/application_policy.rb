@@ -29,6 +29,11 @@ class ApplicationPolicy
     # solo si alguna de las tiendas que la membresía ve tiene el módulo activo.
     def modulo?(nombre) = membresia.present? && membresia.tiendas_con_modulo(nombre).any?
 
+    # Contabilidad es un módulo de la EMPRESA (Empresa::Contabilidad), no de la tienda. contabilidad? = los libros se
+    # ven (activo o pausado); contabilidad_activa? = además se puede registrar (pausado = solo lectura).
+    def contabilidad? = membresia&.empresa&.contabilidad_visible? == true
+    def contabilidad_activa? = membresia&.empresa&.contabilidad_activa? == true
+
   public
 
   # El aislamiento entre empresas lo hace acts_as_tenant; el Scope solo restringe dentro de la empresa.

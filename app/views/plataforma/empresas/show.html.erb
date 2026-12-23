@@ -18,7 +18,7 @@
 <%= render "plataforma/empresas/pestanas", empresa: @empresa, activa: :resumen %>
 
 <% estado = Suscripcion.estado_de(@suscripcion) %>
-<section aria-label="Resumen de la empresa" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" id="resumen-empresa">
+<section aria-label="Resumen de la empresa" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-5" id="resumen-empresa">
   <div id="resumen-tiendas">
     <%= render KpiCardComponent.new(titulo: "Tiendas", valor: @tiendas.size, detalle: "Activas: #{@tiendas.count(&:activa)}", tono: :primario) %>
   </div>
@@ -43,6 +43,11 @@
       <p class="text-sm text-tenue">Sin implementación pactada</p>
     <% end %>
     <%= link_to "Ver implementación", plataforma_empresa_implementacion_path(@empresa), class: "text-sm" %>
+  </div>
+  <div id="resumen-contabilidad" class="tarjeta flex flex-col gap-2 p-5">
+    <p class="text-sm text-tenue">Contabilidad</p>
+    <%= render "plataforma/contabilidades/estado", empresa: @empresa %>
+    <%= link_to (@empresa.contabilidad_visible? ? "Ver contabilidad" : "Activar contabilidad"), plataforma_empresa_contabilidad_path(@empresa), class: "text-sm" %>
   </div>
 </section>
 

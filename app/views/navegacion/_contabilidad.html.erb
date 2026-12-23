@@ -1,0 +1,4 @@
+<%# Menú del frente contabilidad: lo edita ese frente. Se muestra si NavegacionPolicy#contabilidad? lo permite. %>
+<% if policy([ :contabilidad, :panel ]).show? %>
+  <%= enlace_navegacion "Contabilidad", contabilidad_root_path, icono: :contabilidad %>
+<% end %>

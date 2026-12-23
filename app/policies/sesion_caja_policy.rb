@@ -3,6 +3,7 @@
 #   supervisor  abre, opera y cierra cualquier caja de su tienda; aprueba diferencias de cierre de OTROS
 #   admin       lo mismo en todas las tiendas (membresía sin tienda)
 #   bodeguero   nada
+#   contador    nada (no opera_caja_propia)
 # El cuadre completo (ventas, esperado) solo con ver_ventas; sin ese permiso el conteo es "a ciegas".
 class SesionCajaPolicy < ApplicationPolicy
   def index? = permite?(:operar_caja_propia)

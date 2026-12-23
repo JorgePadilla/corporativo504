@@ -24,5 +24,6 @@ module Admin::AyudantesDeVista
   def nombre_plan(plan) = t("admin.planes.#{plan}", default: plan.to_s.capitalize)
   def nombre_tipo_documento(tipo) = t("admin.tipos_documento.#{tipo}", default: tipo.to_s)
 
-  def opciones_roles = Membresia::ROLES.map { |rol| [ nombre_rol(rol), rol ] }
+  # El contador solo aparece si la empresa tiene el módulo de contabilidad (Membresia.roles_para).
+  def opciones_roles(empresa = Current.empresa) = Membresia.roles_para(empresa).map { |rol| [ nombre_rol(rol), rol ] }
 end

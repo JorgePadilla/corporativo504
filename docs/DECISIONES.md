@@ -97,6 +97,7 @@
   | supervisor | vender, abrir y cerrar cualquier caja de su tienda, anular facturas, notas de crédito, reportes y cifras de ventas, ver inventario, aprobar diferencias de cierre (de turnos ajenos), autorizar con su PIN descuentos que pasan del límite |
   | cajero | vender, abrir y cerrar **su** caja, ver productos y precios, reimprimir **sus** facturas (no anula, no ve reportes ni cifras de ventas, no ajusta inventario) |
   | bodeguero | productos, compras, ajustes, traslados, kardex (no vende, no ve reportes ni cifras de ventas) |
+  | contador | solo en empresas con el módulo de contabilidad (23 de diciembre de 2026): libros, partidas, cierres de mes, proveedores y bancos; y en solo lectura facturas, inventario, kardex, reportes, SAR y cifras de ventas. Ve todas las tiendas. No vende ni abre caja |
 
   Todos ven el panel; las cifras de ventas (panel incluido) solo con `ver_ventas` (admin y supervisor).
   **Nadie aprueba la diferencia de cierre de su propio turno, tampoco el admin** (QA final). En un negocio con un solo
@@ -104,7 +105,7 @@
   Quedar pendiente no bloquea nada.
 - **Semana de los reportes:** lunes a domingo.
 - **Administración del SaaS:** usuario `plataforma` con una consola mínima para crear empresas y tiendas y asignar plan y módulos. El cobro queda fuera del MVP.
-- **Crédito:** solo como forma de pago, sin cuentas por cobrar.
+- **Crédito:** solo como forma de pago, sin cuentas por cobrar (cambia con el módulo de contabilidad, 23 de diciembre de 2026: cuentas por cobrar en su fase 6).
 - **Compras:** entrada de inventario con costo que actualiza el costo promedio; proveedor como texto, sin tabla de proveedores (cambió el 8 de diciembre de 2026: ver "Llantera, cliente 2").
 - **Devolución a consumidor final sin RTN:** bloqueada con aviso (hasta hablar con el contador del piloto). La anulación sigue disponible para errores.
 - **Impresión:** `window.print()` desde PC (Windows o Mac). Con la Rongta RP326 **no se imprime desde tabletas**; CloudPRNT solo aplicaría si algún cliente usa una Star.
@@ -261,3 +262,12 @@
 - **Anular:** un recibo pendiente lo anula un admin o supervisor, con motivo: el inventario vuelve a la bodega y el recibo deja de contar en el cuadre de su turno (como una factura anulada). Anular la **factura** que salió de un recibo no mueve inventario: el recibo vuelve a pendiente para facturarlo otra vez (p. ej. con el RTN correcto). Una nota de crédito sobre esa factura funciona igual que siempre.
 - **Descuentos:** el recibo aplica el mismo límite de descuento con autorización por PIN; al facturarlo, la factura queda con la misma autorización.
 
+
+## Módulo de contabilidad (23 de diciembre de 2026)
+- **Qué es:** contabilidad de partida doble conforme a la ley hondureña: Código de Comercio Art. 430 (Libro Diario, Mayor e Inventarios y Balances), Art. 434 (asientos en orden de fecha, sin blancos ni raspaduras: una partida contabilizada no se edita; se corrige con una partida de reversión), Art. 436 (balance y estado de resultados anuales), Art. 32 (reserva legal); Código Tributario (Decreto 170-2016) Art. 64 (NIIF, asientos a más tardar 30 días después del hecho) y conservación de 5 años; NIIF para PYMES (JUNTEC). Plan por fases en el PR de cada fase.
+- **Por empresa, no por tienda:** los libros son uno por RTN. Lo activa el súper admin en la consola (pestaña Contabilidad de la empresa) con la **fecha de inicio**: el primer día de un mes, no futuro. Puede ser un mes pasado: se contabiliza todo lo ocurrido desde entonces sobre una partida de apertura con los saldos iniciales. La fecha no cambia una vez puesta.
+- **Pausar** deja los libros en solo lectura; nunca se borra nada. Activar, pausar y reanudar quedan en la bitácora de la plataforma (`bitacora_plataforma`).
+- **Rol contador:** solo existe en empresas con el módulo y ve todas las tiendas. Ver la tabla de permisos.
+- **Que todo cuadre:** cada partida cuadra (debe = haber) o no se contabiliza, y lo garantiza la base de datos además del código. La contabilidad lee lo que el POS ya guardó y nunca escribe dentro de una venta: si falla, la caja sigue cobrando y el error se ve en el panel de contabilidad.
+- **Factura que salió de un recibo:** su pago lleva `pagos.recibo_id`, permanente aunque el recibo vuelva a pendiente, para que la contabilidad sepa que esa factura no trajo dinero nuevo.
+- **A validar con el contador del piloto:** el tratamiento contable del recibo, el formato del borrador de la declaración ISV 201 y de la DMC, si el Diario resumido por día cumple el Art. 430 y la autorización de libros electrónicos.

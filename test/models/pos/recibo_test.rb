@@ -248,7 +248,11 @@ class PosReciboTest < ActiveSupport::TestCase
 
     otra = facturar!(recibo, cliente_documento: RTN, cliente_nombre: "Distribuidora, S.A.").factura
     refute_equal factura, otra
-    con_tenant(@empresa) { assert_equal otra, recibo.reload.factura }
+    con_tenant(@empresa) do
+      assert_equal otra, recibo.reload.factura
+      # pagos.recibo_id es permanente: las dos facturas siguen diciendo que salieron del recibo (contabilidad).
+      assert_equal [ recibo.id, recibo.id ], Pago.where(factura: [ factura, otra ]).pluck(:recibo_id)
+    end
   end
 
   test "nota de crédito sobre la factura de un recibo: devuelve el stock una sola vez" do

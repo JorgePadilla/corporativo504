@@ -6,6 +6,7 @@ es:
     inventario: Inventario
     fiscal: Facturas y CAI
     reportes: Reportes
+    contabilidad: Contabilidad
     admin: Administración
     plataforma: Plataforma
   roles:
@@ -13,3 +14,4 @@ es:
     supervisor: Supervisor
     cajero: Cajero
     bodeguero: Bodeguero
+    contador: Contador

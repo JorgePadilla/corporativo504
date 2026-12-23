@@ -1,0 +1,7 @@
+# Textos del frente contabilidad (módulo por empresa).
+es:
+  contabilidad:
+    bitacora:
+      contabilidad_activada: Activó la contabilidad
+      contabilidad_pausada: Pausó la contabilidad
+      contabilidad_reanudada: Reanudó la contabilidad

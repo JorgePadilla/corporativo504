@@ -1,0 +1,17 @@
+<% content_for :title, "Contabilidad" %>
+<% desde = empresa_contable.contabilidad_desde %>
+<%= render PageHeaderComponent.new(titulo: "Contabilidad", subtitulo: "#{empresa_contable.nombre_visible} · desde el #{l(desde, format: "%-d de %B de %Y")}") %>
+
+<section class="tarjeta animate-entra flex flex-col gap-3 p-5" id="estado-contabilidad">
+  <div class="flex items-center gap-2">
+    <% if empresa_contable.contabilidad_activa? %>
+      <%= render BadgeComponent.new(tono: :exito, punto: true).with_content("Activa") %>
+    <% else %>
+      <%= render BadgeComponent.new(tono: :aviso, punto: true).with_content("Pausada: solo lectura") %>
+    <% end %>
+  </div>
+  <p class="text-sm text-tenue">
+    Libro Diario, Mayor y Balanza de comprobación de la empresa (Código de Comercio, Art. 430), con partida doble:
+    cada partida cuadra (debe = haber) o no se contabiliza.
+  </p>
+</section>
