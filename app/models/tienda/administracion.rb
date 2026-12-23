@@ -4,9 +4,8 @@ module Tienda::Administracion
   extend ActiveSupport::Concern
 
   # Módulos que se activan por tienda en tiendas.modulos (venta, caja y facturación van en todos los planes).
-  MODULOS = %w[inventario reportes demo].freeze
+  MODULOS = %w[inventario reportes].freeze
   # Sugerencia de módulos por plan (la consola plataforma puede ajustarlos a mano).
-  # Demo no va en MODULOS_POR_PLAN: es un módulo de entrenamiento que solo activa la consola plataforma.
   MODULOS_POR_PLAN = { "basico" => [], "pro" => %w[inventario], "total" => %w[inventario reportes] }.freeze
 
   included do
@@ -15,12 +14,9 @@ module Tienda::Administracion
 
   def modulos_activos = MODULOS.select { |modulo| modulo?(modulo) }
 
-  # Demo (entrenamiento, "¿Es una venta demo?" al cobrar) va APAGADO como los demás módulos: solo la consola
-  # plataforma lo enciende por tienda ({"demo" => true}). Ningún plan lo trae (docs/DECISIONES.md, 13 de diciembre de 2026).
-  def demo_activo? = modulo?(:demo)
-
   # Recibe la lista de módulos marcados (checkboxes) y los guarda como booleanos reales
-  # (modulo? compara con true). Conserva las llaves que no son de MODULOS.
+  # (modulo? compara con true). Conserva las llaves que no son de MODULOS (p. ej. "demo", del modo de entrenamiento
+  # que se quitó el 22 de diciembre de 2026: queda en tiendas viejas y nada la lee).
   def modulos_activos=(lista)
     marcados = Array(lista).map(&:to_s)
     self.modulos = modulos.to_h.merge(MODULOS.index_with { |modulo| marcados.include?(modulo) })

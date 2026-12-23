@@ -41,7 +41,6 @@ class Demo::LlanteraTest < ActiveSupport::TestCase
         tiendas = Tienda.order(:establecimiento).to_a
         assert_equal %w[000 001], tiendas.map(&:establecimiento)
         assert tiendas.all? { |t| t.plan == "total" && t.modulo?(:inventario) && t.modulo?(:reportes) }
-        refute tiendas.any? { |t| t.modulo?(:demo) }
         assert_equal [ "DEMO-SIN-VALOR-FISCAL" ], CaiRango.distinct.pluck(:cai)
         assert_equal 4, CaiRango.count # 01 y 06 en la caja de cada tienda
         assert_equal [ 5, 3 ], tiendas.map { |t| Factura.where(tienda: t).count }

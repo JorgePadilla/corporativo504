@@ -109,8 +109,8 @@ class Plataforma::PanelIntegracionTest < ActionDispatch::IntegrationTest
     assert_redirected_to plataforma_empresa_path(empresas(:principal))
     assert_match "Plan Básico aplicado a 2 tiendas", flash[:notice]
     sin_tenant do
-      assert_equal [ "basico", { "inventario" => false, "reportes" => false, "demo" => false } ], tiendas(:centro).reload.values_at(:plan, :modulos)
-      assert_equal [ "basico", { "inventario" => false, "otro" => true, "reportes" => false, "demo" => false } ], tiendas(:norte).reload.values_at(:plan, :modulos),
+      assert_equal [ "basico", { "inventario" => false, "reportes" => false } ], tiendas(:centro).reload.values_at(:plan, :modulos)
+      assert_equal [ "basico", { "inventario" => false, "otro" => true, "reportes" => false } ], tiendas(:norte).reload.values_at(:plan, :modulos),
                    "conserva las llaves que no son de MODULOS"
     end
 
@@ -148,8 +148,8 @@ class Plataforma::PanelIntegracionTest < ActionDispatch::IntegrationTest
     iniciar_sesion(usuarios(:plataforma))
     get edit_plataforma_empresa_tienda_path(empresas(:principal), tiendas(:centro))
     assert_response :success
-    assert_select "#tienda_modulo_demo"
     assert_select "#tienda_modulo_inventario"
+    assert_select "#tienda_modulo_demo", count: 0, text: nil # el modo demo de la caja se quitó (22 de diciembre de 2026)
 
     cerrar_sesion
     iniciar_sesion(usuarios(:admin))
