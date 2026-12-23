@@ -1,0 +1,7 @@
+excel = Reportes::Excel.new(xlsx_package)
+a = @antiguedad
+excel.hoja("Cuentas por pagar", titulo: [ Current.empresa.nombre_visible, "Cuentas por pagar · antigüedad", "Al #{Reportes::Formato.fecha(@al)}" ]) do |hoja|
+  excel.encabezado(hoja, [ "Proveedor", "Documentos", *a.titulos, "Total" ])
+  a.filas.each { |f| excel.fila(hoja, [ f.tercero, f.documentos.size, *f.tramos.map { |m| excel.monto(m) }, excel.monto(f.total) ]) }
+  excel.fila(hoja, [ "Total", nil, *a.totales.map { |m| excel.monto(m) }, excel.monto(a.total) ], negrita: true)
+end

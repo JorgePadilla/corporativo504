@@ -44,4 +44,8 @@ ActiveSupport::Inflector.inflections(:en) do |inflect|
   inflect.irregular "cuenta_bancaria", "cuentas_bancarias"
   inflect.irregular "movimiento_bancario", "movimientos_bancarios"
   inflect.irregular "conciliacion_bancaria", "conciliaciones_bancarias"
+  inflect.irregular "documento_proveedor", "documentos_proveedor"
+  inflect.irregular "documento_proveedor_compra", "documento_proveedor_compras"
+  inflect.irregular "pago_proveedor", "pagos_proveedor"
+  inflect.irregular "declaracion_isv", "declaraciones_isv"
 end

@@ -1,0 +1,14 @@
+<% content_for :title, "Cuentas por pagar" %>
+<% a = @antiguedad %>
+<%= render PageHeaderComponent.new(titulo: "Cuentas por pagar", subtitulo: "Saldo por proveedor y antigüedad según el vencimiento, al #{l(@al)}") do |c| %>
+  <% c.with_acciones { link_to "Excel", contabilidad_cuentas_por_pagar_path(format: :xlsx), class: "boton-secundario", data: { turbo: false } } %>
+<% end %>
+<%= render TablaComponent.new(filas: a.filas, id: "antiguedad-cxp", vacio: "No hay saldos por pagar.") do |t| %>
+  <% t.columna("Proveedor") { |f| f.tercero } %>
+  <% t.columna("Documentos", alinear: :derecha) { |f| f.documentos.size } %>
+  <% a.titulos.each_with_index do |titulo, i| %>
+    <% t.columna(titulo, alinear: :derecha) { |f| lempiras(f.tramos[i]) if f.tramos[i].nonzero? } %>
+  <% end %>
+  <% t.columna("Total", alinear: :derecha) { |f| tag.strong(lempiras(f.total)) } %>
+<% end %>
+<p class="text-sm" id="total-cxp">Total por pagar: <strong class="cifra"><%= lempiras(a.total) %></strong></p>

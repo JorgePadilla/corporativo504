@@ -71,6 +71,9 @@
     <p class="text-sm text-tenue">
       Cantidad en la unidad del producto: entera si es UND, con punto si es LB (2.5). Las filas vacías no se toman en cuenta.
     </p>
+    <% if Current.empresa&.contabilidad_visible? %>
+      <p class="text-sm font-medium text-aviso" id="ayuda-costo-sin-isv">El costo unitario va sin ISV: el contador registra la factura del proveedor con su ISV (crédito fiscal).</p>
+    <% end %>
     <div class="hidden gap-3 px-0 text-xs font-semibold uppercase tracking-wide text-tenue md:grid md:grid-cols-[minmax(0,1fr)_8rem_9rem_auto]" aria-hidden="true">
       <span>Producto</span><span>Cantidad</span><span>Costo unitario (L)</span><span class="w-[4.5rem]"></span>
     </div>

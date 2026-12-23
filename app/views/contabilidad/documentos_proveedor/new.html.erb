@@ -1,0 +1,122 @@
+<% compra = @documento.tipo_compra_inventario? %>
+<% content_for :title, compra ? "Factura de compra" : "Gasto de proveedor" %>
+<%= render PageHeaderComponent.new(titulo: (compra ? "Factura de compra de inventario" : "Gasto de proveedor"),
+                                   subtitulo: "Se contabiliza al registrar · solo la factura con CAI da crédito fiscal") %>
+
+<%= form_with model: @documento, scope: :documento_proveedor, url: contabilidad_documentos_proveedor_path,
+      class: "tarjeta animate-entra flex flex-col gap-4 p-6", id: "form-documento-proveedor" do |f| %>
+  <%= render "contabilidad/errores", modelo: @documento %>
+  <%= f.hidden_field :tipo %>
+  <div class="grid gap-4 sm:grid-cols-3">
+    <div>
+      <%= f.label :comprobante, "Comprobante", class: "etiqueta" %>
+      <%= f.select :comprobante, [ [ "Factura con CAI", "factura_cai" ], [ "Recibo (sin ISV)", "recibo" ], [ "Planilla", "planilla" ], [ "Otro", "otro" ] ], {}, class: "campo" %>
+    </div>
+    <div>
+      <%= f.label :proveedor_id, "Proveedor del catálogo", class: "etiqueta" %>
+      <%= f.select :proveedor_id, @proveedores.map { |p| [ p.opcion, p.id ] }, { include_blank: "— Otro (escriba el nombre) —" }, class: "campo" %>
+    </div>
+    <div>
+      <%= f.label :proveedor_nombre, "Nombre del proveedor", class: "etiqueta" %>
+      <%= f.text_field :proveedor_nombre, class: "campo", maxlength: 120, placeholder: "Si no está en el catálogo" %>
+    </div>
+  </div>
+  <div class="grid gap-4 sm:grid-cols-3">
+    <div>
+      <%= f.label :rtn, "RTN del proveedor", class: "etiqueta" %>
+      <%= f.text_field :rtn, class: "campo cifra", maxlength: 16 %>
+    </div>
+    <div>
+      <%= f.label :cai, "CAI", class: "etiqueta" %>
+      <%= f.text_field :cai, class: "campo cifra", maxlength: 40, placeholder: "XXXXXX-XXXXXX-XXXXXX-XXXXXX-XXXXXX-XX" %>
+    </div>
+    <div>
+      <%= f.label :numero, "Número", class: "etiqueta" %>
+      <%= f.text_field :numero, class: "campo cifra", maxlength: 30, placeholder: "000-001-01-00000001" %>
+    </div>
+  </div>
+  <div class="grid gap-4 sm:grid-cols-4">
+    <div>
+      <%= f.label :fecha_documento, "Fecha", class: "etiqueta" %>
+      <%= f.date_field :fecha_documento, class: "campo", required: true, max: Reportes::Periodo.hoy.iso8601 %>
+    </div>
+    <div>
+      <%= f.label :fecha_vencimiento, "Vence (opcional)", class: "etiqueta" %>
+      <%= f.date_field :fecha_vencimiento, class: "campo" %>
+    </div>
+    <% unless compra %>
+      <div>
+        <%= f.label :categoria_gasto_id, "Categoría", class: "etiqueta" %>
+        <%= f.select :categoria_gasto_id, @categorias.map { |c| [ c.nombre, c.id ] }, { include_blank: "—" }, class: "campo" %>
+      </div>
+    <% end %>
+    <div>
+      <%= f.label :tienda_id, "Tienda (centro de costo)", class: "etiqueta" %>
+      <%= f.select :tienda_id, tiendas_filtro.map { |t| [ "#{t.nombre} · #{t.establecimiento}", t.id ] }, { include_blank: "Toda la empresa" }, class: "campo" %>
+    </div>
+  </div>
+  <div class="grid gap-4 sm:grid-cols-5">
+    <% [ [ :subtotal_exento, "Exento (L)" ], [ :subtotal_g15, "Gravado 15 % (L)" ], [ :isv15, "ISV 15 % (L)" ], [ :subtotal_g18, "Gravado 18 % (L)" ], [ :isv18, "ISV 18 % (L)" ] ].each do |campo, texto| %>
+      <div>
+        <%= f.label campo, texto, class: "etiqueta" %>
+        <%= f.text_field campo, class: "campo cifra text-right", inputmode: "decimal", placeholder: "0.00" %>
+      </div>
+    <% end %>
+  </div>
+  <p class="text-xs text-tenue">Sin CAI (recibo, planilla) el monto va en «Exento» y no lleva ISV. El total es la suma.</p>
+
+  <% if compra %>
+    <div>
+      <p class="etiqueta">Compras que cubre (las registró el bodeguero; su costo va sin ISV)</p>
+      <div class="flex max-h-64 flex-col gap-1 overflow-y-auto rounded-xl border border-borde p-3 text-sm" id="compras-por-facturar">
+        <% @compras.each do |c| %>
+          <label class="flex items-center gap-2">
+            <%= check_box_tag "compras[]", c.id, Array(params[:compras]).include?(c.id.to_s), id: "compra-#{c.id}", class: "size-4 rounded border-borde" %>
+            <span class="cifra"><%= l(c.created_at.in_time_zone(Reportes::Periodo::ZONA).to_date) %></span>
+            <span><%= c.proveedor %><%= " · #{c.referencia}" if c.referencia.present? %> · <%= c.bodega.tienda.nombre %></span>
+            <span class="ml-auto cifra"><%= lempiras(c.total_centavos) %></span>
+          </label>
+        <% end %>
+        <% if @compras.empty? %><p class="text-tenue">No hay compras sin factura.</p><% end %>
+      </div>
+    </div>
+  <% end %>
+
+  <div class="grid gap-4 sm:grid-cols-3">
+    <div>
+      <%= f.label :condicion, "Condición", class: "etiqueta" %>
+      <%= f.select :condicion, [ [ "Contado (se paga ahora)", "contado" ], [ "Crédito (cuenta por pagar)", "credito" ] ], {}, class: "campo" %>
+    </div>
+    <div class="sm:col-span-2">
+      <%= f.label :descripcion, "Descripción", class: "etiqueta" %>
+      <%= f.text_field :descripcion, class: "campo", maxlength: 300 %>
+    </div>
+  </div>
+  <fieldset class="grid gap-4 rounded-xl border border-borde p-4 sm:grid-cols-4" id="pago-contado">
+    <legend class="px-1 text-sm font-medium">Pago al contado</legend>
+    <div>
+      <%= label_tag "pago_medio", "Medio", class: "etiqueta" %>
+      <%= select_tag "pago[medio]", options_for_select([ [ "Banco", "banco" ], [ "Caja", "caja" ], [ "Caja chica", "caja_chica" ] ], params.dig(:pago, :medio)), class: "campo", id: "pago_medio" %>
+    </div>
+    <div>
+      <%= label_tag "pago_cuenta_bancaria_id", "Cuenta bancaria", class: "etiqueta" %>
+      <%= select_tag "pago[cuenta_bancaria_id]", options_for_select(@cuentas_bancarias.map { |c| [ c.etiqueta, c.id ] }, params.dig(:pago, :cuenta_bancaria_id)), include_blank: "—", class: "campo", id: "pago_cuenta_bancaria_id" %>
+    </div>
+    <div>
+      <%= label_tag "pago_sesion_caja_id", "De la gaveta de un turno (caja)", class: "etiqueta" %>
+      <%= select_tag "pago[sesion_caja_id]", options_for_select(@sesiones.map { |s| [ "#{s.caja.tienda.nombre} · #{s.caja.nombre}", s.id ] }, params.dig(:pago, :sesion_caja_id)), include_blank: "No", class: "campo", id: "pago_sesion_caja_id" %>
+    </div>
+    <div>
+      <%= label_tag "pago_referencia", "Referencia", class: "etiqueta" %>
+      <%= text_field_tag "pago[referencia]", params.dig(:pago, :referencia), class: "campo", maxlength: 80, id: "pago_referencia" %>
+    </div>
+  </fieldset>
+  <label class="flex items-center gap-2 text-sm">
+    <%= f.check_box :de_apertura, class: "size-4 rounded border-borde" %>
+    Saldo inicial: se debía antes del <%= l(empresa_contable.contabilidad_desde) %> (no lo ponga también en la partida de apertura)
+  </label>
+  <div class="flex flex-wrap gap-2">
+    <%= f.submit "Registrar y contabilizar", class: "boton-primario cursor-pointer" %>
+    <%= link_to "Cancelar", contabilidad_documentos_proveedor_path, class: "boton-secundario" %>
+  </div>
+<% end %>
