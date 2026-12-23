@@ -3,7 +3,7 @@
 #
 #   admin       todo: usuarios, CAI, tiendas, cajas, configuración, más lo de abajo
 #   supervisor  vender, abrir y cerrar cualquier caja de su tienda, anular facturas, notas de crédito,
-#               reportes y cifras de ventas, ver inventario, aprobar diferencias de cierre
+#               reportes y cifras de ventas, ver inventario, aprobar diferencias de cierre, autorizar descuentos
 #   cajero      vender, abrir y cerrar SU caja, ver productos y precios, reimprimir SUS facturas
 #               (no anula, no ve reportes ni cifras de ventas, no ajusta inventario)
 #   bodeguero   productos, compras, ajustes, traslados, kardex (no vende, no ve reportes ni cifras de ventas)
@@ -22,6 +22,7 @@ module Permisos
     operar_cajas_tienda:        %w[admin supervisor],                   # abrir y cerrar cualquier caja de su tienda
     registrar_movimientos_caja: %w[admin supervisor cajero],            # entradas y salidas del turno
     aprobar_diferencias_cierre: %w[admin supervisor],
+    autorizar_descuentos:       %w[admin supervisor],                   # con su PIN, el descuento que pasa del límite (Ventas::LimiteDescuento)
     # Fiscal
     ver_facturas:               %w[admin supervisor],
     reimprimir_facturas_propias: %w[admin supervisor cajero],           # fiscal: solo facturas de las sesiones de caja propias

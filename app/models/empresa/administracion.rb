@@ -10,6 +10,15 @@ module Empresa::Administracion
   # costo cifrado (Empresa#costo_en_clave); vacía, la etiqueta no ofrece el costo.
   CAMPOS_ETIQUETAS = %i[formato_etiqueta tamano_etiqueta clave_costo].freeze
 
+  # Límite de descuento (Admin::DescuentosController, Ventas::LimiteDescuento): % de la ganancia de la línea que se
+  # puede descontar sin autorización. Vacío (nil) = regla apagada.
+  CAMPOS_DESCUENTOS = %i[descuento_libre_pct].freeze
+
+  included do
+    validates :descuento_libre_pct, numericality: { only_integer: true, greater_than_or_equal_to: 0, less_than_or_equal_to: 100 },
+                                    allow_nil: true
+  end
+
   # Datos del Art. 10 num. 1 que faltan para facturar, según invoicehn (Issuer#missing_fields).
   # El RTN se revisa con Invoicehn::Rtn: sin él, invoicehn ni siquiera arma el emisor.
   def faltantes_emisor(tienda: nil)

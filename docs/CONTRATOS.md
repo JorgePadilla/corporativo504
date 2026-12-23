@@ -200,6 +200,14 @@ crea los `pagos` (efectivo con recibido y vuelto) y llama a `Inventario::Kardex.
 línea con la bodega de la caja (`caja.bodega`). Todo o nada. Una caja con la bodega inactiva no cobra
 (`Ventas::Error` antes de emitir).
 
+**Límite de descuento (`Ventas::Cobrar#cobrar!(autorizador: nil, pin: nil)`).** Con `empresas.descuento_libre_pct`
+puesto, antes de abrir la transacción `Ventas::Cobrar` revisa cada línea con `Ventas::LimiteDescuento`: si alguna pasa
+del límite libre, autoriza quien cobra si es admin o supervisor de la tienda; si no, `autorizador:` (Usuario) y su
+`pin:` (Usuario::PinAutorizacion, el intento fallido queda guardado aunque el cobro se rechace). Sin autorización,
+`Ventas::DescuentoRequiereAutorizacion` (subclase de `Ventas::Error`, con `lineas`). Nunca deja menos de L 1.00 por
+unidad (`Ventas::Error`). La autorización queda en `AutorizacionDescuento` (tenant, una por factura) en la misma
+transacción. Los argumentos nuevos son opcionales: quien llama sin ellos cobra igual que antes.
+
 **Idempotencia del cobro (`pagos.token_cobro`).** La pantalla de venta lleva un token por carga
 (`SecureRandom.urlsafe_base64(24)`, campo oculto `token_cobro`; uno nuevo también tras un rechazo) y
 `Ventas::Cobrar#cobrar!(token_cobro:)` lo guarda en el pago de la venta. Dentro de la transacción, si ya hay un pago

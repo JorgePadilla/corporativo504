@@ -132,6 +132,40 @@
       <input type="text" name="referencia" value="<%= datos[:referencia] %>" autocomplete="off" class="campo py-2 text-sm">
     </label>
 
+    <% if @descuento_por_autorizar %>
+      <%# Ventas::DescuentoRequiereAutorizacion: el descuento pasa del límite sin autorización (Ventas::LimiteDescuento). %>
+      <fieldset class="flex flex-col gap-2 rounded-xl border border-amber-300 bg-aviso-suave p-3 text-[13px] text-aviso" id="pos-autorizacion-descuento">
+        <legend class="sr-only">Autorización del descuento</legend>
+        <p class="font-semibold">Este descuento necesita autorización</p>
+        <ul class="list-disc pl-4">
+          <% @descuento_por_autorizar.lineas.each do |linea| %>
+            <li><%= linea.producto.nombre %>: descuento de <span class="cifra"><%= lempiras(linea.descuento) %></span>,
+              sin autorización hasta <span class="cifra"><%= lempiras(linea.libre) %></span></li>
+          <% end %>
+        </ul>
+        <% if @autorizadores.any? %>
+          <div class="grid grid-cols-[1fr_7rem] gap-2">
+            <label class="flex flex-col gap-1 text-xs text-texto">Autoriza
+              <select name="autoriza_id" class="campo py-1.5 text-sm" id="pos-autoriza">
+                <% @autorizadores.each do |persona| %>
+                  <option value="<%= persona.id %>" <%= "selected" if datos[:autoriza_id].to_s == persona.id.to_s %> <%= "disabled" unless persona.pin? %>>
+                    <%= persona.nombre %><%= " (sin PIN)" unless persona.pin? %>
+                  </option>
+                <% end %>
+              </select>
+            </label>
+            <label class="flex flex-col gap-1 text-xs text-texto">PIN
+              <input type="password" name="pin" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off"
+                     class="campo cifra py-1.5 text-sm" id="pos-pin">
+            </label>
+          </div>
+          <p class="text-xs">Quien autoriza escribe su PIN y se cobra de nuevo. Queda registrado quién autorizó.</p>
+        <% else %>
+          <p>No hay un administrador o supervisor que pueda autorizar en esta tienda. Baje el descuento o pida que uno cobre.</p>
+        <% end %>
+      </fieldset>
+    <% end %>
+
     <button type="submit" id="pos-cobrar" disabled
             class="pos-cobrar min-h-14 rounded-2xl bg-linear-135 from-primario to-indigo-700 font-display text-lg font-bold tracking-wide text-white disabled:cursor-not-allowed disabled:from-indigo-300 disabled:to-indigo-300"
             data-pos--venta-target="cobrar" data-turbo-submits-with="Cobrando…">

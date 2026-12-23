@@ -23,6 +23,13 @@
 #   )
 #   resultado.factura / .pago / .stock_negativo (existencias que quedaron < 0) / .repetida?
 #
+# Límite de descuento (docs/DECISIONES.md, 22 de diciembre de 2026): con empresas.descuento_libre_pct puesto, cada
+# línea puede descontar sin autorización hasta ese % de su ganancia (Ventas::LimiteDescuento) y nunca dejar menos de
+# L 1.00 por unidad. Si alguna pasa del límite, autoriza quien cobra si es admin o supervisor de la tienda; si no,
+# hay que pasar `autorizador:` (Usuario admin o supervisor activo de la empresa con esa tienda) y su `pin:`. Si no,
+# Ventas::DescuentoRequiereAutorizacion (con las líneas). El PIN se revisa antes de la transacción del cobro (un
+# intento fallido queda contado aunque el cobro se rechace) y la autorización queda en AutorizacionDescuento.
+#
 # El precio sale siempre del producto (nunca de la pantalla). Lanza Ventas::Error o Facturacion::Error con un
 # mensaje para el cajero; en ese caso no queda factura, ni pago, ni kardex, ni número consumido.
 # Una caja cuya bodega está inactiva no cobra (Ventas::Error antes de emitir: el kardex no la aceptaría).
@@ -65,19 +72,20 @@ class Ventas::Cobrar
   end
 
   def cobrar!(lineas:, forma:, cliente_documento: nil, cliente_nombre: nil, efectivo_recibido_centavos: nil,
-              referencia: nil, token_cobro: nil, serie_vista: nil, cotizacion: nil)
+              referencia: nil, token_cobro: nil, serie_vista: nil, cotizacion: nil, autorizador: nil, pin: nil)
     token_cobro = Pago.normalizar_token_cobro(token_cobro)
     ActsAsTenant.with_tenant(sesion_caja.empresa) do
       verificar_cotizacion_empresa!(cotizacion) if cotizacion
       lineas = verificar_lineas!(lineas)
       verificar_bodega!
+      autorizacion = autorizar_descuentos!(lineas, autorizador:, pin:)
       forma = forma.to_s
       pedido = { lineas: lineas, forma: forma, documento: Cliente.documento_de_venta(cliente_documento),
                  nombre: cliente_nombre, efectivo_recibido_centavos: efectivo_recibido_centavos, referencia: referencia }
 
       begin
         cobrar_en_transaccion!(pedido, cliente_documento:, cliente_nombre:, efectivo_recibido_centavos:, referencia:,
-                               token_cobro:, serie_vista:, cotizacion:)
+                               token_cobro:, serie_vista:, cotizacion:, autorizacion:)
       rescue ActiveRecord::RecordNotUnique
         # Otro envío con el mismo token guardó su pago primero: es el mismo cobro.
         raise unless token_cobro && (repetida = venta_con_token(token_cobro, pedido))
@@ -89,7 +97,7 @@ class Ventas::Cobrar
 
   private
     def cobrar_en_transaccion!(pedido, cliente_documento:, cliente_nombre:, efectivo_recibido_centavos:, referencia:,
-                               token_cobro:, serie_vista:, cotizacion: nil)
+                               token_cobro:, serie_vista:, cotizacion: nil, autorizacion: nil)
       lineas = pedido[:lineas]
       forma = pedido[:forma]
       Factura.transaction do
@@ -107,6 +115,9 @@ class Ventas::Cobrar
                             referencia: referencia, token_cobro: token_cobro)
         negativas = lineas.flat_map { |linea| descontar_stock!(factura, linea) }
         cotizacion_abierta&.facturar!(factura)
+        if autorizacion
+          AutorizacionDescuento.create!(factura: factura, usuario: usuario, **autorizacion)
+        end
         Resultado.new(factura: factura, pago: pago, stock_negativo: negativas.reverse.uniq(&:id).reverse, repetida: false)
       end
     end
@@ -191,6 +202,59 @@ class Ventas::Cobrar
           descuento_centavos: descuento }
       end
     end
+
+    # Límite de descuento (Ventas::LimiteDescuento). nil si nada pasa del límite libre (o la regla está apagada);
+    # si alguna línea pasa, { autorizado_por:, porcentaje: } para AutorizacionDescuento. Ver el encabezado.
+    def autorizar_descuentos!(lineas, autorizador:, pin:)
+      limite = Ventas::LimiteDescuento.de(sesion_caja.empresa)
+      return unless limite.activo?
+
+      revisadas = lineas.map do |linea|
+        limite.linea(producto: linea[:producto], cantidad_milesimas: linea[:cantidad_milesimas],
+                     descuento_centavos: linea[:descuento_centavos], costo_unit_centavos: costo_unitario(linea[:producto]))
+      end
+      if (bajo = revisadas.find(&:bajo_piso?))
+        raise Ventas::Error, "El descuento de #{bajo.producto.nombre} deja menos de " \
+                             "#{Dinero.lempiras(Ventas::LimiteDescuento::PISO_POR_UNIDAD_CENTAVOS)} por unidad: " \
+                             "lo más que se puede descontar es #{Dinero.lempiras(bajo.maximo)}."
+      end
+      excedidas = revisadas.select(&:requiere_autorizacion?)
+      return if excedidas.empty?
+
+      { autorizado_por: quien_autoriza!(excedidas, autorizador, pin), porcentaje: limite.porcentaje }
+    end
+
+    def quien_autoriza!(excedidas, autorizador, pin)
+      return usuario if puede_autorizar?(usuario)
+      raise Ventas::DescuentoRequiereAutorizacion.new(excedidas) if autorizador.nil?
+      unless autorizador.id != usuario.id && puede_autorizar?(autorizador)
+        raise Ventas::DescuentoRequiereAutorizacion.new(excedidas, "#{autorizador.nombre} no puede autorizar descuentos en esta tienda.")
+      end
+
+      case autorizador.verificar_pin(pin)
+      when :ok then autorizador
+      when :sin_pin
+        raise Ventas::DescuentoRequiereAutorizacion.new(excedidas, "#{autorizador.nombre} todavía no tiene PIN de autorización (lo pone en Mi PIN).")
+      when :bloqueado
+        raise Ventas::DescuentoRequiereAutorizacion.new(
+          excedidas, "El PIN de #{autorizador.nombre} está bloqueado por intentos fallidos: espere " \
+                     "#{Usuario::PinAutorizacion::PIN_BLOQUEO.in_minutes.to_i} minutos o pida a otra persona."
+        )
+      else raise Ventas::DescuentoRequiereAutorizacion.new(excedidas, "PIN incorrecto.")
+      end
+    end
+
+    # Admin o supervisor activo de esta empresa, con todas las tiendas o con la de la caja.
+    def puede_autorizar?(persona)
+      return false unless persona&.activo?
+
+      membresia = Membresia.activas.find_by(usuario_id: persona.id, empresa_id: sesion_caja.empresa_id)
+      membresia.present? && (membresia.tienda_id.nil? || membresia.tienda_id == caja.tienda_id) &&
+        Permisos.permite?(membresia.rol, :autorizar_descuentos)
+    end
+
+    # El costo que guardará la línea (fiscal): la receta en un servicio, el costo promedio en un bien.
+    def costo_unitario(producto) = producto.servicio? ? producto.costo_receta_centavos(receta(producto)) : producto.costo_centavos
 
     def adquirente(documento, nombre)
       nombre = nombre.to_s.strip.presence

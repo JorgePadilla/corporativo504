@@ -1,0 +1,46 @@
+<% content_for :title, "Mi PIN de autorización" %>
+<%= render PageHeaderComponent.new(titulo: "Mi PIN de autorización",
+                                   subtitulo: "Con este PIN autoriza, en la caja de otra persona, un descuento que pasa del límite") %>
+
+<div class="grid gap-6 lg:grid-cols-[minmax(0,28rem)_1fr]">
+  <%= form_with model: @usuario, scope: :usuario, url: pos_pin_path, method: :patch,
+        class: "tarjeta animate-entra flex flex-col gap-4 p-6", id: "form-pin" do |f| %>
+    <% if @usuario.errors.any? %>
+      <div class="rounded-xl border border-red-200 bg-error-suave p-3 text-sm text-error" role="alert" id="errores-pin">
+        <% @usuario.errors.full_messages.each do |mensaje| %><p><%= mensaje %></p><% end %>
+      </div>
+    <% end %>
+    <p class="text-sm text-tenue" id="estado-pin">
+      <% if @usuario.pin_digest_in_database.present? %>
+        Ya tiene un PIN. Escriba uno nuevo para cambiarlo.
+      <% else %>
+        Todavía no tiene PIN: mientras no lo ponga, no aparece en la lista de quién autoriza.
+      <% end %>
+    </p>
+    <div>
+      <%= f.label :pin, "PIN nuevo (4 a 6 dígitos)", class: "etiqueta" %>
+      <%= f.password_field :pin, value: nil, class: "campo cifra", inputmode: "numeric", pattern: "[0-9]*", maxlength: 6,
+                           autocomplete: "off", required: true %>
+    </div>
+    <div>
+      <%= f.label :pin_confirmation, "Repita el PIN", class: "etiqueta" %>
+      <%= f.password_field :pin_confirmation, value: nil, class: "campo cifra", inputmode: "numeric", pattern: "[0-9]*",
+                           maxlength: 6, autocomplete: "off", required: true %>
+    </div>
+    <div>
+      <%= label_tag "usuario_clave_actual", "Su contraseña actual", class: "etiqueta" %>
+      <%= password_field_tag "usuario[clave_actual]", nil, id: "usuario_clave_actual", class: "campo",
+                             autocomplete: "current-password", required: true %>
+    </div>
+    <%= f.submit "Guardar PIN", class: "boton-primario self-start" %>
+  <% end %>
+
+  <section class="tarjeta animate-entra flex flex-col gap-2 p-6 text-sm text-tenue">
+    <h2 class="font-display text-lg font-semibold text-texto">Cómo funciona</h2>
+    <p>Si el administrador puso un límite de descuento, un cajero solo puede descontar hasta ese porcentaje de la
+      ganancia. Para dar más, usted escoge su nombre en la caja y escribe su PIN; queda registrado que usted autorizó.</p>
+    <p>Después de <%= Usuario::PinAutorizacion::PIN_INTENTOS %> intentos fallidos el PIN se bloquea
+      <%= Usuario::PinAutorizacion::PIN_BLOQUEO.in_minutes.to_i %> minutos.</p>
+    <p>Cuando usted mismo cobra, no necesita PIN.</p>
+  </section>
+</div>

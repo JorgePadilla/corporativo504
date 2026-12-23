@@ -8,6 +8,8 @@ scope "pos", module: "pos", as: "pos" do
   post "cajas/:caja_id/cobros", to: "cobros#create", as: :cobros
   post "cajas/:caja_id/cotizaciones", to: "cotizaciones#create", as: :caja_cotizaciones
   get "clientes", to: "clientes#index", as: :clientes
+  # Mi PIN de autorización (admin y supervisor): autoriza descuentos que pasan del límite en la caja de otro.
+  resource :pin, only: %i[show update]
 
   resources :cotizaciones, only: %i[index show] do
     member do

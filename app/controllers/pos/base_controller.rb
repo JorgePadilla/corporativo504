@@ -117,6 +117,7 @@ class Pos::BaseController < ApplicationController
         efectivo_recibido: texto_param(:efectivo_recibido),
         referencia: texto_param(:referencia),
         cotizacion_id: texto_param(:cotizacion_id),
+        autoriza_id: texto_param(:autoriza_id),
         dias_vigencia: texto_param(:dias_vigencia),
         notas_cotizacion: texto_param(:notas_cotizacion)
       }.compact

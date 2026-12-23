@@ -43,6 +43,11 @@
         <dt class="text-tenue">Importe gravado 18 %</dt><dd class="text-right"><%= lempiras(@factura.subtotal_g18_centavos) %></dd>
       <% end %>
       <dt class="text-tenue">Descuentos y rebajas</dt><dd class="text-right"><%= lempiras(@factura.descuento_centavos) %></dd>
+      <% if @autorizacion_descuento %>
+        <dt class="col-span-2 text-xs text-aviso" id="descuento-autorizado">Descuento autorizado por
+          <strong><%= @autorizacion_descuento.autorizado_por.nombre %></strong>
+          (pasó del <%= @autorizacion_descuento.porcentaje %> % de la ganancia)</dt>
+      <% end %>
       <% if @factura.isv15_centavos.positive? %>
         <dt class="text-tenue">ISV 15 %</dt><dd class="text-right"><%= lempiras(@factura.isv15_centavos) %></dd>
       <% end %>

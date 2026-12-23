@@ -94,7 +94,7 @@
   | Rol | Puede |
   |---|---|
   | admin | todo: usuarios, CAI, tiendas, cajas, configuración, más lo de abajo |
-  | supervisor | vender, abrir y cerrar cualquier caja de su tienda, anular facturas, notas de crédito, reportes y cifras de ventas, ver inventario, aprobar diferencias de cierre (de turnos ajenos) |
+  | supervisor | vender, abrir y cerrar cualquier caja de su tienda, anular facturas, notas de crédito, reportes y cifras de ventas, ver inventario, aprobar diferencias de cierre (de turnos ajenos), autorizar con su PIN descuentos que pasan del límite |
   | cajero | vender, abrir y cerrar **su** caja, ver productos y precios, reimprimir **sus** facturas (no anula, no ve reportes ni cifras de ventas, no ajusta inventario) |
   | bodeguero | productos, compras, ajustes, traslados, kardex (no vende, no ve reportes ni cifras de ventas) |
 
@@ -243,4 +243,12 @@
 - **Por qué:** lo pidió el cliente de la llantera. Confundía a los cajeros en cada cobro, y el ticket de entrenamiento salía con el CAI y el rango reales de la caja sin quedar registrado: en papel no se distinguía de una factura válida.
 - **Datos viejos:** las tiendas que tenían `{"demo" => true}` en `tiendas.modulos` conservan la llave, pero nada la lee (no hace falta migración).
 - **Para practicar** se usa una cuenta demo (sección "Cuentas demo en producción"), cuyo CAI dice `DEMO-SIN-VALOR-FISCAL`.
+
+## Límite de descuento por ganancia con autorización por PIN (22 de diciembre de 2026)
+- **Regla (la pidió el cliente de la llantera):** el admin pone en Administración → Descuentos un porcentaje de la ganancia (`empresas.descuento_libre_pct`). En cada línea, cualquiera que vende puede descontar sin autorización hasta ese porcentaje de la ganancia de la línea. Más que eso lo autoriza un administrador o supervisor: si él mismo cobra, sin más; si cobra un cajero, el autorizador escoge su nombre en la caja y escribe su PIN. Con autorización se puede vender incluso bajo costo, pero cada unidad queda en **por lo menos L 1.00** (nunca gratis).
+- **Ganancia sin ISV:** precio sin ISV (el precio del catálogo lleva ISV) menos el costo (costo promedio del producto; en un servicio, el costo de su receta). El límite se convierte de vuelta a lempiras con ISV, que es como el cajero escribe el descuento. Ejemplo al 50 %: costo L 100.00, precio L 180.00 con ISV 15 % → precio sin ISV L 156.52, ganancia L 56.52 → sin autorización hasta L 32.49. La fórmula está en un solo lugar: `Ventas::LimiteDescuento`.
+- **Apagada por omisión** (`NULL`): encenderla para todas las empresas a la vez cambiaría el cobro de un día para otro sin que nadie tuviera PIN. Apagada, el descuento va de 0 al valor de la línea, como antes.
+- **PIN:** cada admin o supervisor pone el suyo (4 a 6 dígitos, cifrado) en "Mi PIN de autorización", con su contraseña. Cinco intentos fallidos lo bloquean 15 minutos. Solo cuenta un admin o supervisor activo de la empresa, con todas las tiendas o con la de la caja.
+- **Registro:** la factura es un documento fiscal que no cambia después de emitida, así que quién autorizó va en `autorizaciones_descuento` (una por factura) y se ve en el detalle de la factura, no en la impresa.
+- **Cotizaciones:** al guardarlas no se revisa el límite; se revisa al cobrarlas en caja.
 

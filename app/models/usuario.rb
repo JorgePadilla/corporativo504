@@ -1,6 +1,7 @@
 # Global (sin empresa_id): un correo para todo el sistema. Ver Membresia.
 class Usuario < ApplicationRecord
   include Usuario::Administracion
+  include Usuario::PinAutorizacion
 
   CLAVE_MINIMA = 8
 

@@ -5,7 +5,7 @@ class PermisosTest < ActiveSupport::TestCase
   ESPERADO = {
     "admin" => Permisos.acciones,
     "supervisor" => %i[ver_panel ver_productos vender operar_caja_propia operar_cajas_tienda registrar_movimientos_caja
-                       aprobar_diferencias_cierre ver_facturas reimprimir_facturas_propias anular_facturas
+                       aprobar_diferencias_cierre autorizar_descuentos ver_facturas reimprimir_facturas_propias anular_facturas
                        emitir_notas_credito ver_inventario ver_kardex imprimir_etiquetas contar_inventario usar_caja_chica
                        ver_reportes ver_ventas],
     "cajero" => %i[ver_panel ver_productos vender operar_caja_propia registrar_movimientos_caja

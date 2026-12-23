@@ -1,5 +1,11 @@
 <% content_for :title, "Punto de venta" %>
-<%= render PageHeaderComponent.new(titulo: "Punto de venta", subtitulo: "Escoja la caja en la que va a vender") %>
+<%= render PageHeaderComponent.new(titulo: "Punto de venta", subtitulo: "Escoja la caja en la que va a vender") do |c| %>
+  <% if policy([ :pos, :pin ]).show? %>
+    <% c.with_acciones do %>
+      <%= link_to "Mi PIN de autorización", pos_pin_path, class: "boton-secundario", id: "enlace-mi-pin" %>
+    <% end %>
+  <% end %>
+<% end %>
 
 <% if @cajas.empty? %>
   <%= render EstadoVacioComponent.new(titulo: "No hay cajas", descripcion: "Su tienda todavía no tiene cajas activas. El administrador las registra.") %>
