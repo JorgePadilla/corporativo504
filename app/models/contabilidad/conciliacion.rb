@@ -33,7 +33,7 @@ module Contabilidad
 
     def verificaciones
       @verificaciones ||= ActsAsTenant.with_tenant(empresa) do
-        [ partida_doble, completitud, ventas, isv, inventario, valuacion, caja, caja_chica, recibos ].compact
+        [ partida_doble, completitud, ventas, isv, inventario, valuacion, caja, caja_chica, recibos, *verificaciones_de_bancos ].compact
       end
     end
 
@@ -213,6 +213,44 @@ module Contabilidad
         facturados = ::Pago.joins(:factura).where.not(recibo_id: nil).where(facturas: { created_at: ...instante })
                            .where("facturas.anulada_at IS NULL OR facturas.anulada_at >= ?", instante).select(:recibo_id)
         relacion.where.not(id: facturados).to_a
+      end
+
+      # Fase 4 (bancos): avisos de toda la empresa (no bloquean el cierre del mes; con filtro de tienda no aplican).
+      def verificaciones_de_bancos = tienda ? [] : [ tarjetas, bancos ]
+
+      # Tarjetas por liquidar en libros = saldo de apertura + cobros con tarjeta del POS (facturas, recibos, notas de
+      # crédito y sus anulaciones) − lo que el banco ya liquidó (neto + comisión). Aviso: una partida manual lo mueve.
+      def tarjetas
+        hasta = hasta_at
+        facturas = ::Pago.joins(:factura).where(forma: "tarjeta", recibo_id: nil)
+        cobradas = facturas.merge(::Factura.factura).where(facturas: { created_at: desde_at...hasta }).sum(:monto_centavos) -
+                   facturas.merge(::Factura.factura).where(facturas: { anulada_at: desde_at...hasta }).sum(:monto_centavos)
+        devueltas = facturas.merge(::Factura.nota_credito).where(facturas: { created_at: desde_at...hasta }).sum(:monto_centavos) -
+                    facturas.merge(::Factura.nota_credito).where(facturas: { anulada_at: desde_at...hasta }).sum(:monto_centavos)
+        recibos = ::Recibo.where(forma: "tarjeta")
+        con_recibo = recibos.where(created_at: desde_at...hasta).sum(:total_centavos) - recibos.where(anulado_at: desde_at...hasta).sum(:total_centavos)
+        liquidaciones = ::MovimientoBancario.tipo_liquidacion_tarjetas.where(fecha: ..fin)
+        liquidado = liquidaciones.sum("monto_centavos + comision_centavos") -
+                    liquidaciones.where(anulado_at: ...hasta).sum("monto_centavos + comision_centavos")
+        apertura = saldo(:tarjetas_por_liquidar, Partida.contabilizadas.tipo_apertura, tienda: nil)
+        esperado = apertura + cobradas - devueltas + con_recibo - liquidado
+        libros = saldo(:tarjetas_por_liquidar, Partida.contabilizadas.where(fecha: ..fin), tienda: nil)
+        return nil if [ apertura, cobradas, devueltas, con_recibo, liquidado, libros ].all?(&:zero?)
+
+        detalle = [ "Cobros con tarjeta #{Dinero.lempiras(cobradas + con_recibo - devueltas)}, liquidado por el banco #{Dinero.lempiras(liquidado)}" ]
+        Verificacion.new(clave: :tarjetas, titulo: "Tarjetas por liquidar = cobros con tarjeta − liquidaciones del banco",
+                         estado: estado(esperado == libros, aviso: true), esperado: esperado, contabilizado: libros, detalle: detalle)
+      end
+
+      # Cada cuenta bancaria con saldo o movimientos: conciliada (cerrada) al último día del mes.
+      def bancos
+        cuentas = ::CuentaBancaria.en_orden.to_a.select { |c| c.saldo_libros(hasta: fin).nonzero? || c.movimientos.where(fecha: ini..fin).exists? }
+        return nil if cuentas.empty?
+
+        sin_conciliar = cuentas.reject { |c| c.conciliaciones.cerradas.exists?(fecha_corte: fin) }
+        detalle = sin_conciliar.map { |c| "#{c.etiqueta}: sin conciliación cerrada al #{I18n.l(fin)} (libros #{Dinero.lempiras(c.saldo_libros(hasta: fin))})" }
+        Verificacion.new(clave: :bancos, titulo: "Cuentas bancarias conciliadas al cierre del mes", estado: estado(sin_conciliar.empty?, aviso: true),
+                         esperado: cuentas.size, contabilizado: cuentas.size - sin_conciliar.size, detalle: detalle)
       end
 
       def kardex_de(tienda) = ::MovimientoInventario.where(bodega_id: ::Bodega.where(tienda_id: tienda.id).select(:id))

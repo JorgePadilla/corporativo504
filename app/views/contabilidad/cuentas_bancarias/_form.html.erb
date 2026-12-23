@@ -1,0 +1,32 @@
+<%# Cuenta bancaria. Al crearla: banco y número (fijos después); nombre, activa y "recibe transferencias" se editan. %>
+<%= form_with model: cuenta, scope: :cuenta_bancaria, url: url, method: (cuenta.persisted? ? :patch : :post),
+      class: "tarjeta animate-entra flex flex-col gap-4 p-6", id: "form-cuenta-bancaria" do |f| %>
+  <%= render "contabilidad/errores", modelo: cuenta %>
+  <div class="grid gap-4 sm:grid-cols-3">
+    <% if cuenta.new_record? %>
+      <div>
+        <%= f.label :banco, "Banco", class: "etiqueta" %>
+        <%= f.text_field :banco, class: "campo", required: true, maxlength: 80, placeholder: "Ej. Banco Atlántida" %>
+      </div>
+      <div>
+        <%= f.label :numero, "Número de cuenta", class: "etiqueta" %>
+        <%= f.text_field :numero, class: "campo cifra", required: true, maxlength: 40 %>
+      </div>
+    <% end %>
+    <div>
+      <%= f.label :nombre, "Nombre (opcional)", class: "etiqueta" %>
+      <%= f.text_field :nombre, class: "campo", maxlength: 120, placeholder: "Ej. Cuenta de cheques" %>
+    </div>
+  </div>
+  <label class="flex items-center gap-2 text-sm">
+    <%= f.check_box :recibe_transferencias, { checked: cuenta.persisted? && cuenta.recibe_transferencias?, class: "size-4 rounded border-borde" }, "1", "0" %>
+    Recibe los cobros por transferencia del POS
+  </label>
+  <% if cuenta.persisted? %>
+    <label class="flex items-center gap-2 text-sm"><%= f.check_box :activa, class: "size-4 rounded border-borde" %> Activa</label>
+  <% end %>
+  <div class="flex flex-wrap gap-2">
+    <%= f.submit "Guardar", class: "boton-primario cursor-pointer" %>
+    <%= link_to "Cancelar", (cuenta.persisted? ? contabilidad_cuenta_bancaria_path(cuenta) : contabilidad_cuentas_bancarias_path), class: "boton-secundario" %>
+  </div>
+<% end %>

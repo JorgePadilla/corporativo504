@@ -1,0 +1,42 @@
+<% content_for :title, "Conciliar #{@cuenta.etiqueta}" %>
+<%= render PageHeaderComponent.new(titulo: "Conciliación bancaria", subtitulo: "#{@cuenta.etiqueta} · marque lo que aparece en el estado de cuenta") %>
+
+<%= form_with model: @conciliacion, scope: :conciliacion_bancaria, url: contabilidad_cuenta_bancaria_conciliaciones_bancarias_path(@cuenta), method: :post,
+      class: "tarjeta animate-entra flex flex-col gap-4 p-6", id: "form-conciliacion" do |f| %>
+  <%= render "contabilidad/errores", modelo: @conciliacion %>
+  <div class="grid gap-4 sm:grid-cols-3">
+    <div>
+      <%= f.label :fecha_corte, "Fecha de corte", class: "etiqueta" %>
+      <%= f.date_field :fecha_corte, class: "campo", required: true %>
+    </div>
+    <div>
+      <%= f.label :saldo_estado_cuenta, "Saldo del estado de cuenta (L)", class: "etiqueta" %>
+      <%= f.text_field :saldo_estado_cuenta, class: "campo cifra text-right", inputmode: "decimal", required: true %>
+    </div>
+    <div>
+      <%= f.label :notas, "Notas", class: "etiqueta" %>
+      <%= f.text_field :notas, class: "campo", maxlength: 1000 %>
+    </div>
+  </div>
+  <div class="overflow-x-auto">
+    <table class="w-full text-sm" id="pendientes-conciliacion">
+      <thead><tr class="text-left text-tenue"><th class="py-2 pr-2">En el estado</th><th class="py-2 pr-2">Fecha</th><th class="py-2 pr-2">Movimiento</th><th class="py-2 text-right">Monto</th></tr></thead>
+      <tbody>
+        <% @pendientes.each do |m| %>
+          <tr class="border-t border-borde">
+            <td class="py-2 pr-2"><%= check_box_tag "conciliados[]", m.id, m.conciliacion_bancaria_id.present?, id: "conciliado-#{m.id}", class: "size-4 rounded border-borde" %></td>
+            <td class="py-2 pr-2 cifra"><%= Reportes::Formato.fecha(m.fecha) %></td>
+            <td class="py-2 pr-2"><%= translate("contabilidad.tipos_movimiento_bancario.#{m.tipo}") %> · <%= m.descripcion %></td>
+            <td class="py-2 text-right cifra"><%= lempiras(m.efecto_en_banco) %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+    <% if @pendientes.empty? %><p class="py-2 text-sm text-tenue">No hay movimientos por conciliar hasta la fecha de corte.</p><% end %>
+  </div>
+  <p class="text-xs text-tenue">Lo no marcado queda en tránsito. Los cobros por transferencia del POS ya están en el saldo en libros.</p>
+  <div class="flex flex-wrap gap-2">
+    <%= f.submit "Guardar y calcular", class: "boton-primario cursor-pointer" %>
+    <%= link_to "Cancelar", contabilidad_cuenta_bancaria_path(@cuenta), class: "boton-secundario" %>
+  </div>
+<% end %>

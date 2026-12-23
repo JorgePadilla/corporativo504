@@ -1,0 +1,58 @@
+<% content_for :title, translate("contabilidad.tipos_movimiento_bancario.#{@movimiento.tipo}") %>
+<% tipo = @movimiento.tipo %>
+<%= render PageHeaderComponent.new(titulo: translate("contabilidad.tipos_movimiento_bancario.#{tipo}"), subtitulo: "#{@cuenta.etiqueta} · se contabiliza al guardar") %>
+
+<%= form_with model: @movimiento, scope: :movimiento_bancario, url: contabilidad_cuenta_bancaria_movimientos_bancarios_path(@cuenta),
+      class: "tarjeta animate-entra flex flex-col gap-4 p-6", id: "form-movimiento-bancario" do |f| %>
+  <%= render "contabilidad/errores", modelo: @movimiento %>
+  <%= f.hidden_field :tipo %>
+  <div class="grid gap-4 sm:grid-cols-3">
+    <div>
+      <%= f.label :fecha, "Fecha", class: "etiqueta" %>
+      <%= f.date_field :fecha, class: "campo", required: true, min: empresa_contable.contabilidad_desde&.iso8601, max: Reportes::Periodo.hoy.iso8601 %>
+    </div>
+    <div>
+      <%= f.label :monto, (tipo == "liquidacion_tarjetas" ? "Neto depositado (L)" : "Monto (L)"), class: "etiqueta" %>
+      <%= f.text_field :monto, class: "campo cifra text-right", inputmode: "decimal", required: true, placeholder: "0.00" %>
+    </div>
+    <% if tipo == "liquidacion_tarjetas" %>
+      <div>
+        <%= f.label :comision, "Comisión del banco (L)", class: "etiqueta" %>
+        <%= f.text_field :comision, class: "campo cifra text-right", inputmode: "decimal", placeholder: "0.00" %>
+      </div>
+    <% end %>
+  </div>
+  <% if tipo == "deposito_caja" %>
+    <div class="grid gap-4 sm:grid-cols-2">
+      <div>
+        <%= f.label :tienda_id, "Tienda", class: "etiqueta" %>
+        <%= f.select :tienda_id, tiendas_filtro.map { |t| [ "#{t.nombre} · #{t.establecimiento}", t.id ] }, {}, class: "campo" %>
+      </div>
+      <div>
+        <%= f.label :sesion_caja_id, "Sale de la gaveta de un turno abierto (opcional)", class: "etiqueta" %>
+        <%= f.select :sesion_caja_id, @sesiones.map { |s| [ "#{s.caja.tienda.nombre} · #{s.caja.nombre} (abierta #{l(s.abierta_at.in_time_zone(Reportes::Periodo::ZONA), format: "%-d/%m %H:%M")})", s.id ] },
+                     { include_blank: "No: efectivo de cierres anteriores" }, class: "campo" %>
+      </div>
+    </div>
+    <p class="text-xs text-tenue">Desde un turno abierto se registra además la salida de la gaveta (cuenta en el cierre del turno).</p>
+  <% elsif MovimientoBancario::CON_CONTRAPARTIDA.include?(tipo) %>
+    <div>
+      <%= f.label :cuenta_contrapartida_id, "Contrapartida", class: "etiqueta" %>
+      <%= f.select :cuenta_contrapartida_id, @cuentas.map { |c| [ c.etiqueta, c.id ] }, { include_blank: "—" }, class: "campo", required: true %>
+    </div>
+  <% end %>
+  <div class="grid gap-4 sm:grid-cols-3">
+    <div class="sm:col-span-2">
+      <%= f.label :descripcion, "Descripción", class: "etiqueta" %>
+      <%= f.text_field :descripcion, class: "campo", required: true, maxlength: 300 %>
+    </div>
+    <div>
+      <%= f.label :referencia, "Referencia (boleta, documento)", class: "etiqueta" %>
+      <%= f.text_field :referencia, class: "campo", maxlength: 80 %>
+    </div>
+  </div>
+  <div class="flex flex-wrap gap-2">
+    <%= f.submit "Registrar y contabilizar", class: "boton-primario cursor-pointer" %>
+    <%= link_to "Cancelar", contabilidad_cuenta_bancaria_path(@cuenta), class: "boton-secundario" %>
+  </div>
+<% end %>

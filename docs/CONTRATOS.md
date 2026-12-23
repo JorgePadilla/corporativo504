@@ -593,3 +593,9 @@ docs/DECISIONES.md ("Módulo de contabilidad").
     `POST /contabilidad/periodos/:id/cerrar` y `reabrir`, `diario?vista=resumido` (también `.xlsx`).
   - `CajaChica`: con la contabilidad de la empresa, `fondo_centavos` no cambia en un update (ajuste o reposición).
   - Pruebas: `barrer!(empresa)`, `partida_de(origen, evento)`, `asientos(partida)`, `saldo_enlace(empresa, clave, tienda:, sesion:)`.
+- Fase 4 (esquema `20261224000030_create_bancos.rb`): `cuentas_bancarias`, `movimientos_bancarios` (no cambian ni se
+  borran salvo conciliar y anular, triggers) y `conciliaciones_bancarias`. `CuentaBancaria.abrir!`, `MovimientoBancario.registrar!`
+  (partida en la misma transacción, origen `MovimientoBancario`, eventos `registro`/`anulacion`), `ConciliacionBancaria.preparar`.
+  Un documento que deja su propio `MovimientoCaja` (reposición de caja chica, depósito al banco...) se agrega a
+  `Contabilidad::Fuentes::MovimientoDeCaja::LIGADOS` para que el barrido no lo contabilice dos veces. Rutas bajo
+  `/contabilidad/bancos`; política `Contabilidad::BancoPolicy` (`gestionar_bancos`).

@@ -1,0 +1,59 @@
+<% content_for :title, @cuenta.etiqueta %>
+<% gestiona = policy([ :contabilidad, :banco ]).create? %>
+<%= render PageHeaderComponent.new(titulo: @cuenta.etiqueta, subtitulo: "#{@cuenta.nombre} · #{@cuenta.cuenta_contable.etiqueta}") do |c| %>
+  <% c.with_acciones do %>
+    <% if gestiona && @cuenta.activa? %>
+      <div class="flex flex-wrap gap-2" id="acciones-banco">
+        <% %w[deposito_caja liquidacion_tarjetas transferencia_recibida abono cargo retiro].each do |tipo| %>
+          <%= link_to "+ #{translate("contabilidad.tipos_movimiento_bancario.#{tipo}")}", new_contabilidad_cuenta_bancaria_movimiento_bancario_path(@cuenta, tipo: tipo),
+                      class: (tipo == "deposito_caja" ? "boton-primario" : "boton-secundario") %>
+        <% end %>
+        <%= link_to "Conciliar", new_contabilidad_cuenta_bancaria_conciliacion_bancaria_path(@cuenta), class: "boton-secundario" %>
+        <%= link_to "Editar", edit_contabilidad_cuenta_bancaria_path(@cuenta), class: "boton-secundario" %>
+      </div>
+    <% end %>
+  <% end %>
+<% end %>
+
+<section class="grid gap-4 sm:grid-cols-3" id="saldo-banco">
+  <%= render KpiCardComponent.new(titulo: "Saldo en libros", valor: lempiras(@cuenta.saldo_libros), detalle: "Partidas contabilizadas a la fecha", tono: :primario) %>
+  <%= render KpiCardComponent.new(titulo: "Sin conciliar", valor: @movimientos.count { |m| !m.anulado? && m.conciliacion_bancaria_id.nil? },
+                                  detalle: "Movimientos por marcar en una conciliación", tono: :acento) %>
+  <%= render KpiCardComponent.new(titulo: "Última conciliación", valor: (@conciliaciones.first ? l(@conciliaciones.first.fecha_corte) : "—"),
+                                  detalle: (@conciliaciones.first&.cerrada? ? "Cerrada" : (@conciliaciones.first ? "Abierta" : "Ninguna")), tono: :neutro) %>
+</section>
+
+<h2 class="mt-2 text-lg font-semibold">Movimientos</h2>
+<%= render TablaComponent.new(filas: @movimientos, id: "movimientos-banco", vacio: "Sin movimientos registrados.") do |t| %>
+  <% t.columna("Fecha") { |m| tag.span(Reportes::Formato.fecha(m.fecha), class: "cifra") } %>
+  <% t.columna("Tipo") { |m| translate("contabilidad.tipos_movimiento_bancario.#{m.tipo}") } %>
+  <% t.columna("Descripción") { |m| [ m.descripcion, m.referencia, m.tienda&.nombre, m.cuenta_contrapartida&.etiqueta ].compact.join(" · ") } %>
+  <% t.columna("Entrada", alinear: :derecha) { |m| lempiras(m.monto_centavos) if m.entrada? } %>
+  <% t.columna("Salida", alinear: :derecha) { |m| lempiras(m.monto_centavos) unless m.entrada? } %>
+  <% t.columna("Estado") do |m| %>
+    <% if m.anulado? %>
+      <%= render BadgeComponent.new(tono: :error).with_content("Anulado") %>
+    <% elsif m.conciliacion_bancaria %>
+      <%= render BadgeComponent.new(tono: :exito).with_content("Conciliado al #{l(m.conciliacion_bancaria.fecha_corte)}") %>
+    <% else %>
+      <%= render BadgeComponent.new(tono: :aviso).with_content("En tránsito") %>
+    <% end %>
+  <% end %>
+  <% t.columna("Acciones", alinear: :derecha) do |m| %>
+    <% if gestiona && !m.anulado? && !m.conciliacion_bancaria&.cerrada? %>
+      <%= form_with url: anular_contabilidad_movimiento_bancario_path(m), method: :post, class: "flex justify-end gap-1" do |f| %>
+        <%= f.text_field :motivo, class: "campo w-36 py-1 text-xs", placeholder: "Motivo", required: true, maxlength: 200 %>
+        <%= f.submit "Anular", class: "boton-secundario cursor-pointer py-1 text-xs", data: { turbo_confirm: "Se contabiliza una partida espejo. ¿Anular?" } %>
+      <% end %>
+    <% end %>
+  <% end %>
+<% end %>
+
+<h2 class="mt-2 text-lg font-semibold">Conciliaciones</h2>
+<%= render TablaComponent.new(filas: @conciliaciones, id: "conciliaciones-banco", vacio: "Sin conciliaciones.") do |t| %>
+  <% t.columna("Corte") { |c| link_to l(c.fecha_corte), contabilidad_cuenta_bancaria_conciliacion_bancaria_path(@cuenta, c), class: "cifra" } %>
+  <% t.columna("Estado de cuenta", alinear: :derecha) { |c| lempiras(c.saldo_estado_cuenta_centavos) } %>
+  <% t.columna("Libros", alinear: :derecha) { |c| lempiras(c.saldo_libros_centavos) } %>
+  <% t.columna("Diferencia", alinear: :derecha) { |c| lempiras(c.diferencia_centavos) } %>
+  <% t.columna("Estado") { |c| render BadgeComponent.new(tono: (c.cerrada? ? :exito : :aviso)).with_content(c.cerrada? ? "Cerrada" : "Abierta") } %>
+<% end %>
