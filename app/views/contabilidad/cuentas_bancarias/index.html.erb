@@ -1,0 +1,19 @@
+<% content_for :title, "Bancos" %>
+<%= render PageHeaderComponent.new(titulo: "Bancos", subtitulo: "Cuentas bancarias, depósitos, liquidación de tarjetas y conciliaciones") do |c| %>
+  <% c.with_acciones do %>
+    <% if policy([ :contabilidad, :banco ]).create? %>
+      <%= link_to "+ Cuenta bancaria", new_contabilidad_cuenta_bancaria_path, class: "boton-primario" %>
+    <% end %>
+  <% end %>
+<% end %>
+
+<%= render TablaComponent.new(filas: @cuentas, id: "cuentas-bancarias", vacio: "Aún no hay cuentas bancarias. Los cobros por transferencia van a «Bancos - cuenta principal».") do |t| %>
+  <% t.columna("Banco") { |cuenta| link_to cuenta.etiqueta, contabilidad_cuenta_bancaria_path(cuenta), class: "font-medium" } %>
+  <% t.columna("Nombre") { |cuenta| cuenta.nombre } %>
+  <% t.columna("Cuenta contable") { |cuenta| tag.span(cuenta.cuenta_contable.etiqueta, class: "cifra") } %>
+  <% t.columna("Estado") do |cuenta| %>
+    <%= render BadgeComponent.new(tono: (cuenta.activa? ? :exito : :neutro)).with_content(cuenta.activa? ? "Activa" : "Desactivada") %>
+    <% if cuenta.recibe_transferencias? %><%= render BadgeComponent.new(tono: :primario).with_content("Recibe transferencias") %><% end %>
+  <% end %>
+  <% t.columna("Saldo en libros", alinear: :derecha) { |cuenta| lempiras(cuenta.saldo_libros) } %>
+<% end %>

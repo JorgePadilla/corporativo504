@@ -1,0 +1,26 @@
+<% content_for :title, "Documentos de proveedores" %>
+<% registra = policy([ :contabilidad, :cuentas_por_pagar ]).registrar? %>
+<%= render PageHeaderComponent.new(titulo: "Documentos de proveedores", subtitulo: "Facturas de compra y de gastos (agua, luz, alquiler...) · #{Reportes::Formato.fecha(desde)} al #{Reportes::Formato.fecha(hasta)}") do |c| %>
+  <% c.with_acciones do %>
+    <% if registra %>
+      <div class="flex flex-wrap gap-2">
+        <%= link_to "+ Gasto", new_contabilidad_documento_proveedor_path(tipo: "gasto"), class: "boton-primario" %>
+        <%= link_to "+ Factura de compra", new_contabilidad_documento_proveedor_path(tipo: "compra_inventario"), class: "boton-secundario" %>
+      </div>
+    <% end %>
+  <% end %>
+<% end %>
+<%= render "contabilidad/filtros", url: contabilidad_documentos_proveedor_path, con_tienda: false %>
+<nav class="flex flex-wrap gap-2 text-sm" id="estados-documento">
+  <% [ [ "Todos", nil ], [ "Por pagar", "por_pagar" ], [ "Pagados", "pagados" ], [ "Anulados", "anulados" ] ].each do |texto, estado| %>
+    <%= link_to texto, contabilidad_documentos_proveedor_path(parametros_libro(estado: estado)), class: (@estado == estado ? "boton-primario" : "boton-secundario") %>
+  <% end %>
+</nav>
+<%= render TablaComponent.new(filas: @documentos, id: "documentos-proveedor", vacio: "Sin documentos en el rango.") do |t| %>
+  <% t.columna("Fecha") { |d| tag.span(Reportes::Formato.fecha(d.fecha_documento), class: "cifra") } %>
+  <% t.columna("Proveedor") { |d| link_to d.etiqueta, contabilidad_documento_proveedor_path(d), class: "font-medium" } %>
+  <% t.columna("Tipo") { |d| d.de_apertura? ? "Saldo inicial" : (d.tipo_gasto? ? d.categoria_gasto&.nombre : "Compra de inventario") } %>
+  <% t.columna("ISV", alinear: :derecha) { |d| lempiras(d.isv_centavos) if d.isv_centavos.positive? } %>
+  <% t.columna("Total", alinear: :derecha) { |d| lempiras(d.total_centavos) } %>
+  <% t.columna("Saldo", alinear: :derecha) { |d| d.anulado? ? tag.span("Anulado", class: "text-error") : lempiras(d.saldo_centavos) } %>
+<% end %>

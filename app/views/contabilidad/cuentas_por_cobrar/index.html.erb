@@ -1,0 +1,33 @@
+<% content_for :title, "Cuentas por cobrar" %>
+<% a = @antiguedad %>
+<%= render PageHeaderComponent.new(titulo: "Cuentas por cobrar", subtitulo: "Ventas al crédito y saldos iniciales: saldo por cliente y antigüedad, al #{l(@al)}") do |c| %>
+  <% c.with_acciones do %>
+    <div class="flex flex-wrap gap-2">
+      <% if policy([ :contabilidad, :cuentas_por_cobrar ]).registrar? %>
+        <%= link_to "+ Saldo inicial", new_contabilidad_cuenta_por_cobrar_path, class: "boton-secundario" %>
+      <% end %>
+      <%= link_to "Excel", contabilidad_cuentas_por_cobrar_path(format: :xlsx), class: "boton-secundario", data: { turbo: false } %>
+    </div>
+  <% end %>
+<% end %>
+
+<h2 class="text-lg font-semibold">Antigüedad por cliente</h2>
+<%= render TablaComponent.new(filas: a.filas, id: "antiguedad-cxc", vacio: "No hay saldos por cobrar.") do |t| %>
+  <% t.columna("Cliente") { |f| f.tercero } %>
+  <% t.columna("Cuentas", alinear: :derecha) { |f| f.documentos.size } %>
+  <% a.titulos.each_with_index do |titulo, i| %>
+    <% t.columna(titulo, alinear: :derecha) { |f| lempiras(f.tramos[i]) if f.tramos[i].nonzero? } %>
+  <% end %>
+  <% t.columna("Total", alinear: :derecha) { |f| tag.strong(lempiras(f.total)) } %>
+<% end %>
+<p class="text-sm" id="total-cxc">Total por cobrar: <strong class="cifra"><%= lempiras(a.total) %></strong>. Un saldo negativo es un saldo a favor del cliente (anticipo).</p>
+
+<h2 class="mt-2 text-lg font-semibold">Cuentas abiertas</h2>
+<%= render TablaComponent.new(filas: @abiertas, id: "cuentas-por-cobrar", vacio: "Ninguna.") do |t| %>
+  <% t.columna("Fecha") { |c| tag.span(Reportes::Formato.fecha(c.fecha), class: "cifra") } %>
+  <% t.columna("Cliente") { |c| link_to c.cliente_nombre, contabilidad_cuenta_por_cobrar_path(c), class: "font-medium" } %>
+  <% t.columna("Documento") { |c| tag.span(c.referencia, class: "cifra") } %>
+  <% t.columna("Vence") { |c| tag.span(Reportes::Formato.fecha(c.vencimiento), class: ("text-error" if c.vencimiento < @al)) } %>
+  <% t.columna("Monto", alinear: :derecha) { |c| lempiras(c.monto_centavos) } %>
+  <% t.columna("Saldo", alinear: :derecha) { |c| lempiras(c.saldo_centavos) } %>
+<% end %>

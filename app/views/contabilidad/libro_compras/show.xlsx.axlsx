@@ -1,0 +1,10 @@
+excel = Reportes::Excel.new(xlsx_package)
+excel.hoja("Libro de Compras", titulo: [ Current.empresa.nombre_visible, "Libro de Compras", l(mes_consulta, format: "%B de %Y").capitalize ]) do |hoja|
+  excel.encabezado(hoja, [ "Fecha", "Proveedor", "RTN", "CAI", "Número", "Comprobante", "Exento", "Gravado 15 %", "ISV 15 %", "Gravado 18 %", "ISV 18 %", "Total" ])
+  @documentos.each do |d|
+    excel.fila(hoja, [ Reportes::Formato.fecha(d.fecha_documento), d.proveedor_nombre, d.rtn, d.cai, d.numero, d.comprobante,
+                       excel.monto(d.subtotal_exento_centavos), excel.monto(d.subtotal_g15_centavos), excel.monto(d.isv15_centavos),
+                       excel.monto(d.subtotal_g18_centavos), excel.monto(d.isv18_centavos), excel.monto(d.total_centavos) ])
+  end
+  excel.fila(hoja, [ "Total", nil, nil, nil, nil, nil, *%i[subtotal_exento_centavos subtotal_g15_centavos isv15_centavos subtotal_g18_centavos isv18_centavos total_centavos].map { |c| excel.monto(@documentos.sum(&c)) } ], negrita: true)
+end

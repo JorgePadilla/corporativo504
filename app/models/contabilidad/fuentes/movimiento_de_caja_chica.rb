@@ -7,7 +7,9 @@ module Contabilidad
   module Fuentes
     class MovimientoDeCajaChica < Base
       def evento = "registro"
-      def alcance = ::MovimientoCajaChica.includes(caja_chica: :tienda, movimiento_caja: :sesion_caja)
+      # El gasto que deja un pago a proveedor por caja chica lo contabiliza el pago (PagoProveedor).
+      def alcance = ::MovimientoCajaChica.where.not(id: ::PagoProveedor.where.not(movimiento_caja_chica_id: nil).select(:movimiento_caja_chica_id))
+                                         .includes(caja_chica: :tienda, movimiento_caja: :sesion_caja)
 
       def asiento(movimiento)
         tienda = movimiento.caja_chica.tienda

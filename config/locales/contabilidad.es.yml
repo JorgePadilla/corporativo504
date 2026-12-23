@@ -12,3 +12,88 @@ es:
       ajuste: Ajuste
       cierre: Cierre
       reversion: Reversión
+    tipos_movimiento_bancario:
+      deposito_caja: Depósito de caja
+      liquidacion_tarjetas: Liquidación de tarjetas
+      transferencia_recibida: Transferencia recibida
+      abono: Abono del banco
+      cargo: Cargo del banco
+      retiro: Retiro
+  activerecord:
+    models:
+      cuenta_bancaria: { one: Cuenta bancaria, other: Cuentas bancarias }
+      movimiento_bancario: { one: Movimiento bancario, other: Movimientos bancarios }
+      conciliacion_bancaria: { one: Conciliación bancaria, other: Conciliaciones bancarias }
+      documento_proveedor: { one: Documento de proveedor, other: Documentos de proveedores }
+      pago_proveedor: { one: Pago a proveedor, other: Pagos a proveedores }
+      declaracion_isv: { one: Declaración de ISV, other: Declaraciones de ISV }
+      cuenta_por_cobrar: { one: Cuenta por cobrar, other: Cuentas por cobrar }
+      abono_cliente: { one: Abono de cliente, other: Abonos de clientes }
+    attributes:
+      cuenta_bancaria:
+        banco: Banco
+        numero: Número de cuenta
+        nombre: Nombre
+        cuenta_contable: Cuenta contable
+      movimiento_bancario:
+        cuenta_bancaria: Cuenta bancaria
+        fecha: Fecha
+        monto: Monto
+        monto_centavos: Monto
+        comision: Comisión
+        comision_centavos: Comisión
+        descripcion: Descripción
+        referencia: Referencia
+        cuenta_contrapartida: Contrapartida
+        tienda: Tienda
+        sesion_caja: Turno de caja
+      conciliacion_bancaria:
+        fecha_corte: Fecha de corte
+        saldo_estado_cuenta: Saldo del estado de cuenta
+        notas: Notas
+      documento_proveedor:
+        proveedor: Proveedor
+        proveedor_nombre: Nombre del proveedor
+        rtn: RTN
+        cai: CAI
+        numero: Número
+        fecha_documento: Fecha
+        fecha_vencimiento: Vencimiento
+        tipo: Tipo
+        comprobante: Comprobante
+        categoria_gasto: Categoría
+        tienda: Tienda
+        subtotal_exento: Exento
+        subtotal_g15: Gravado 15 %
+        subtotal_g18: Gravado 18 %
+        isv15: ISV 15 %
+        isv18: ISV 18 %
+        total_centavos: Total
+        condicion: Condición
+        descripcion: Descripción
+      pago_proveedor:
+        monto: Monto
+        fecha: Fecha
+        medio: Medio
+        cuenta_bancaria: Cuenta bancaria
+        tienda: Tienda
+        sesion_caja: Turno de caja
+        referencia: Referencia
+      cuenta_por_cobrar:
+        cliente: Cliente
+        cliente_nombre: Nombre del cliente
+        factura: Factura
+        tienda: Tienda
+        fecha: Fecha
+        vencimiento: Vencimiento
+        monto: Saldo
+        monto_centavos: Saldo
+        descripcion: Descripción
+      abono_cliente:
+        monto: Monto
+        fecha: Fecha
+        medio: Medio
+        cuenta_bancaria: Cuenta bancaria
+        tienda: Tienda
+        sesion_caja: Turno de caja
+        referencia: Referencia

@@ -40,4 +40,14 @@ ActiveSupport::Inflector.inflections(:en) do |inflect|
   inflect.irregular "cuenta_enlace", "cuentas_enlace"
   inflect.irregular "categoria_gasto", "categorias_gasto"
   inflect.irregular "error_contabilizacion", "errores_contabilizacion"
+  # Contabilidad, fases 4 a 6 (24 de diciembre de 2026).
+  inflect.irregular "cuenta_bancaria", "cuentas_bancarias"
+  inflect.irregular "movimiento_bancario", "movimientos_bancarios"
+  inflect.irregular "conciliacion_bancaria", "conciliaciones_bancarias"
+  inflect.irregular "documento_proveedor", "documentos_proveedor"
+  inflect.irregular "documento_proveedor_compra", "documento_proveedor_compras"
+  inflect.irregular "pago_proveedor", "pagos_proveedor"
+  inflect.irregular "declaracion_isv", "declaraciones_isv"
+  inflect.irregular "cuenta_por_cobrar", "cuentas_por_cobrar"
+  inflect.irregular "abono_cliente", "abonos_cliente"
 end

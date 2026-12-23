@@ -54,6 +54,7 @@ module Contabilidad
             end
           end
         end
+        CuentasPorCobrar.sincronizar!(empresa) # fase 6: el auxiliar de las facturas al crédito
         empresa.update_columns(contabilidad_barrido_at: Time.current)
         quedan = limite ? pendientes.values.sum : 0
         Resultado.new(contabilizadas: @cuenta[:ok], sin_importe: @cuenta[:omitido], errores: @cuenta[:error], quedan: quedan)

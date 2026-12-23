@@ -1,0 +1,31 @@
+<% content_for :title, "Saldo inicial por cobrar" %>
+<%= render PageHeaderComponent.new(titulo: "Saldo inicial por cobrar", subtitulo: "Lo que un cliente debía antes del #{l(empresa_contable.contabilidad_desde)} (no lo ponga también en la partida de apertura)") %>
+<%= form_with model: @cuenta, scope: :cuenta_por_cobrar, url: contabilidad_cuentas_por_cobrar_path, method: :post,
+      class: "tarjeta animate-entra flex flex-col gap-4 p-6", id: "form-cuenta-por-cobrar" do |f| %>
+  <%= render "contabilidad/errores", modelo: @cuenta %>
+  <div class="grid gap-4 sm:grid-cols-3">
+    <div>
+      <%= f.label :cliente_id, "Cliente registrado", class: "etiqueta" %>
+      <%= f.select :cliente_id, @clientes.map { |c| [ [ c.nombre, c.rtn ].compact.join(" · "), c.id ] }, { include_blank: "— Otro (escriba el nombre) —" }, class: "campo" %>
+    </div>
+    <div>
+      <%= f.label :cliente_nombre, "Nombre del cliente", class: "etiqueta" %>
+      <%= f.text_field :cliente_nombre, class: "campo", maxlength: 120 %>
+    </div>
+    <div>
+      <%= f.label :factura_id, "Factura al crédito (opcional)", class: "etiqueta" %>
+      <%= f.select :factura_id, @facturas.map { |fa| [ "#{fa.numero} · #{fa.cliente_nombre} · #{lempiras(fa.total_centavos)}", fa.id ] }, { include_blank: "—" }, class: "campo" %>
+    </div>
+  </div>
+  <div class="grid gap-4 sm:grid-cols-4">
+    <div><%= f.label :fecha, "Fecha", class: "etiqueta" %><%= f.date_field :fecha, class: "campo", required: true, max: (empresa_contable.contabilidad_desde - 1).iso8601 %></div>
+    <div><%= f.label :vencimiento, "Vence (opcional)", class: "etiqueta" %><%= f.date_field :vencimiento, class: "campo" %></div>
+    <div><%= f.label :monto, "Saldo (L)", class: "etiqueta" %><%= f.text_field :monto, class: "campo cifra text-right", required: true, inputmode: "decimal" %></div>
+    <div><%= f.label :tienda_id, "Tienda", class: "etiqueta" %><%= f.select :tienda_id, tiendas_filtro.map { |t| [ t.nombre, t.id ] }, { include_blank: "Toda la empresa" }, class: "campo" %></div>
+  </div>
+  <div><%= f.label :descripcion, "Descripción", class: "etiqueta" %><%= f.text_field :descripcion, class: "campo", maxlength: 300 %></div>
+  <div class="flex flex-wrap gap-2">
+    <%= f.submit "Registrar y contabilizar", class: "boton-primario cursor-pointer" %>
+    <%= link_to "Cancelar", contabilidad_cuentas_por_cobrar_path, class: "boton-secundario" %>
+  </div>
+<% end %>

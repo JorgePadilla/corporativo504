@@ -599,3 +599,21 @@ docs/DECISIONES.md ("Módulo de contabilidad").
   Rutas `/contabilidad/resultados`, `/contabilidad/balance` e `/contabilidad/inventarios-y-balances` (con `.xlsx` y `.pdf`),
   con `LibroPolicy#show?`. Los borradores del cierre llevan de origen el periodo de diciembre (eventos
   `traslado_resultado` y `reserva_legal`).
+- Fase 4 (esquema `20261224000030_create_bancos.rb`): `cuentas_bancarias`, `movimientos_bancarios` (no cambian ni se
+  borran salvo conciliar y anular, triggers) y `conciliaciones_bancarias`. `CuentaBancaria.abrir!`, `MovimientoBancario.registrar!`
+  (partida en la misma transacción, origen `MovimientoBancario`, eventos `registro`/`anulacion`), `ConciliacionBancaria.preparar`.
+  Un documento que deja su propio `MovimientoCaja` (reposición de caja chica, depósito al banco...) se agrega a
+  `Contabilidad::Fuentes::MovimientoDeCaja::LIGADOS` para que el barrido no lo contabilice dos veces. Rutas bajo
+  `/contabilidad/bancos`; política `Contabilidad::BancoPolicy` (`gestionar_bancos`).
+- Fase 5 (esquema `20261224000031_create_proveedores_contables.rb`): `documentos_proveedor`, `documento_proveedor_compras`
+  (una compra, una factura vigente), `pagos_proveedor` y `declaraciones_isv` (no cambian ni se borran, triggers).
+  `DocumentoProveedor.registrar!(atributos, usuario:, compras:, pago:)`, `PagoProveedor.registrar!`, `Contabilidad::BorradorIsv`,
+  `Contabilidad::Antiguedad` (auxiliares por tramos). Un movimiento de caja chica que deja un pago lo excluye
+  `Fuentes::MovimientoDeCajaChica`. Rutas `/contabilidad/proveedores/...`, `/contabilidad/libro-compras` (`vista=dmc`, `.xlsx`),
+  `/contabilidad/isv`; política `Contabilidad::CuentasPorPagarPolicy`. El formulario de compras (frente inventario) avisa que el
+  costo va sin ISV cuando la empresa tiene contabilidad.
+- Fase 6 (esquema `20261224000032_create_cuentas_por_cobrar.rb`): `cuentas_por_cobrar` (una vigente por factura) y
+  `abonos_cliente` (no cambian ni se borran, triggers). `Contabilidad::CuentasPorCobrar.sincronizar!(empresa)` (la corre el
+  barrido), `CuentaPorCobrar.registrar_apertura!`, `AbonoCliente.registrar!`. Rutas `/contabilidad/cuentas-por-cobrar`
+  (`.xlsx`) y `/contabilidad/libro-ventas` (`.xlsx`); política `Contabilidad::CuentasPorCobrarPolicy`
+  (`registrar_abonos_cliente`: el supervisor ve y abona las de sus tiendas).

@@ -1,0 +1,30 @@
+<% content_for :title, (@dmc ? "Base para la DMC" : "Libro de Compras") %>
+<%= render PageHeaderComponent.new(titulo: (@dmc ? "Base para la DMC" : "Libro de Compras"), subtitulo: l(mes_consulta, format: "%B de %Y").capitalize) do |c| %>
+  <% c.with_acciones do %>
+    <div class="flex flex-wrap gap-2">
+      <%= link_to "Excel", contabilidad_libro_compras_path(mes: mes_consulta.strftime("%Y-%m"), vista: (@dmc ? "dmc" : nil), format: :xlsx), class: "boton-secundario", data: { turbo: false } %>
+      <%= link_to (@dmc ? "Libro de Compras" : "Base DMC"), contabilidad_libro_compras_path(mes: mes_consulta.strftime("%Y-%m"), vista: (@dmc ? nil : "dmc")), class: "boton-secundario" %>
+    </div>
+  <% end %>
+<% end %>
+<%= form_with url: contabilidad_libro_compras_path, method: :get, class: "tarjeta flex flex-wrap items-end gap-3 p-4", id: "filtro-mes" do |f| %>
+  <div><%= f.label :mes, "Mes", class: "etiqueta" %><%= f.month_field :mes, value: mes_consulta.strftime("%Y-%m"), class: "campo" %></div>
+  <%= hidden_field_tag :vista, "dmc" if @dmc %>
+  <%= f.submit "Ver", name: nil, class: "boton-primario" %>
+<% end %>
+<% if @dmc %>
+  <p class="text-sm text-tenue" id="aviso-dmc">Solo facturas con CAI. El formato del archivo de la DMC (formulario 527) se valida con el contador o con el SAR antes de subirlo.</p>
+<% end %>
+<%= render TablaComponent.new(filas: @documentos, id: "libro-compras", vacio: "Sin documentos en el mes.") do |t| %>
+  <% t.columna("Fecha") { |d| tag.span(Reportes::Formato.fecha(d.fecha_documento), class: "cifra") } %>
+  <% t.columna("Proveedor") { |d| link_to d.proveedor_nombre, contabilidad_documento_proveedor_path(d) } %>
+  <% t.columna("RTN") { |d| tag.span(d.rtn, class: "cifra") } %>
+  <% t.columna("Número") { |d| tag.span(d.numero, class: "cifra") } %>
+  <% t.columna("Exento", alinear: :derecha) { |d| lempiras(d.subtotal_exento_centavos) } %>
+  <% t.columna("Gravado 15 %", alinear: :derecha) { |d| lempiras(d.subtotal_g15_centavos) } %>
+  <% t.columna("ISV 15 %", alinear: :derecha) { |d| lempiras(d.isv15_centavos) } %>
+  <% t.columna("Gravado 18 %", alinear: :derecha) { |d| lempiras(d.subtotal_g18_centavos) } %>
+  <% t.columna("ISV 18 %", alinear: :derecha) { |d| lempiras(d.isv18_centavos) } %>
+  <% t.columna("Total", alinear: :derecha) { |d| lempiras(d.total_centavos) } %>
+<% end %>
+<p class="text-sm" id="totales-compras">Crédito fiscal del mes: <strong class="cifra"><%= lempiras(@documentos.sum(&:credito_fiscal_centavos)) %></strong> · Total: <strong class="cifra"><%= lempiras(@documentos.sum(&:total_centavos)) %></strong></p>

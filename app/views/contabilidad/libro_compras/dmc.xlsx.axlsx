@@ -1,0 +1,11 @@
+# Base para la Declaración Mensual de Compras (DMC, formulario 527 del SAR): una fila por factura con CAI. El formato exacto
+# del archivo que acepta la Oficina Virtual se valida con el contador o con el SAR.
+excel = Reportes::Excel.new(xlsx_package)
+excel.hoja("Base DMC", titulo: [ Current.empresa.nombre_visible, "Base para la DMC (validar formato con el contador o el SAR)", l(mes_consulta, format: "%B de %Y").capitalize ]) do |hoja|
+  excel.encabezado(hoja, [ "RTN proveedor", "Proveedor", "Fecha", "CAI", "Número de factura", "Importe exento", "Importe gravado 15 %", "ISV 15 %", "Importe gravado 18 %", "ISV 18 %", "Total" ])
+  @documentos.each do |d|
+    excel.fila(hoja, [ d.rtn, d.proveedor_nombre, Reportes::Formato.fecha(d.fecha_documento), d.cai, d.numero, excel.monto(d.subtotal_exento_centavos),
+                       excel.monto(d.subtotal_g15_centavos), excel.monto(d.isv15_centavos), excel.monto(d.subtotal_g18_centavos),
+                       excel.monto(d.isv18_centavos), excel.monto(d.total_centavos) ])
+  end
+end
