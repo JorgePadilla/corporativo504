@@ -1,0 +1,221 @@
+# "Que todo cuadre": compara los libros con lo que el POS guardó, para un mes (y una tienda, o toda la empresa).
+#
+#   cuadre = Contabilidad::Conciliacion.new(periodo, tienda: nil)
+#   cuadre.verificaciones   # => [Verificacion] (estado :ok, :aviso o :error)
+#   cuadre.cuadra?          # ninguna en :error (lo pide el cierre de mes)
+#
+# Las comparaciones por hecho (ventas, ISV, inventario) usan la fecha del hecho de cada partida (fecha_origen si fue
+# extemporánea), igual que los documentos: emitidas en el mes − anuladas en el mes (una anulación de otro mes resta en
+# el mes en que se anuló, no cambia el mes de la factura). Los saldos (caja chica, recibos por facturar, valuación) son al
+# último día del mes, con todas las partidas (también la apertura).
+module Contabilidad
+  class Conciliacion
+    Verificacion = Data.define(:clave, :titulo, :estado, :esperado, :contabilizado, :detalle) do
+      def diferencia = contabilizado.to_i - esperado.to_i
+      def ok? = estado == :ok
+      def error? = estado == :error
+      def aviso? = estado == :aviso
+      def para_guardar = { clave: clave.to_s, titulo: titulo, estado: estado.to_s, esperado: esperado, contabilizado: contabilizado, detalle: detalle }
+    end
+
+    VENTAS = { ventas_15: :subtotal_g15_centavos, ventas_18: :subtotal_g18_centavos, ventas_exentas: :subtotal_exento_centavos,
+               ventas_exoneradas: :subtotal_exonerado_centavos }.freeze
+    BASES = VENTAS.values.freeze
+    ISV = { isv_15: :isv15_centavos, isv_18: :isv18_centavos }.freeze
+
+    attr_reader :periodo, :tienda, :empresa
+
+    def initialize(periodo, tienda: nil)
+      @periodo = periodo
+      @tienda = tienda
+      @empresa = periodo.empresa
+    end
+
+    def verificaciones
+      @verificaciones ||= ActsAsTenant.with_tenant(empresa) do
+        [ partida_doble, completitud, ventas, isv, inventario, valuacion, caja, caja_chica, recibos ].compact
+      end
+    end
+
+    def cuadra? = verificaciones.none?(&:error?)
+
+    # Estimado del inventario de cada tienda al cierre del mes (lo usa el ajuste de valuación del cierre).
+    def valor_estimado(tienda) = valor_actual(tienda) - ValorKardex.suma(kardex_de(tienda).where(created_at: hasta_at..))
+    def saldo_inventario(tienda) = saldo(:inventario, Partida.contabilizadas.where(fecha: ..fin), tienda: tienda)
+
+    def tiendas = @tiendas ||= (tienda ? [ tienda ] : ::Tienda.order(:establecimiento).to_a)
+
+    private
+      def ini = periodo.fecha_inicio
+      def fin = periodo.fecha_fin
+      def desde_at = @desde_at ||= Reportes::Periodo.dia(empresa.contabilidad_desde).begin
+      def mes = @mes ||= Reportes::Periodo.mes(ini)
+      def inicio_at = [ desde_at, mes.begin ].max
+      def hasta_at = mes.end
+      def en_el_mes = inicio_at...hasta_at
+
+      def estado(ok, aviso: false) = ok ? :ok : (aviso ? :aviso : :error)
+
+      def cuentas(clave) = CuentaEnlace.where(clave: clave.to_s).select(:cuenta_contable_id)
+
+      def lineas(clave, partidas, tienda: self.tienda)
+        relacion = PartidaLinea.joins(:partida).merge(partidas).where(cuenta_contable_id: cuentas(clave))
+        tienda ? relacion.where(tienda_id: tienda.id) : relacion
+      end
+
+      # debe − haber de las líneas de la cuenta (o haber − debe con acreedora: true).
+      def saldo(clave, partidas, tienda: self.tienda, acreedora: false)
+        debe, haber = lineas(clave, partidas, tienda: tienda).pick(Arel.sql("COALESCE(SUM(partida_lineas.debe_centavos), 0)"),
+                                                                  Arel.sql("COALESCE(SUM(partida_lineas.haber_centavos), 0)"))
+        acreedora ? haber.to_i - debe.to_i : debe.to_i - haber.to_i
+      end
+
+      def partidas_por_hecho(origen_type)
+        Partida.contabilizadas.where(origen_type: origen_type).where("COALESCE(partidas.fecha_origen, partidas.fecha) BETWEEN ? AND ?", ini, fin)
+      end
+
+      def facturas(tipo)
+        relacion = ::Factura.where(tipo_documento: CaiRango::TIPOS_DOCUMENTO.fetch(tipo))
+        tienda ? relacion.where(tienda_id: tienda.id) : relacion
+      end
+
+      def suma(relacion, columnas) = Array(columnas).sum { |c| relacion.sum(c) }
+
+      # Lo emitido en el mes menos lo anulado en el mes (fecha de cada hecho, desde el inicio de la contabilidad).
+      def neto(tipo, columnas)
+        suma(facturas(tipo).where(created_at: en_el_mes), columnas) - suma(facturas(tipo).where(anulada_at: en_el_mes), columnas)
+      end
+
+      def partida_doble
+        alcance = PartidaLinea.joins(:partida).merge(Partida.contabilizadas.where(fecha: ..fin))
+        descuadradas = alcance.group(:partida_id).having("SUM(partida_lineas.debe_centavos) <> SUM(partida_lineas.haber_centavos)").count.keys
+        debe, haber = alcance.pick(Arel.sql("COALESCE(SUM(debe_centavos), 0)"), Arel.sql("COALESCE(SUM(haber_centavos), 0)"))
+        detalle = descuadradas.first(20).map { |id| "La partida ##{id} no cuadra" }
+        Verificacion.new(clave: :partida_doble, titulo: "Partida doble: el debe y el haber cuadran", estado: estado(descuadradas.empty? && debe == haber),
+                         esperado: debe.to_i, contabilizado: haber.to_i, detalle: detalle)
+      end
+
+      def completitud
+        pendientes = Barrido.new(empresa).pendientes(hasta: fin)
+        errores = ErrorContabilizacion.abiertos.order(:updated_at).to_a
+        detalle = pendientes.map { |nombre, cantidad| "#{nombre}: #{cantidad} sin contabilizar" } +
+                  errores.first(20).map { |e| "Error en #{e.origen_type} ##{e.origen_id} (#{e.evento}): #{e.mensaje}" }
+        total = pendientes.values.sum + errores.size
+        Verificacion.new(clave: :completitud, titulo: "Todo lo del POS tiene su partida", estado: estado(total.zero?),
+                         esperado: 0, contabilizado: total, detalle: detalle)
+      end
+
+      def ventas
+        detalle = []
+        ok = true
+        esperado = contabilizado = 0
+        VENTAS.map { |clave, columna| [ clave, neto(:factura, columna) ] }
+              .push([ :devoluciones, -neto(:nota_credito, BASES) ]).each do |clave, e|
+          c = clave == :devoluciones ? -saldo(clave, partidas_por_hecho("Factura")) : saldo(clave, partidas_por_hecho("Factura"), acreedora: true)
+          ok &&= e == c
+          detalle << "#{CatalogoBase.uso_del_enlace(clave)}: POS #{Dinero.lempiras(e)}, libros #{Dinero.lempiras(c)}" if e.nonzero? || c.nonzero?
+          esperado += e
+          contabilizado += c
+        end
+        otras = facturas(:factura).where(anulada_at: en_el_mes).where(created_at: ...mes.begin).pluck(:numero)
+        detalle << "Anuladas este mes, emitidas en meses anteriores: #{otras.first(20).join(", ")}" if otras.any?
+        Verificacion.new(clave: :ventas, titulo: "Ventas netas = facturas emitidas − anuladas − notas de crédito del mes",
+                         estado: estado(ok), esperado: esperado, contabilizado: contabilizado, detalle: detalle)
+      end
+
+      def isv
+        detalle = []
+        ok = true
+        esperado = contabilizado = 0
+        ISV.each do |clave, columna|
+          e = neto(:factura, columna) - neto(:nota_credito, columna)
+          c = saldo(clave, partidas_por_hecho("Factura"), acreedora: true)
+          ok &&= e == c
+          detalle << "#{CatalogoBase.uso_del_enlace(clave)}: POS #{Dinero.lempiras(e)}, libros #{Dinero.lempiras(c)}"
+          esperado += e
+          contabilizado += c
+        end
+        Verificacion.new(clave: :isv, titulo: "ISV por pagar = débito fiscal de facturas y notas del mes", estado: estado(ok),
+                         esperado: esperado, contabilizado: contabilizado, detalle: detalle)
+      end
+
+      # Exacto: el inventario de las partidas automáticas = el valor del kardex desde el inicio (por tienda).
+      def inventario
+        filas = tiendas.map do |t|
+          kardex = ValorKardex.suma(kardex_de(t).where(created_at: desde_at...hasta_at))
+          libros = saldo(:inventario, Partida.contabilizadas.tipo_automatica.where("COALESCE(partidas.fecha_origen, partidas.fecha) <= ?", fin), tienda: t)
+          [ t, kardex, libros ]
+        end
+        detalle = filas.reject { |_, k, l| k == l }.map { |t, k, l| "#{t.nombre}: kardex #{Dinero.lempiras(k)}, libros #{Dinero.lempiras(l)}" }
+        Verificacion.new(clave: :inventario, titulo: "Inventario = valor del kardex (movimientos desde el inicio)",
+                         estado: estado(detalle.empty?), esperado: filas.sum { _2 }, contabilizado: filas.sum { _3 }, detalle: detalle)
+      end
+
+      # Aviso: el saldo de Inventario contra el valor a costo promedio (las anulaciones y los conteos entran al costo de
+      # su día y una compra con existencia negativa reinicia el promedio). El cierre de mes lo ajusta.
+      def valuacion
+        filas = tiendas.map { |t| [ t, valor_estimado(t), saldo_inventario(t) ] }
+        detalle = filas.reject { |_, v, s| v == s }.map { |t, v, s| "#{t.nombre}: a costo promedio #{Dinero.lempiras(v)}, en libros #{Dinero.lempiras(s)} (diferencia #{Dinero.lempiras(v - s)})" }
+        Verificacion.new(clave: :valuacion, titulo: "Valuación: saldo de Inventario contra costo promedio (se ajusta al cerrar)",
+                         estado: estado(detalle.empty?, aviso: true), esperado: filas.sum { _2 }, contabilizado: filas.sum { _3 }, detalle: detalle)
+      end
+
+      # Por turno cerrado en el mes: la caja del turno en libros = efectivo contado − fondo inicial.
+      def caja
+        sesiones = ::SesionCaja.cerradas.where(cerrada_at: en_el_mes).where(abierta_at: desde_at..).includes(:caja).order(:cerrada_at)
+        sesiones = sesiones.joins(:caja).where(cajas: { tienda_id: tienda.id }) if tienda
+        filas = sesiones.map do |s|
+          libros = PartidaLinea.joins(:partida).merge(Partida.contabilizadas.where(sesion_caja_id: s.id))
+                               .where(cuenta_contable_id: cuentas(:caja)).pick(Arel.sql("COALESCE(SUM(debe_centavos - haber_centavos), 0)")).to_i
+          [ s, s.efectivo_contado_centavos.to_i - s.fondo_inicial_centavos, libros ]
+        end
+        detalle = filas.reject { |_, e, l| e == l }.first(20).map do |s, e, l|
+          "#{s.caja.nombre}, turno cerrado el #{I18n.l(s.cerrada_at.in_time_zone(Reportes::Periodo::ZONA), format: "%-d/%m %H:%M")}: contado − fondo #{Dinero.lempiras(e)}, libros #{Dinero.lempiras(l)}"
+        end
+        Verificacion.new(clave: :caja, titulo: "Caja de cada turno = efectivo contado − fondo inicial", estado: estado(detalle.empty?),
+                         esperado: filas.sum { _2 }, contabilizado: filas.sum { _3 }, detalle: detalle)
+      end
+
+      # Saldo de caja chica en libros (con la apertura) = saldo de la caja chica al último día del mes.
+      def caja_chica
+        cajas = ::CajaChica.where(created_at: ...hasta_at).includes(:tienda)
+        cajas = cajas.where(tienda_id: tienda.id) if tienda
+        return nil if cajas.none?
+
+        filas = cajas.map do |c|
+          despues = ::MovimientoCajaChica.where(caja_chica_id: c.id, created_at: hasta_at..)
+          movido = despues.where(tipo: "reposicion").sum(:monto_centavos) - despues.where(tipo: "gasto").sum(:monto_centavos) +
+                   despues.where(tipo: "ajuste").sum(:monto_centavos)
+          [ c, c.saldo_centavos - movido, saldo(:caja_chica, Partida.contabilizadas.where(fecha: ..fin), tienda: c.tienda) ]
+        end
+        detalle = filas.reject { |_, e, l| e == l }.map { |c, e, l| "#{c.tienda.nombre}: caja chica #{Dinero.lempiras(e)}, libros #{Dinero.lempiras(l)}" }
+        Verificacion.new(clave: :caja_chica, titulo: "Caja chica en libros = saldo de la caja chica", estado: estado(detalle.empty?),
+                         esperado: filas.sum { _2 }, contabilizado: filas.sum { _3 }, detalle: detalle)
+      end
+
+      # Ventas e ISV por facturar en libros = la base y el ISV de los recibos pendientes al último día del mes.
+      def recibos
+        pendientes = recibos_pendientes_al(hasta_at)
+        base = pendientes.sum { |r| BASES.sum { |c| r.public_send(c) } }
+        impuesto = pendientes.sum(&:isv_centavos)
+        partidas = Partida.contabilizadas.where(fecha: ..fin)
+        libros_base = saldo(:ventas_por_facturar, partidas, acreedora: true)
+        libros_isv = saldo(:isv_por_facturar, partidas, acreedora: true)
+        detalle = [ "#{pendientes.size} recibos pendientes: base #{Dinero.lempiras(base)} (libros #{Dinero.lempiras(libros_base)}), " \
+                    "ISV #{Dinero.lempiras(impuesto)} (libros #{Dinero.lempiras(libros_isv)})" ]
+        Verificacion.new(clave: :recibos, titulo: "Recibos por facturar = recibos pendientes", estado: estado(base == libros_base && impuesto == libros_isv),
+                         esperado: base + impuesto, contabilizado: libros_base + libros_isv, detalle: detalle)
+      end
+
+      def recibos_pendientes_al(instante)
+        relacion = ::Recibo.where(created_at: ...instante).where("recibos.anulado_at IS NULL OR recibos.anulado_at >= ?", instante)
+        relacion = relacion.where(tienda_id: tienda.id) if tienda
+        facturados = ::Pago.joins(:factura).where.not(recibo_id: nil).where(facturas: { created_at: ...instante })
+                           .where("facturas.anulada_at IS NULL OR facturas.anulada_at >= ?", instante).select(:recibo_id)
+        relacion.where.not(id: facturados).to_a
+      end
+
+      def kardex_de(tienda) = ::MovimientoInventario.where(bodega_id: ::Bodega.where(tienda_id: tienda.id).select(:id))
+      def valor_actual(tienda) = ::Producto.valor_en(::Bodega.where(tienda_id: tienda.id))
+  end
+end

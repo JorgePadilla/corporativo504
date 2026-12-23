@@ -3,6 +3,9 @@
 #
 #   contabilidad_partidas_path                         # partidas (manuales y automáticas)
 #   contabilidad_diario_path(desde:, hasta:, format: :xlsx)   # también :pdf; igual mayor (cuenta_id) y balanza
+#   contabilidad_diario_path(vista: "resumido")              # resumido por día y fuente
+#   contabilidad_cuadre_path(periodo_id:, tienda_id:)          # "que todo cuadre" del mes
+#   contabilidad_barrido_path (POST), contabilidad_apertura_path, cerrar_contabilidad_periodo_path(periodo)
 scope "contabilidad", module: "contabilidad", as: "contabilidad" do
   get "/", to: "panel#show", as: :root
   resources :cuentas, only: %i[index new create edit update]
@@ -14,7 +17,15 @@ scope "contabilidad", module: "contabilidad", as: "contabilidad" do
       post :revertir
     end
   end
-  resources :periodos, only: :index
+  resources :periodos, only: :index do
+    member do
+      post :cerrar
+      post :reabrir
+    end
+  end
+  post "barrido", to: "barridos#create", as: :barrido
+  get "cuadre", to: "cuadre#show", as: :cuadre
+  resource :apertura, only: %i[show create], controller: "apertura"
   get "diario", to: "diario#show", as: :diario
   get "mayor", to: "mayor#show", as: :mayor
   get "balanza", to: "balanza#show", as: :balanza

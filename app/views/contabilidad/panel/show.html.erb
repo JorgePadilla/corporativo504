@@ -27,6 +27,15 @@
   </p>
 </section>
 
+<%= render "contabilidad/automatica", pendientes: @pendientes, errores: @lista_errores %>
+
+<% unless @apertura %>
+  <section class="tarjeta animate-entra flex flex-wrap items-center justify-between gap-3 border-l-4 border-aviso p-5" id="aviso-apertura">
+    <p class="text-sm">Falta la <strong>partida de apertura</strong>: los saldos con los que arranca la contabilidad (sin ella el mes no se cierra).</p>
+    <%= link_to "Preparar la apertura", contabilidad_apertura_path, class: "boton-secundario" %>
+  </section>
+<% end %>
+
 <section class="grid gap-4 sm:grid-cols-3" id="resumen-contabilidad">
   <%= render KpiCardComponent.new(titulo: "Partidas de #{l(@mes, format: "%B").downcase}", valor: @partidas_mes,
                                   detalle: (@periodo ? "Mes #{@periodo.estado}" : "Mes sin abrir"), tono: :primario) %>
@@ -34,8 +43,9 @@
   <%= render KpiCardComponent.new(titulo: "Errores de contabilización", valor: @errores, detalle: "Se reintentan solos", tono: (@errores.zero? ? :exito : :aviso)) %>
 </section>
 
-<section class="grid gap-4 lg:grid-cols-3" id="libros">
-  <% [ [ "Libro Diario", "Las partidas en orden de fecha, con sus cuentas.", contabilidad_diario_path ],
+<section class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" id="libros">
+  <% [ [ "Cuadre del mes", "Ventas, ISV, inventario, caja y recibos contra los libros.", contabilidad_cuadre_path ],
+       [ "Libro Diario", "Las partidas en orden de fecha, con sus cuentas.", contabilidad_diario_path ],
        [ "Libro Mayor", "Los movimientos y el saldo de cada cuenta.", contabilidad_mayor_path ],
        [ "Balanza de comprobación", "Saldos de todas las cuentas: el debe y el haber cuadran.", contabilidad_balanza_path ] ].each do |titulo, texto, ruta| %>
     <div class="tarjeta tarjeta-viva flex flex-col gap-2 p-5">

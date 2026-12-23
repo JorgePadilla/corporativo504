@@ -31,3 +31,9 @@ production:
     class: ResumenPlataformaJob
     queue: default
     schedule: every day at 7:15am America/Tegucigalpa
+
+  # Contabilidad (empresas con el módulo activo): contabiliza lo que el POS guardó y aún no tiene partida.
+  contabilidad_barrido:
+    class: Contabilidad::BarridoJob
+    queue: default
+    schedule: every 5 minutes

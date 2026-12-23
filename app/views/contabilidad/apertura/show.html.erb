@@ -1,0 +1,31 @@
+<% content_for :title, "Partida de apertura" %>
+<%= render PageHeaderComponent.new(titulo: "Partida de apertura", subtitulo: "Saldos al #{l(@apertura.fecha, format: "%-d de %B de %Y")}, día de inicio de la contabilidad") do |c| %>
+  <% c.with_acciones do %>
+    <% if @apertura.contabilizada.nil? && policy([ :contabilidad, Partida ]).create? %>
+      <%= button_to (@apertura.borrador ? "Recalcular el borrador" : "Crear el borrador"), contabilidad_apertura_path, class: "boton-primario", id: "crear-apertura" %>
+    <% end %>
+  <% end %>
+<% end %>
+
+<section class="tarjeta animate-entra flex flex-col gap-2 p-5 text-sm" id="estado-apertura">
+  <% if (partida = @apertura.contabilizada) %>
+    <p><%= render BadgeComponent.new(tono: :exito, punto: true).with_content("Contabilizada") %>
+       La apertura es la partida <%= link_to partida.numero_visible, contabilidad_partida_path(partida) %>. Se corrige con una reversión.</p>
+  <% elsif (borrador = @apertura.borrador) %>
+    <p><%= render BadgeComponent.new(tono: :aviso, punto: true).with_content("Borrador") %>
+       <%= link_to "Abra el borrador", contabilidad_partida_path(borrador) %>, agregue caja, bancos, activos, préstamos y capital,
+       recalcule la diferencia aquí y contabilícelo.</p>
+  <% else %>
+    <p>El sistema calcula lo que ya sabe (inventario, caja chica, recibos pendientes). Lo demás lo agrega el contador en el
+       borrador: efectivo en caja y bancos, activos fijos, préstamos y capital. Lo que no cuadre va a «Ajustes de apertura».</p>
+  <% end %>
+  <p class="text-tenue">Recalcular cambia solo lo calculado y la diferencia; lo que usted agregó se conserva.</p>
+</section>
+
+<%= render TablaComponent.new(filas: @sugeridas, id: "sugeridas", vacio: "Nada que calcular: sin inventario, caja chica ni recibos pendientes al inicio.") do |t| %>
+  <% t.columna("Cuenta") { |s| CuentaEnlace.cuenta!(s[:cuenta], tienda: s[:tienda]).etiqueta } %>
+  <% t.columna("Tienda") { |s| s[:tienda]&.nombre } %>
+  <% t.columna("Concepto") { |s| s[:descripcion].delete_prefix(Contabilidad::Apertura::CALCULADO) } %>
+  <% t.columna("Debe", alinear: :derecha) { |s| lempiras(s[:monto]) if s[:monto].positive? } %>
+  <% t.columna("Haber", alinear: :derecha) { |s| lempiras(-s[:monto]) if s[:monto].negative? } %>
+<% end %>

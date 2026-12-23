@@ -1,8 +1,16 @@
 <% content_for :title, "Libro Diario" %>
 <%= render PageHeaderComponent.new(titulo: "Libro Diario", subtitulo: "Código de Comercio, Art. 430 · #{Reportes::Formato.fecha(desde)} al #{Reportes::Formato.fecha(hasta)}") do |c| %>
-  <% c.with_acciones { render "contabilidad/exportar", ruta: ->(formato) { contabilidad_diario_path(parametros_libro(format: formato).except(:tienda_id)) } } %>
+  <% c.with_acciones { render "contabilidad/exportar", ruta: ->(formato) { contabilidad_diario_path(parametros_libro(format: formato, vista: (@vista if @resumen && formato == :xlsx)).compact.except(:tienda_id)) } } %>
 <% end %>
 <%= render "contabilidad/filtros", url: contabilidad_diario_path, con_tienda: false %>
+<nav class="flex gap-2 text-sm" id="vista-diario">
+  <%= link_to "Detallado", contabilidad_diario_path(parametros_libro.except(:tienda_id)), class: (@resumen ? "boton-secundario" : "boton-primario") %>
+  <%= link_to "Resumido por día y fuente", contabilidad_diario_path(parametros_libro(vista: "resumido").except(:tienda_id)), class: (@resumen ? "boton-primario" : "boton-secundario") %>
+</nav>
+
+<% if @resumen %>
+  <%= render "resumido", resumen: @resumen %>
+<% else %>
 
 <% if @diario.partidas.empty? %>
   <%= render EstadoVacioComponent.new(titulo: "Sin partidas contabilizadas", descripcion: "No hay partidas contabilizadas en el rango.") %>
@@ -29,7 +37,8 @@
     </section>
   <% end %>
 </div>
+<% end %>
 <div class="flex justify-end gap-6 text-sm font-semibold" id="totales-diario">
-  <span>Debe <span class="cifra"><%= lempiras(@diario.total_debe) %></span></span>
-  <span>Haber <span class="cifra"><%= lempiras(@diario.total_haber) %></span></span>
+  <span>Debe <span class="cifra"><%= lempiras((@resumen || @diario).total_debe) %></span></span>
+  <span>Haber <span class="cifra"><%= lempiras((@resumen || @diario).total_haber) %></span></span>
 </div>

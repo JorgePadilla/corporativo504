@@ -25,6 +25,9 @@
     <% if p.usuario %> · registró <%= p.usuario.nombre %><% end %>
     <% if p.contabilizada_at %> · contabilizada el <%= Reportes::Formato.fecha_hora(p.contabilizada_at) %><% end %>
   </p>
+  <% if p.origen_type %>
+    <p class="text-sm text-tenue" id="origen-partida">Automática: <%= Contabilidad::DiarioResumido::FUENTES.fetch(p.origen_type, p.origen_type) %> #<%= p.origen_id %> (<%= p.evento %>)</p>
+  <% end %>
   <% if p.revierte_partida %>
     <p class="text-sm">Revierte la partida <%= link_to p.revierte_partida.numero_visible, contabilidad_partida_path(p.revierte_partida) %>.</p>
   <% end %>

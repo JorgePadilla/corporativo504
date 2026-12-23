@@ -1,0 +1,87 @@
+<% content_for :title, "Cuadre del mes" %>
+<%= render PageHeaderComponent.new(titulo: "Cuadre del mes", subtitulo: "Los libros contra lo que guardó el POS: ventas, ISV, inventario, caja y recibos") %>
+
+<% if @periodo.nil? %>
+  <%= render EstadoVacioComponent.new(titulo: "Sin meses contables", descripcion: "La contabilidad todavía no tiene meses.") %>
+<% else %>
+  <%= form_with url: contabilidad_cuadre_path, method: :get, id: "filtros-cuadre",
+        class: "tarjeta animate-entra grid grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] items-end gap-3 p-4", data: { turbo_action: "advance" } do |f| %>
+    <div>
+      <%= f.label :periodo_id, "Mes", class: "etiqueta" %>
+      <%= f.select :periodo_id, @periodos.map { |p| [ "#{p.nombre} (#{p.estado})", p.id ] }, { selected: @periodo.id }, class: "campo" %>
+    </div>
+    <% if tiendas_filtro.size > 1 %>
+      <div>
+        <%= f.label :tienda_id, "Tienda", class: "etiqueta" %>
+        <%= f.select :tienda_id, [ [ "Toda la empresa", "" ] ] + tiendas_filtro.map { |t| [ "#{t.nombre} · #{t.establecimiento}", t.id ] },
+                     { selected: tienda_filtro&.id }, class: "campo" %>
+      </div>
+    <% end %>
+    <%= f.submit "Ver", name: nil, class: "boton-primario justify-self-start" %>
+  <% end %>
+
+  <% verificaciones = @conciliacion.verificaciones %>
+  <section class="tarjeta animate-entra flex flex-wrap items-center justify-between gap-3 p-5" id="resultado-cuadre">
+    <div class="flex flex-wrap items-center gap-2">
+      <% if @conciliacion.cuadra? %>
+        <%= render BadgeComponent.new(tono: :exito, punto: true).with_content("Todo cuadra") %>
+      <% else %>
+        <%= render BadgeComponent.new(tono: :error, punto: true).with_content("#{verificaciones.count(&:error?)} sin cuadrar") %>
+      <% end %>
+      <% if verificaciones.any?(&:aviso?) %>
+        <%= render BadgeComponent.new(tono: :aviso).with_content("#{verificaciones.count(&:aviso?)} con aviso") %>
+      <% end %>
+      <span class="text-sm text-tenue"><%= @periodo.nombre %> · <%= tienda_filtro&.nombre || "toda la empresa" %></span>
+    </div>
+    <% if @cierre && policy([ :contabilidad, @periodo ]).cerrar? %>
+      <% impedimentos = @cierre.impedimentos(barrer: false) %>
+      <% if impedimentos.empty? %>
+        <%= button_to "Cerrar #{@periodo.nombre.downcase}", cerrar_contabilidad_periodo_path(@periodo), class: "boton-primario", id: "cerrar-mes",
+              form: { data: { turbo_confirm: "Se ajusta la valuación, se numeran las partidas y no se contabiliza nada más en el mes. ¿Cerrar?" } } %>
+      <% else %>
+        <div class="text-sm text-tenue" id="impedimentos">
+          <p class="font-semibold">Para cerrar el mes:</p>
+          <ul class="list-disc pl-5"><% impedimentos.each do |m| %><li><%= m %></li><% end %></ul>
+        </div>
+      <% end %>
+    <% end %>
+  </section>
+
+  <div class="flex flex-col gap-3" id="verificaciones">
+    <% verificaciones.each do |v| %>
+      <section class="tarjeta animate-entra flex flex-col gap-2 p-4" id="verificacion-<%= v.clave %>">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <%= render BadgeComponent.new(tono: { ok: :exito, aviso: :aviso, error: :error }.fetch(v.estado), punto: true).with_content({ ok: "Cuadra", aviso: "Aviso", error: "No cuadra" }.fetch(v.estado)) %>
+            <h2 class="font-semibold"><%= v.titulo %></h2>
+          </div>
+          <span class="cifra text-sm">
+            <% if v.clave == :completitud %>
+              <%= v.contabilizado %> pendientes
+            <% else %>
+              POS / esperado <%= lempiras(v.esperado) %> · libros <%= lempiras(v.contabilizado) %>
+              <% if v.diferencia.nonzero? %><span class="text-error"> · diferencia <%= lempiras(v.diferencia) %></span><% end %>
+            <% end %>
+          </span>
+        </div>
+        <% if v.detalle.any? %>
+          <details <%= "open" unless v.ok? %>>
+            <summary class="cursor-pointer text-sm text-tenue">Detalle</summary>
+            <ul class="mt-1 list-disc pl-5 text-sm"><% v.detalle.each do |d| %><li><%= d %></li><% end %></ul>
+          </details>
+        <% end %>
+      </section>
+    <% end %>
+  </div>
+
+  <% if @periodo.estado_cerrado? && @periodo.conciliacion["verificaciones"].present? %>
+    <section class="tarjeta flex flex-col gap-2 p-4 text-sm" id="cuadre-guardado">
+      <h2 class="font-semibold">Cuadre guardado al cerrar (<%= Reportes::Formato.fecha_hora(@periodo.cerrado_at) %><%= " por #{@periodo.cerrado_por.nombre}" if @periodo.cerrado_por %>)</h2>
+      <ul class="list-disc pl-5">
+        <% @periodo.conciliacion["verificaciones"].each do |v| %>
+          <li><%= v["titulo"] %>: <%= { "ok" => "cuadra", "aviso" => "aviso", "error" => "no cuadra" }.fetch(v["estado"], v["estado"]) %></li>
+        <% end %>
+      </ul>
+    </section>
+  <% end %>
+<% end %>

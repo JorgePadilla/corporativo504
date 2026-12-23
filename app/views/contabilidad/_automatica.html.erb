@@ -1,0 +1,38 @@
+<%# Estado de la contabilización automática (panel): último barrido, lo pendiente por fuente, los errores y el botón.
+    pendientes: { nombre => cantidad }, errores: [ErrorContabilizacion] %>
+<section class="tarjeta animate-entra flex flex-col gap-3 p-5" id="contabilizacion-automatica">
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <h2 class="text-lg font-semibold">Partidas automáticas del POS</h2>
+    <% if policy([ :contabilidad, :panel ]).contabilizar? %>
+      <%= button_to "Contabilizar ahora", contabilidad_barrido_path, class: "boton-primario", id: "contabilizar-ahora" %>
+    <% end %>
+  </div>
+  <p class="text-sm text-tenue">
+    Ventas, recibos, notas de crédito, anulaciones, caja, caja chica, compras e inventario se contabilizan solos cada
+    pocos minutos (sin tocar la venta).
+    <% if empresa_contable.contabilidad_barrido_at %>
+      Último barrido: <%= Reportes::Formato.fecha_hora(empresa_contable.contabilidad_barrido_at) %>.
+    <% else %>
+      Todavía no corre el primer barrido.
+    <% end %>
+  </p>
+  <% if pendientes.any? %>
+    <ul class="flex flex-wrap gap-2 text-sm" id="pendientes">
+      <% pendientes.each do |nombre, cantidad| %>
+        <li><%= render BadgeComponent.new(tono: :aviso).with_content("#{nombre}: #{cantidad}") %></li>
+      <% end %>
+    </ul>
+  <% else %>
+    <p class="text-sm"><%= render BadgeComponent.new(tono: :exito, punto: true).with_content("Nada pendiente") %></p>
+  <% end %>
+  <% if errores.any? %>
+    <div class="rounded-xl border border-red-200 bg-error-suave px-4 py-3 text-sm text-error" id="errores-contabilizacion">
+      <p class="font-semibold">No se pudieron contabilizar (se reintentan en cada barrido):</p>
+      <ul class="mt-1 list-disc pl-5">
+        <% errores.each do |e| %>
+          <li><%= e.origen_type %> #<%= e.origen_id %> (<%= e.evento %>): <%= e.mensaje %> · <%= e.intentos %> <%= e.intentos == 1 ? "intento" : "intentos" %></li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+</section>
