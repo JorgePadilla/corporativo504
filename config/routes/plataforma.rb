@@ -15,5 +15,6 @@ scope "plataforma", module: "plataforma", as: "plataforma" do
     draw(:plataforma_suscripcion)
     draw(:plataforma_implementacion)
     draw(:plataforma_panel)
+    draw(:plataforma_contabilidad)
   end
 end

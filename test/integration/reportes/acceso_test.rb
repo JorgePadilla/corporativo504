@@ -60,9 +60,9 @@ class Reportes::AccesoTest < ActionDispatch::IntegrationTest
 
   test "las políticas siguen la matriz de permisos" do
     {
-      Reportes::CierrePolicy => %w[admin supervisor],
-      Reportes::DiferenciasPolicy => %w[admin supervisor],
-      Reportes::SarPolicy => %w[admin]
+      Reportes::CierrePolicy => %w[admin supervisor contador],
+      Reportes::DiferenciasPolicy => %w[admin supervisor contador],
+      Reportes::SarPolicy => %w[admin contador]
     }.each do |politica, roles|
       Permisos::TODOS.each do |rol|
         membresia = Membresia.new(rol: rol, empresa: empresas(:principal)) # Tienda Centro: plan Total, con reportes

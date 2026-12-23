@@ -14,6 +14,7 @@ class Pago < ApplicationRecord
   acts_as_tenant :empresa
 
   belongs_to :factura
+  belongs_to :recibo, optional: true # pago de la factura que salió de un recibo (Ventas::FacturarRecibo)
 
   enum :forma, { efectivo: "efectivo", tarjeta: "tarjeta", transferencia: "transferencia", credito: "credito" },
        prefix: :forma, validate: true

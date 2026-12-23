@@ -1,0 +1,14 @@
+excel = Reportes::Excel.new(xlsx_package)
+m = @mayor
+titulo = [ Current.empresa.nombre_visible, "Libro Mayor · #{@cuenta.etiqueta}",
+           "Del #{Reportes::Formato.fecha(desde)} al #{Reportes::Formato.fecha(hasta)} · #{tienda_filtro&.nombre || "Toda la empresa"}" ]
+
+excel.hoja("Mayor", titulo: titulo) do |hoja|
+  excel.encabezado(hoja, [ "Fecha", "Partida", "Concepto", "Cuenta", "Debe", "Haber", "Saldo" ])
+  excel.fila(hoja, [ nil, nil, "Saldo inicial", nil, nil, nil, excel.monto(m.saldo_inicial) ], negrita: true)
+  m.movimientos.each do |mov|
+    excel.fila(hoja, [ Reportes::Formato.fecha(mov.fecha), mov.partida.numero_visible, mov.partida.concepto, mov.linea.cuenta_contable.codigo,
+                       (excel.monto(mov.debe) if mov.debe.positive?), (excel.monto(mov.haber) if mov.haber.positive?), excel.monto(mov.saldo) ])
+  end
+  excel.fila(hoja, [ nil, nil, "Saldo final", nil, excel.monto(m.total_debe), excel.monto(m.total_haber), excel.monto(m.saldo_final) ], negrita: true)
+end

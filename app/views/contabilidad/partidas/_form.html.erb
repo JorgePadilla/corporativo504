@@ -1,0 +1,60 @@
+<%# Partida manual (borrador). url: destino. Las líneas vacías no se guardan. %>
+<%= form_with model: partida, scope: :partida, url: url, method: (partida.persisted? ? :patch : :post),
+      class: "tarjeta animate-entra flex flex-col gap-4 p-6", id: "form-partida" do |f| %>
+  <%= render "contabilidad/errores", modelo: partida %>
+
+  <div class="grid gap-4 sm:grid-cols-4">
+    <div>
+      <%= f.label :fecha, "Fecha", class: "etiqueta" %>
+      <%= f.date_field :fecha, class: "campo", required: true, min: empresa_contable.contabilidad_desde&.iso8601 %>
+    </div>
+    <div>
+      <%= f.label :tipo, "Tipo", class: "etiqueta" %>
+      <%= f.select :tipo, Contabilidad::PartidasController::TIPOS_MANUALES.map { |tipo| [ translate("contabilidad.tipos_partida.#{tipo}"), tipo ] }, {}, class: "campo" %>
+    </div>
+    <div class="sm:col-span-2">
+      <%= f.label :tienda_id, "Tienda (centro de costo)", class: "etiqueta" %>
+      <%= f.select :tienda_id, tiendas_filtro.map { |t| [ "#{t.nombre} · #{t.establecimiento}", t.id ] }, { include_blank: "Toda la empresa" }, class: "campo" %>
+    </div>
+  </div>
+  <div>
+    <%= f.label :concepto, "Concepto", class: "etiqueta" %>
+    <%= f.text_field :concepto, class: "campo", required: true, maxlength: 500, placeholder: "Ej. Pago de la planilla de diciembre" %>
+  </div>
+
+  <div class="overflow-x-auto">
+    <table class="w-full text-sm" id="lineas-partida">
+      <thead>
+        <tr class="text-left text-tenue">
+          <th class="py-2 pr-2">Cuenta</th><th class="py-2 pr-2">Descripción</th>
+          <th class="py-2 pr-2 text-right">Debe (L)</th><th class="py-2 pr-2 text-right">Haber (L)</th><th class="py-2"></th>
+        </tr>
+      </thead>
+      <tbody>
+        <%= f.fields_for :lineas do |l| %>
+          <tr class="border-t border-borde">
+            <td class="py-2 pr-2 min-w-64">
+              <%= l.select :cuenta_contable_id, @cuentas.map { |c| [ c.etiqueta, c.id ] }, { include_blank: "—" }, class: "campo" %>
+            </td>
+            <td class="py-2 pr-2"><%= l.text_field :descripcion, class: "campo", maxlength: 200 %></td>
+            <td class="py-2 pr-2"><%= l.text_field :debe, class: "campo cifra text-right", inputmode: "decimal", placeholder: "0.00" %></td>
+            <td class="py-2 pr-2"><%= l.text_field :haber, class: "campo cifra text-right", inputmode: "decimal", placeholder: "0.00" %></td>
+            <td class="py-2">
+              <% if l.object.persisted? %>
+                <label class="flex items-center gap-1 text-xs text-tenue"><%= l.check_box :_destroy, class: "size-4 rounded border-borde" %> Quitar</label>
+              <% end %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+  <p class="text-xs text-tenue">Cada línea lleva un monto en el debe o en el haber. La partida se contabiliza solo si el total del debe es igual al del haber.</p>
+
+  <div class="flex flex-wrap gap-2">
+    <%= f.submit "Guardar borrador", class: "boton-secundario cursor-pointer" %>
+    <%= f.submit "Guardar y contabilizar", name: "contabilizar", class: "boton-primario cursor-pointer",
+                 data: { turbo_confirm: "Contabilizada, la partida ya no se puede modificar (se corrige con una reversión). ¿Contabilizar?" } %>
+    <%= link_to "Cancelar", (partida.persisted? ? contabilidad_partida_path(partida) : contabilidad_partidas_path), class: "boton-secundario" %>
+  </div>
+<% end %>

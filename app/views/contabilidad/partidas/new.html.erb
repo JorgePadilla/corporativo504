@@ -1,0 +1,3 @@
+<% content_for :title, "Partida manual" %>
+<%= render PageHeaderComponent.new(titulo: "Partida manual", subtitulo: "Apertura, ajustes y lo que el punto de venta no registra") %>
+<%= render "contabilidad/partidas/form", partida: @partida, url: contabilidad_partidas_path %>

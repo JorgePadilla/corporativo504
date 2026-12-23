@@ -1,0 +1,14 @@
+# Textos del frente contabilidad (módulo por empresa).
+es:
+  contabilidad:
+    bitacora:
+      contabilidad_activada: Activó la contabilidad
+      contabilidad_pausada: Pausó la contabilidad
+      contabilidad_reanudada: Reanudó la contabilidad
+    tipos_partida:
+      automatica: Automática
+      manual: Manual
+      apertura: Apertura
+      ajuste: Ajuste
+      cierre: Cierre
+      reversion: Reversión

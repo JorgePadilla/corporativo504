@@ -3,7 +3,9 @@
 class Membresia < ApplicationRecord
   include Membresia::Administracion
 
-  ROLES = %w[admin supervisor cajero bodeguero].freeze
+  ROLES = %w[admin supervisor cajero bodeguero contador].freeze
+  # El contador (módulo de contabilidad) solo existe en empresas con el módulo y ve todas las tiendas.
+  ROLES_CON_CONTABILIDAD = %w[contador].freeze
 
   belongs_to :usuario
   belongs_to :empresa
@@ -14,6 +16,7 @@ class Membresia < ApplicationRecord
   validates :usuario_id, uniqueness: { scope: :empresa_id }
   valida_booleano :activa
   validate :tienda_de_la_misma_empresa
+  validate :contador_con_contabilidad
 
   scope :activas, -> { where(activa: true) }
 
@@ -36,7 +39,19 @@ class Membresia < ApplicationRecord
     super
   end
 
+  # Roles que se pueden asignar en la empresa (el contador solo si tiene el módulo de contabilidad).
+  def self.roles_para(empresa)
+    empresa&.contabilidad_visible? ? ROLES : ROLES - ROLES_CON_CONTABILIDAD
+  end
+
   private
+    def contador_con_contabilidad
+      return unless contador?
+
+      errors.add(:rol, "contador solo en empresas con el módulo de contabilidad") if rol_changed? && !empresa&.contabilidad_visible?
+      errors.add(:tienda_id, "el contador ve todas las tiendas: no se limita a una") if tienda_id.present?
+    end
+
     def tienda_de_la_misma_empresa
       return if tienda_id.nil?
 

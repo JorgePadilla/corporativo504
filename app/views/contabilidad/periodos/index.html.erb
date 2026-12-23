@@ -1,0 +1,15 @@
+<% content_for :title, "Meses contables" %>
+<%= render PageHeaderComponent.new(titulo: "Meses contables", subtitulo: "Nada se contabiliza en un mes cerrado") %>
+
+<%= render TablaComponent.new(filas: @periodos, id: "periodos", vacio: "Sin meses.") do |t| %>
+  <% t.columna("Mes") { |periodo| periodo.nombre } %>
+  <% t.columna("Estado") do |periodo| %>
+    <%= render BadgeComponent.new(tono: (periodo.estado_abierto? ? :exito : :neutro), punto: true).with_content(periodo.estado.capitalize) %>
+  <% end %>
+  <% t.columna("Contabilizadas", alinear: :derecha) { |periodo| @conteos.fetch([ periodo.anio, periodo.mes, "contabilizada" ], 0) } %>
+  <% t.columna("Borradores", alinear: :derecha) { |periodo| @conteos.fetch([ periodo.anio, periodo.mes, "borrador" ], 0) } %>
+  <% t.columna("Libros", alinear: :derecha) do |periodo| %>
+    <%= link_to "Diario", contabilidad_diario_path(desde: periodo.fecha_inicio.iso8601, hasta: periodo.fecha_fin.iso8601) %> ·
+    <%= link_to "Balanza", contabilidad_balanza_path(desde: periodo.fecha_inicio.iso8601, hasta: periodo.fecha_fin.iso8601) %>
+  <% end %>
+<% end %>

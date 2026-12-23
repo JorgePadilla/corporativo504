@@ -1,0 +1,28 @@
+<% content_for :title, "Libro Mayor" %>
+<%= render PageHeaderComponent.new(titulo: "Libro Mayor", subtitulo: "#{@cuenta&.etiqueta} · #{Reportes::Formato.fecha(desde)} al #{Reportes::Formato.fecha(hasta)}#{" · #{tienda_filtro.nombre}" if tienda_filtro}") do |c| %>
+  <% if @mayor %>
+    <% c.with_acciones { render "contabilidad/exportar", ruta: ->(formato) { contabilidad_mayor_path(parametros_libro(cuenta_id: @cuenta.id, format: formato)) } } %>
+  <% end %>
+<% end %>
+<%= render "contabilidad/filtros", url: contabilidad_mayor_path, cuentas: @cuentas, cuenta: @cuenta %>
+
+<% if @mayor %>
+  <% m = @mayor %>
+  <section class="grid gap-4 sm:grid-cols-3" id="saldos-mayor">
+    <%= render KpiCardComponent.new(titulo: "Saldo inicial", valor: lempiras(m.saldo_inicial), detalle: "Al #{Reportes::Formato.fecha(desde - 1)}", tono: :neutro) %>
+    <%= render KpiCardComponent.new(titulo: "Movimientos", valor: "#{lempiras(m.total_debe)} / #{lempiras(m.total_haber)}", detalle: "Debe / haber", tono: :primario) %>
+    <%= render KpiCardComponent.new(titulo: "Saldo final", valor: lempiras(m.saldo_final), detalle: "Naturaleza #{@cuenta.naturaleza}", tono: :acento) %>
+  </section>
+
+  <%= render TablaComponent.new(filas: m.movimientos, id: "movimientos-mayor", vacio: "Sin movimientos en el rango.") do |t| %>
+    <% t.columna("Fecha") { |mov| tag.span(Reportes::Formato.fecha(mov.fecha), class: "cifra") } %>
+    <% t.columna("Partida") { |mov| link_to mov.partida.numero_visible, contabilidad_partida_path(mov.partida), class: "cifra" } %>
+    <% t.columna("Concepto") { |mov| [ mov.partida.concepto, mov.linea.descripcion.presence ].compact.join(" · ") } %>
+    <% unless @cuenta.acepta_movimiento? %><% t.columna("Cuenta") { |mov| mov.linea.cuenta_contable.codigo } %><% end %>
+    <% t.columna("Debe", alinear: :derecha) { |mov| lempiras(mov.debe) if mov.debe.positive? } %>
+    <% t.columna("Haber", alinear: :derecha) { |mov| lempiras(mov.haber) if mov.haber.positive? } %>
+    <% t.columna("Saldo", alinear: :derecha) { |mov| lempiras(mov.saldo) } %>
+  <% end %>
+<% else %>
+  <%= render EstadoVacioComponent.new(titulo: "Sin cuentas", descripcion: "El catálogo de cuentas está vacío.") %>
+<% end %>

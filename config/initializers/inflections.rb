@@ -34,4 +34,10 @@ ActiveSupport::Inflector.inflections(:en) do |inflect|
   inflect.irregular "pago_implementacion", "pagos_implementacion"
   inflect.irregular "acceso_soporte", "accesos_soporte"
   inflect.irregular "autorizacion_descuento", "autorizaciones_descuento"
+  # Contabilidad (23 de diciembre de 2026).
+  inflect.irregular "cuenta_contable", "cuentas_contables"
+  inflect.irregular "periodo_contable", "periodos_contables"
+  inflect.irregular "cuenta_enlace", "cuentas_enlace"
+  inflect.irregular "categoria_gasto", "categorias_gasto"
+  inflect.irregular "error_contabilizacion", "errores_contabilizacion"
 end

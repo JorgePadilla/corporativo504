@@ -1,0 +1,52 @@
+<% content_for :title, "Contabilidad · #{@empresa.nombre_visible}" %>
+<%= render PageHeaderComponent.new(titulo: @empresa.nombre_visible, subtitulo: "Módulo de contabilidad") %>
+<p><%= link_to "← Todas las empresas", plataforma_empresas_path, class: "text-sm" %></p>
+
+<%= render "plataforma/empresas/pestanas", empresa: @empresa, activa: :contabilidad %>
+
+<section class="tarjeta flex flex-col gap-4 p-5" id="contabilidad-empresa">
+  <%= render "plataforma/contabilidades/estado", empresa: @empresa %>
+  <p class="text-sm text-tenue">
+    La contabilidad es de la empresa (un Libro Diario y un Mayor por RTN), no de cada tienda. Desde la fecha de inicio,
+    cada venta, nota de crédito, anulación, cierre de caja, gasto y movimiento de inventario genera su partida.
+    Al activarla aparece el rol <strong>Contador</strong> para los usuarios de la empresa.
+  </p>
+
+  <% if @empresa.contabilidad_visible? %>
+    <div class="flex flex-wrap gap-3">
+      <% if @empresa.contabilidad_activa? %>
+        <%= button_to "Pausar contabilidad", pausar_plataforma_empresa_contabilidad_path(@empresa), method: :patch,
+              class: "boton-secundario text-error", id: "pausar-contabilidad",
+              form: { data: { turbo_confirm: "Los libros de #{@empresa.nombre_visible} quedarán en solo lectura (no se borra nada). ¿Pausar?" } } %>
+      <% else %>
+        <%= button_to "Reanudar contabilidad", reanudar_plataforma_empresa_contabilidad_path(@empresa), method: :patch,
+              class: "boton-primario", id: "reanudar-contabilidad" %>
+      <% end %>
+    </div>
+    <p class="text-xs text-tenue">La fecha de inicio no se cambia: los libros empiezan ahí.</p>
+  <% else %>
+    <%= form_with scope: :contabilidad, url: plataforma_empresa_contabilidad_path(@empresa), method: :post,
+          id: "form-activar-contabilidad", class: "flex flex-wrap items-end gap-3",
+          data: { turbo_confirm: "La contabilidad de #{@empresa.nombre_visible} empezará en el mes escogido y esa fecha no se podrá cambiar. ¿Activarla?" } do |f| %>
+      <div>
+        <%= f.label :desde, "Mes de inicio", class: "etiqueta" %>
+        <%= f.month_field :desde, value: @mes, max: Reportes::Periodo.hoy.strftime("%Y-%m"), class: "campo", required: true %>
+      </div>
+      <%= f.submit "Activar contabilidad", class: "boton-primario cursor-pointer" %>
+      <p class="w-full text-xs text-tenue">
+        Empieza el primer día del mes escogido. Puede ser un mes pasado: se contabiliza todo lo ocurrido desde entonces,
+        sobre una partida de apertura con los saldos iniciales.
+      </p>
+    <% end %>
+  <% end %>
+</section>
+
+<section class="flex flex-col gap-3" id="bitacora-contabilidad">
+  <h2 class="text-lg font-bold">Bitácora</h2>
+  <%= render TablaComponent.new(filas: @bitacora, vacio: "Sin cambios registrados.") do |t| %>
+    <% t.columna("Fecha") { |fila| tag.span(l(fila.created_at, format: "%d/%m/%Y %H:%M"), class: "cifra") } %>
+    <% t.columna("Quién") { |fila| fila.usuario.nombre } %>
+    <% t.columna("Acción") { |fila| translate("contabilidad.bitacora.#{fila.accion}", default: fila.accion.humanize) } %>
+    <% t.columna("IP") { |fila| tag.span(fila.ip_address, class: "cifra text-tenue") } %>
+  <% end %>
+</section>

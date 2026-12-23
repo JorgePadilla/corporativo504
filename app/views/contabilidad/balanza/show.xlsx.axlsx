@@ -1,0 +1,13 @@
+excel = Reportes::Excel.new(xlsx_package)
+b = @balanza
+titulo = [ Current.empresa.nombre_visible, "Balanza de comprobación",
+           "Del #{Reportes::Formato.fecha(desde)} al #{Reportes::Formato.fecha(hasta)} · #{tienda_filtro&.nombre || "Toda la empresa"}" ]
+
+excel.hoja("Balanza", titulo: titulo) do |hoja|
+  excel.encabezado(hoja, [ "Código", "Cuenta", "Saldo inicial", "Debe", "Haber", "Saldo final" ])
+  b.filas.each do |f|
+    excel.fila(hoja, [ f.cuenta.codigo, f.cuenta.nombre, excel.monto(f.saldo_inicial), excel.monto(f.debe), excel.monto(f.haber),
+                       excel.monto(f.saldo_final) ], negrita: f.grupo?)
+  end
+  excel.fila(hoja, [ "Total", nil, nil, excel.monto(b.total_debe), excel.monto(b.total_haber), nil ], negrita: true)
+end

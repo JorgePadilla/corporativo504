@@ -1,0 +1,3 @@
+<% content_for :title, "Editar borrador" %>
+<%= render PageHeaderComponent.new(titulo: "Editar borrador", subtitulo: @partida.numero_visible) %>
+<%= render "contabilidad/partidas/form", partida: @partida, url: contabilidad_partida_path(@partida) %>

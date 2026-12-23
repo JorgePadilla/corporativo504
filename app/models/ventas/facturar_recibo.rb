@@ -44,7 +44,9 @@ class Ventas::FacturarRecibo
                                "(#{Dinero.lempiras(recibo.total_centavos)}): no se facturó."
         end
 
-        Pago.create!(factura: factura, forma: recibo.forma, monto_centavos: factura.total_centavos,
+        # recibo: permanente (recibos.factura_id se limpia si se anula la factura): la contabilidad sabe así que esta
+        # factura no trajo dinero nuevo.
+        Pago.create!(factura: factura, recibo: recibo, forma: recibo.forma, monto_centavos: factura.total_centavos,
                      efectivo_recibido_centavos: (factura.total_centavos if recibo.forma_efectivo?),
                      vuelto_centavos: (0 if recibo.forma_efectivo?), referencia: "Recibo #{recibo.referencia}")
         recibo.facturar!(factura)

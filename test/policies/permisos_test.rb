@@ -7,11 +7,14 @@ class PermisosTest < ActiveSupport::TestCase
     "supervisor" => %i[ver_panel ver_productos vender operar_caja_propia operar_cajas_tienda registrar_movimientos_caja
                        aprobar_diferencias_cierre autorizar_descuentos ver_facturas reimprimir_facturas_propias anular_facturas anular_recibos
                        emitir_notas_credito ver_inventario ver_kardex imprimir_etiquetas contar_inventario usar_caja_chica
-                       ver_reportes ver_ventas],
+                       ver_reportes ver_ventas registrar_abonos_cliente],
     "cajero" => %i[ver_panel ver_productos vender operar_caja_propia registrar_movimientos_caja
                    reimprimir_facturas_propias],
     "bodeguero" => %i[ver_panel ver_productos ver_inventario gestionar_productos registrar_compras registrar_consumo ajustar_inventario
-                      trasladar_inventario ver_kardex imprimir_etiquetas gestionar_proveedores contar_inventario]
+                      trasladar_inventario ver_kardex imprimir_etiquetas gestionar_proveedores contar_inventario],
+    "contador" => %i[ver_panel ver_productos ver_facturas exportar_sar ver_inventario ver_kardex ver_reportes ver_ventas
+                     ver_contabilidad registrar_partidas cerrar_periodos configurar_contabilidad
+                     registrar_documentos_proveedor registrar_pagos_proveedor gestionar_bancos registrar_abonos_cliente]
   }.freeze
 
   test "la matriz completa por rol" do
@@ -56,6 +59,19 @@ class PermisosTest < ActiveSupport::TestCase
     %w[supervisor cajero bodeguero].each { |rol| refute Permisos.permite?(rol, :importar_productos), rol }
     assert ProductoPolicy.new(membresias(:admin), Producto).importar?
     %i[supervisor cajero bodeguero].each { |rol| refute ProductoPolicy.new(membresias(rol), Producto).importar?, rol }
+  end
+
+  test "el contador no vende, no opera caja, no anula y no toca inventario" do
+    %i[vender operar_caja_propia operar_cajas_tienda registrar_movimientos_caja anular_facturas anular_recibos
+       emitir_notas_credito gestionar_productos registrar_compras ajustar_inventario usar_caja_chica gestionar_usuarios
+       reabrir_periodos].each { |accion| refute Permisos.permite?("contador", accion), accion }
+  end
+
+  test "contabilidad: admin y contador; reabrir un mes, solo el admin" do
+    %i[ver_contabilidad registrar_partidas cerrar_periodos configurar_contabilidad].each do |accion|
+      assert_equal %w[admin contador], Permisos::MATRIZ.fetch(accion), accion
+    end
+    assert_equal %w[admin], Permisos::MATRIZ.fetch(:reabrir_periodos)
   end
 
   test "sin rol no hay permisos; una acción desconocida falla" do

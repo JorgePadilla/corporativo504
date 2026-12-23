@@ -9,5 +9,7 @@ class NavegacionPolicy < ApplicationPolicy
   # Reportes es un módulo (plan Total); las exportaciones al SAR van en todos los planes.
   def reportes? = permite?(:ver_reportes) && (modulo?(:reportes) || permite?(:exportar_sar))
   def admin? = permite?(:configurar_empresa)
+  # Contabilidad es un módulo de la empresa (lo activa el súper admin).
+  def contabilidad? = permite?(:ver_contabilidad) && super
   def plataforma? = super
 end

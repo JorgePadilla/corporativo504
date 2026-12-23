@@ -10,6 +10,7 @@ Rails.application.routes.draw do
   draw(:inventario)
   draw(:admin)
   draw(:reportes)
+  draw(:contabilidad)
 
   # Health check para kamal-proxy y monitoreo.
   get "up" => "rails/health#show", as: :rails_health_check

@@ -25,7 +25,7 @@ class Admin::AltaMembresia
   attr_accessor :invitado_por # Usuario que da de alta (Current.usuario); nil = sin nombre en el correo
 
   validates :email, presence: true, format: { with: URI::MailTo::EMAIL_REGEXP, allow_blank: true }
-  validates :rol, inclusion: { in: Membresia::ROLES }
+  validate :rol_de_la_empresa
 
   def initialize(empresa:, **atributos)
     @empresa = empresa
@@ -97,6 +97,11 @@ class Admin::AltaMembresia
   end
 
   private
+    # El contador solo en empresas con el módulo de contabilidad (Membresia.roles_para).
+    def rol_de_la_empresa
+      errors.add(:rol, :inclusion) unless Membresia.roles_para(empresa).include?(rol)
+    end
+
     def enviar_correo
       @invitacion_enviada = usuario_nuevo? || (@usuario.pendiente_de_invitacion? && @usuario.activo?)
       if invitacion_enviada?

@@ -1,0 +1,14 @@
+excel = Reportes::Excel.new(xlsx_package)
+titulo = [ Current.empresa.nombre_visible, "Libro Diario", "Del #{Reportes::Formato.fecha(desde)} al #{Reportes::Formato.fecha(hasta)}" ]
+
+excel.hoja("Diario", titulo: titulo) do |hoja|
+  excel.encabezado(hoja, [ "Partida", "Fecha", "Concepto", "Cuenta", "Nombre", "Descripción", "Debe", "Haber" ])
+  @diario.partidas.each do |p|
+    p.lineas.each do |l|
+      excel.fila(hoja, [ p.numero_visible, Reportes::Formato.fecha(p.fecha), p.concepto, l.cuenta_contable.codigo, l.cuenta_contable.nombre,
+                         l.descripcion, (excel.monto(l.debe_centavos) if l.debe_centavos.positive?),
+                         (excel.monto(l.haber_centavos) if l.haber_centavos.positive?) ])
+    end
+  end
+  excel.fila(hoja, [ "Total", nil, nil, nil, nil, nil, excel.monto(@diario.total_debe), excel.monto(@diario.total_haber) ], negrita: true)
+end

@@ -4,7 +4,8 @@
     <%= f.label :rol, "Rol", class: "etiqueta" %>
     <%= f.select :rol, opciones_roles, {}, class: "campo" %>
     <p class="mt-1 text-xs text-tenue">Admin: todo. Supervisor: vende, abre y cierra cajas de su tienda, anula y ve reportes.
-      Cajero: vende en su caja. Bodeguero: productos, compras, ajustes y traslados.</p>
+      Cajero: vende en su caja. Bodeguero: productos, compras, ajustes y traslados.
+      <% if Current.empresa&.contabilidad_visible? %>Contador: contabilidad y, sin modificar, facturas, inventario y reportes (todas las tiendas).<% end %></p>
   </div>
   <div>
     <%= f.label :tienda_id, "Tienda", class: "etiqueta" %>

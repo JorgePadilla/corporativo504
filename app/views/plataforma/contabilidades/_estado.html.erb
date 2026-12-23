@@ -1,0 +1,13 @@
+<%# Estado del módulo de contabilidad de la empresa. Local: empresa. %>
+<div class="flex flex-wrap items-center gap-2">
+  <% if empresa.contabilidad_activa? %>
+    <%= render BadgeComponent.new(tono: :exito, punto: true).with_content("Activa") %>
+  <% elsif empresa.contabilidad_pausada? %>
+    <%= render BadgeComponent.new(tono: :aviso, punto: true).with_content("Pausada") %>
+  <% else %>
+    <%= render BadgeComponent.new(tono: :neutro, punto: true).with_content("Sin contabilidad") %>
+  <% end %>
+  <% if empresa.contabilidad_desde %>
+    <span class="text-sm">desde el <span class="cifra"><%= l(empresa.contabilidad_desde, format: "%d/%m/%Y") %></span></span>
+  <% end %>
+</div>

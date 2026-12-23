@@ -329,7 +329,10 @@ de la empresa), `.rol`, `.tiendas_permitidas`. Lo llena `EmpresaActiva`; no se a
   operar_cajas_tienda registrar_movimientos_caja aprobar_diferencias_cierre ver_facturas reimprimir_facturas_propias
   anular_facturas emitir_notas_credito exportar_sar ver_inventario gestionar_productos registrar_compras
   ajustar_inventario trasladar_inventario ver_kardex ver_reportes ver_ventas gestionar_usuarios gestionar_cai
-  gestionar_tiendas gestionar_cajas gestionar_bodegas configurar_empresa`. Una acción nueva se pide a la fundación.
+  gestionar_tiendas gestionar_cajas gestionar_bodegas configurar_empresa` y las del módulo de contabilidad
+  (`ver_contabilidad registrar_partidas cerrar_periodos reabrir_periodos configurar_contabilidad
+  registrar_documentos_proveedor registrar_pagos_proveedor gestionar_bancos registrar_abonos_cliente`). Una acción nueva
+  se pide a la fundación.
 - `ver_panel` lo tienen todos los roles, pero **toda cifra de ventas** (panel incluido: ventas del día, totales,
   gráficas) la pinta el frente reportes solo con `permite?(:ver_ventas)` (admin y supervisor). Cajero y bodeguero
   ven el panel sin ventas.
@@ -341,6 +344,8 @@ de la empresa), `.rol`, `.tiendas_permitidas`. Lo llena `EmpresaActiva`; no se a
   menú se ven y protege las páginas de relleno.
 - Módulos por tienda: `modulo?(:inventario | :reportes)` en `ApplicationPolicy` (alguna tienda de la membresía lo tiene;
   `Membresia#tiendas_con_modulo` da los ids). Lo que es de un módulo lo pide en su política además del permiso.
+- Módulo por empresa: `contabilidad?` (activo o pausado: se ve) y `contabilidad_activa?` (además se registra) en
+  `ApplicationPolicy`, de `Empresa::Contabilidad` (`empresas.contabilidad_desde`, `contabilidad_pausada_at`).
 - Formatos: un controlador responde solo HTML; una extensión que no sirve (`.json`) da 406 antes de la acción.
   Para exportar: `permitir_formatos :xlsx, :pdf, :text` (Reportes::BaseController).
 - Booleanos NOT NULL: `valida_booleano :activa` en el modelo (un campo en blanco vuelve con 422, no 500).
@@ -534,3 +539,38 @@ Frente dueño: **pos**. Decisión en docs/DECISIONES.md ("Recibo sin CAI convert
   `post :facturar` y `post :anular`. Política `ReciboPolicy`.
 - No entran en `v_ventas_diarias`, `v_notas_credito_diarias` ni en las exportaciones del SAR. `Reportes::RecibosPendientes`
   los informa en el cierre y el panel.
+
+## Contabilidad (23 de diciembre de 2026)
+
+Frente dueño: **contabilidad** (`app/controllers/contabilidad/`, `app/policies/contabilidad/`, `app/views/contabilidad/`,
+`config/routes/contabilidad.rb`, `config/locales/contabilidad.es.yml`, `test/support/contabilidad/`). Decisión en
+docs/DECISIONES.md ("Módulo de contabilidad").
+
+- Fase 0 (esquema `20261223000027_contabilidad_activacion.rb`): `empresas.contabilidad_desde` (día 1, CHECK) y
+  `contabilidad_pausada_at`; `membresias.rol` admite `contador` (`Membresia.roles_para(empresa)` lo ofrece solo con el
+  módulo; un contador no se limita a una tienda); `bitacora_plataforma` (no tenant, solo agrega filas,
+  `BitacoraPlataforma.registrar!`); `pagos.recibo_id` (lo pone `Ventas::FacturarRecibo`).
+- Consola plataforma: `Plataforma::ContabilidadesController` en `/plataforma/empresas/:empresa_id/contabilidad`
+  (`show`, `create` con `contabilidad[desde]=AAAA-MM`, `pausar`, `reanudar`), política `Plataforma::ContabilidadPolicy`.
+- Menú: `contabilidad` en `NavegacionHelper::FRENTES_DEL_MENU`, `NavegacionPolicy#contabilidad?` (`ver_contabilidad` y
+  el módulo). `contabilidad_root` abre el panel del módulo.
+- Pruebas: `activar_contabilidad!(empresa, desde:)` y `crear_contador!(empresa)` (`test/support/contabilidad/`).
+- Fase 1 (esquema `20261223000028_create_libro_mayor.rb`, con los primeros **triggers** del repositorio):
+  `cuentas_contables` (árbol por código), `periodos_contables`, `partidas`, `partida_lineas`, `cuentas_enlace`,
+  `categorias_gasto`, `errores_contabilizacion`. Los triggers rechazan crear una partida ya contabilizada, contabilizar
+  una que no cuadra (debe <> haber, total cero, menos de dos líneas, cuenta de grupo o de otra empresa, mes cerrado o
+  inexistente) y cualquier cambio o borrado de una contabilizada o de sus líneas (solo se le asigna `numero` una vez).
+  `db:schema:dump` los conserva (`.schema` de sqlite3); `test/models/contabilidad/triggers_test.rb` lo comprueba.
+- Interfaz para los demás frentes y las fases siguientes:
+  - `Contabilidad::Asiento.contabilizar!(fecha:, concepto:, lineas: [{ cuenta:, debe:/haber:, tienda:, descripcion: }],
+    tipo: "automatica", origen: nil, evento: nil, tienda: nil, sesion_caja: nil, usuario: nil)`: `cuenta` es una clave de
+    `Contabilidad::CatalogoBase::ENLACES` (Symbol), un código (String) o una `CuentaContable`. Omite líneas en cero, pasa
+    los negativos al otro lado, lanza `Contabilidad::Descuadre` si no cuadra y mueve al mes siguiente lo que cae en un mes
+    cerrado (`fecha_origen`). Con origen + evento es idempotente (índice único `idx_partidas_origen`).
+  - `Contabilidad::Reversion.revertir!(partida, motivo:, usuario:)`; `Partida#contabilizar!`.
+  - `Contabilidad::Saldos`, `Contabilidad::Balanza`, `Contabilidad::Mayor`, `Contabilidad::LibroDiario` (rango de fechas y
+    tienda opcional); PDF en `Contabilidad::Pdf::*` (subclases de `Reportes::Pdf::Documento`).
+  - `Contabilidad::Activacion.new(empresa).ejecutar!` (catálogo de la plantilla, enlaces, categorías y meses; idempotente):
+    la llama la consola plataforma al activar y al reanudar.
+- Rutas bajo `/contabilidad`: `cuentas`, `enlaces`, `partidas` (`contabilizar`, `revertir`), `periodos`, `diario`, `mayor`,
+  `balanza` (los libros con `.xlsx` y `.pdf`). Políticas en `app/policies/contabilidad/`.

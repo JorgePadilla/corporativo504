@@ -1,0 +1,35 @@
+<% content_for :title, "Libro Diario" %>
+<%= render PageHeaderComponent.new(titulo: "Libro Diario", subtitulo: "Código de Comercio, Art. 430 · #{Reportes::Formato.fecha(desde)} al #{Reportes::Formato.fecha(hasta)}") do |c| %>
+  <% c.with_acciones { render "contabilidad/exportar", ruta: ->(formato) { contabilidad_diario_path(parametros_libro(format: formato).except(:tienda_id)) } } %>
+<% end %>
+<%= render "contabilidad/filtros", url: contabilidad_diario_path, con_tienda: false %>
+
+<% if @diario.partidas.empty? %>
+  <%= render EstadoVacioComponent.new(titulo: "Sin partidas contabilizadas", descripcion: "No hay partidas contabilizadas en el rango.") %>
+<% end %>
+
+<div class="flex flex-col gap-4" id="diario">
+  <% @diario.partidas.each do |p| %>
+    <section class="tarjeta animate-entra overflow-hidden" id="<%= dom_id(p) %>">
+      <div class="flex flex-wrap items-baseline justify-between gap-2 border-b border-borde bg-fondo px-4 py-2 text-sm">
+        <span><%= link_to p.numero_visible, contabilidad_partida_path(p), class: "cifra font-semibold" %> · <span class="cifra"><%= Reportes::Formato.fecha(p.fecha) %></span></span>
+        <span class="text-tenue"><%= p.concepto %></span>
+      </div>
+      <table class="w-full text-sm">
+        <tbody>
+          <% p.lineas.each do |l| %>
+            <tr class="border-b border-borde last:border-0">
+              <td class="px-4 py-1.5 <%= l.haber_centavos.positive? ? "pl-10" : "" %>"><%= l.cuenta_contable.etiqueta %><% if l.descripcion.present? %> <span class="text-tenue">· <%= l.descripcion %></span><% end %></td>
+              <td class="cifra w-36 px-4 py-1.5 text-right"><%= lempiras(l.debe_centavos) if l.debe_centavos.positive? %></td>
+              <td class="cifra w-36 px-4 py-1.5 text-right"><%= lempiras(l.haber_centavos) if l.haber_centavos.positive? %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </section>
+  <% end %>
+</div>
+<div class="flex justify-end gap-6 text-sm font-semibold" id="totales-diario">
+  <span>Debe <span class="cifra"><%= lempiras(@diario.total_debe) %></span></span>
+  <span>Haber <span class="cifra"><%= lempiras(@diario.total_haber) %></span></span>
+</div>
