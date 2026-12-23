@@ -187,6 +187,7 @@ WHERE estado = 'emitida' AND tipo_documento = '01'
 GROUP BY empresa_id, tienda_id, date(created_at, '-6 hours')
 /* v_ventas_diarias(empresa_id,tienda_id,fecha,num_facturas,exento,exonerado,gravado15,gravado18,isv15,isv18,descuentos,total) */
 /* v_ventas_diarias(empresa_id,tienda_id,fecha,num_facturas,exento,exonerado,gravado15,gravado18,isv15,isv18,descuentos,total) */
+/* v_ventas_diarias(empresa_id,tienda_id,fecha,num_facturas,exento,exonerado,gravado15,gravado18,isv15,isv18,descuentos,total) */
 /* v_ventas_diarias(empresa_id,tienda_id,fecha,num_facturas,exento,exonerado,gravado15,gravado18,isv15,isv18,descuentos,total) */;
 CREATE VIEW v_notas_credito_diarias AS
 SELECT
@@ -206,49 +207,8 @@ WHERE estado = 'emitida' AND tipo_documento = '06'
 GROUP BY empresa_id, tienda_id, date(created_at, '-6 hours')
 /* v_notas_credito_diarias(empresa_id,tienda_id,fecha,num_notas,exento,exonerado,gravado15,gravado18,isv15,isv18,descuentos,total) */
 /* v_notas_credito_diarias(empresa_id,tienda_id,fecha,num_notas,exento,exonerado,gravado15,gravado18,isv15,isv18,descuentos,total) */
+/* v_notas_credito_diarias(empresa_id,tienda_id,fecha,num_notas,exento,exonerado,gravado15,gravado18,isv15,isv18,descuentos,total) */
 /* v_notas_credito_diarias(empresa_id,tienda_id,fecha,num_notas,exento,exonerado,gravado15,gravado18,isv15,isv18,descuentos,total) */;
-CREATE VIEW v_cierre_sesion AS
-SELECT
-  b.sesion_id, b.empresa_id, b.caja_id, b.tienda_id, b.usuario_id, b.fecha, b.abierta_at, b.cerrada_at,
-  b.fondo_inicial_centavos, b.efectivo, b.tarjeta, b.transferencia, b.credito,
-  b.devoluciones_efectivo, b.neto_movimientos,
-  b.fondo_inicial_centavos + b.efectivo - b.devoluciones_efectivo + b.neto_movimientos
-                                                                               AS efectivo_esperado_calculado_centavos,
-  b.efectivo_contado_centavos,
-  b.efectivo_esperado_guardado_centavos,
-  b.diferencia_centavos,
-  b.primera_factura, b.ultima_factura, b.anuladas
-FROM (
-  SELECT
-    s.id AS sesion_id, s.empresa_id, s.caja_id, c.tienda_id, s.usuario_id,
-    date(s.abierta_at, '-6 hours') AS fecha,
-    s.abierta_at, s.cerrada_at,
-    s.fondo_inicial_centavos,
-    COALESCE(SUM(p.monto_centavos) FILTER (WHERE p.forma = 'efectivo'),      0) AS efectivo,
-    COALESCE(SUM(p.monto_centavos) FILTER (WHERE p.forma = 'tarjeta'),       0) AS tarjeta,
-    COALESCE(SUM(p.monto_centavos) FILTER (WHERE p.forma = 'transferencia'), 0) AS transferencia,
-    COALESCE(SUM(p.monto_centavos) FILTER (WHERE p.forma = 'credito'),       0) AS credito,
-    (SELECT COALESCE(SUM(pn.monto_centavos), 0)
-       FROM facturas n JOIN pagos pn ON pn.factura_id = n.id
-      WHERE n.sesion_caja_id = s.id AND n.tipo_documento = '06' AND n.estado = 'emitida'
-        AND pn.forma = 'efectivo')                                                AS devoluciones_efectivo,
-    (SELECT COALESCE(SUM(CASE WHEN m.tipo = 'entrada' THEN m.monto_centavos ELSE -m.monto_centavos END), 0)
-       FROM movimientos_caja m WHERE m.sesion_caja_id = s.id)                    AS neto_movimientos,
-    s.efectivo_contado_centavos,
-    s.efectivo_esperado_centavos AS efectivo_esperado_guardado_centavos,
-    s.diferencia_centavos,
-    (SELECT MIN(numero) FROM facturas WHERE sesion_caja_id = s.id AND tipo_documento = '01') AS primera_factura,
-    (SELECT MAX(numero) FROM facturas WHERE sesion_caja_id = s.id AND tipo_documento = '01') AS ultima_factura,
-    (SELECT COUNT(*) FROM facturas WHERE sesion_caja_id = s.id AND tipo_documento = '01' AND estado = 'anulada') AS anuladas
-  FROM sesiones_caja s
-  JOIN cajas c ON c.id = s.caja_id
-  LEFT JOIN facturas f ON f.sesion_caja_id = s.id AND f.estado = 'emitida' AND f.tipo_documento = '01'
-  LEFT JOIN pagos p    ON p.factura_id = f.id
-  GROUP BY s.id
-) b
-/* v_cierre_sesion(sesion_id,empresa_id,caja_id,tienda_id,usuario_id,fecha,abierta_at,cerrada_at,fondo_inicial_centavos,efectivo,tarjeta,transferencia,credito,devoluciones_efectivo,neto_movimientos,efectivo_esperado_calculado_centavos,efectivo_contado_centavos,efectivo_esperado_guardado_centavos,diferencia_centavos,primera_factura,ultima_factura,anuladas) */
-/* v_cierre_sesion(sesion_id,empresa_id,caja_id,tienda_id,usuario_id,fecha,abierta_at,cerrada_at,fondo_inicial_centavos,efectivo,tarjeta,transferencia,credito,devoluciones_efectivo,neto_movimientos,efectivo_esperado_calculado_centavos,efectivo_contado_centavos,efectivo_esperado_guardado_centavos,diferencia_centavos,primera_factura,ultima_factura,anuladas) */
-/* v_cierre_sesion(sesion_id,empresa_id,caja_id,tienda_id,usuario_id,fecha,abierta_at,cerrada_at,fondo_inicial_centavos,efectivo,tarjeta,transferencia,credito,devoluciones_efectivo,neto_movimientos,efectivo_esperado_calculado_centavos,efectivo_contado_centavos,efectivo_esperado_guardado_centavos,diferencia_centavos,primera_factura,ultima_factura,anuladas) */;
 CREATE UNIQUE INDEX "idx_pagos_token_cobro" ON "pagos" ("empresa_id", "token_cobro") WHERE token_cobro IS NOT NULL;
 CREATE TABLE "active_storage_blobs" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "key" varchar NOT NULL, "filename" varchar NOT NULL, "content_type" varchar, "metadata" text, "service_name" varchar NOT NULL, "byte_size" bigint NOT NULL, "checksum" varchar, "created_at" datetime(6) NOT NULL);
 CREATE UNIQUE INDEX "index_active_storage_blobs_on_key" ON "active_storage_blobs" ("key");
@@ -505,7 +465,103 @@ CREATE INDEX "index_autorizaciones_descuento_on_empresa_id" ON "autorizaciones_d
 CREATE UNIQUE INDEX "index_autorizaciones_descuento_on_factura_id" ON "autorizaciones_descuento" ("factura_id");
 CREATE INDEX "index_autorizaciones_descuento_on_autorizado_por_id" ON "autorizaciones_descuento" ("autorizado_por_id");
 CREATE INDEX "index_autorizaciones_descuento_on_usuario_id" ON "autorizaciones_descuento" ("usuario_id");
+CREATE TABLE "recibos" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "empresa_id" integer NOT NULL, "tienda_id" integer NOT NULL, "caja_id" integer NOT NULL, "sesion_caja_id" integer NOT NULL, "usuario_id" integer NOT NULL, "cliente_id" integer, "factura_id" integer, "numero" integer NOT NULL, "referencia" varchar NOT NULL, "estado" varchar DEFAULT 'pendiente' NOT NULL, "cliente_nombre" varchar DEFAULT 'CONSUMIDOR FINAL' NOT NULL, "cliente_rtn" varchar, "cliente_identidad" varchar, "subtotal_exento_centavos" integer DEFAULT 0 NOT NULL, "subtotal_exonerado_centavos" integer DEFAULT 0 NOT NULL, "subtotal_g15_centavos" integer DEFAULT 0 NOT NULL, "subtotal_g18_centavos" integer DEFAULT 0 NOT NULL, "isv15_centavos" integer DEFAULT 0 NOT NULL, "isv18_centavos" integer DEFAULT 0 NOT NULL, "descuento_centavos" integer DEFAULT 0 NOT NULL, "total_centavos" integer NOT NULL, "forma" varchar NOT NULL, "efectivo_recibido_centavos" integer, "vuelto_centavos" integer, "referencia_pago" varchar, "token_cobro" varchar, "descuento_autorizado_por_id" integer, "descuento_porcentaje" integer, "facturado_at" datetime(6), "anulado_at" datetime(6), "anulado_por_id" integer, "motivo_anulacion" varchar, "created_at" datetime(6) NOT NULL, "updated_at" datetime(6) NOT NULL, CONSTRAINT "fk_rails_05599dbaa0"
+FOREIGN KEY ("empresa_id")
+  REFERENCES "empresas" ("id")
+, CONSTRAINT "fk_rails_7e539edebc"
+FOREIGN KEY ("tienda_id")
+  REFERENCES "tiendas" ("id")
+, CONSTRAINT "fk_rails_7abd5da449"
+FOREIGN KEY ("caja_id")
+  REFERENCES "cajas" ("id")
+, CONSTRAINT "fk_rails_677e6a7595"
+FOREIGN KEY ("sesion_caja_id")
+  REFERENCES "sesiones_caja" ("id")
+, CONSTRAINT "fk_rails_31413199dd"
+FOREIGN KEY ("usuario_id")
+  REFERENCES "usuarios" ("id")
+, CONSTRAINT "fk_rails_0984618e5f"
+FOREIGN KEY ("cliente_id")
+  REFERENCES "clientes" ("id")
+, CONSTRAINT "fk_rails_9f2199e3b8"
+FOREIGN KEY ("factura_id")
+  REFERENCES "facturas" ("id")
+, CONSTRAINT "fk_rails_79787d8922"
+FOREIGN KEY ("descuento_autorizado_por_id")
+  REFERENCES "usuarios" ("id")
+, CONSTRAINT "fk_rails_913bac5f3d"
+FOREIGN KEY ("anulado_por_id")
+  REFERENCES "usuarios" ("id")
+, CONSTRAINT recibos_numero_positivo CHECK (numero > 0), CONSTRAINT recibos_estado CHECK (estado IN ('pendiente','facturado','anulado')), CONSTRAINT recibos_facturado_con_factura CHECK ((estado = 'facturado') = (factura_id IS NOT NULL)), CONSTRAINT recibos_anulado_con_fecha CHECK (estado <> 'anulado' OR anulado_at IS NOT NULL), CONSTRAINT recibos_forma CHECK (forma IN ('efectivo','tarjeta','transferencia')), CONSTRAINT recibos_efectivo_y_vuelto CHECK ((forma = 'efectivo' AND efectivo_recibido_centavos IS NOT NULL AND vuelto_centavos IS NOT NULL AND vuelto_centavos >= 0 AND efectivo_recibido_centavos = total_centavos + vuelto_centavos) OR (forma <> 'efectivo' AND efectivo_recibido_centavos IS NULL AND vuelto_centavos IS NULL)), CONSTRAINT recibos_rtn_14 CHECK (cliente_rtn IS NULL OR length(cliente_rtn) = 14), CONSTRAINT recibos_identidad_13 CHECK (cliente_identidad IS NULL OR length(cliente_identidad) = 13), CONSTRAINT recibos_total_positivo CHECK (total_centavos > 0), CONSTRAINT recibos_descuento_porcentaje CHECK (descuento_porcentaje IS NULL OR descuento_porcentaje BETWEEN 0 AND 100), CONSTRAINT recibos_montos_no_negativos CHECK (subtotal_exento_centavos >= 0 AND subtotal_exonerado_centavos >= 0 AND subtotal_g15_centavos >= 0 AND subtotal_g18_centavos >= 0 AND isv15_centavos >= 0 AND isv18_centavos >= 0 AND descuento_centavos >= 0));
+CREATE INDEX "index_recibos_on_sesion_caja_id" ON "recibos" ("sesion_caja_id");
+CREATE INDEX "index_recibos_on_usuario_id" ON "recibos" ("usuario_id");
+CREATE INDEX "index_recibos_on_cliente_id" ON "recibos" ("cliente_id");
+CREATE INDEX "index_recibos_on_descuento_autorizado_por_id" ON "recibos" ("descuento_autorizado_por_id");
+CREATE INDEX "index_recibos_on_anulado_por_id" ON "recibos" ("anulado_por_id");
+CREATE UNIQUE INDEX "index_recibos_on_caja_id_and_numero" ON "recibos" ("caja_id", "numero");
+CREATE UNIQUE INDEX "index_recibos_on_empresa_id_and_referencia" ON "recibos" ("empresa_id", "referencia");
+CREATE UNIQUE INDEX "idx_recibos_token_cobro" ON "recibos" ("empresa_id", "token_cobro") WHERE token_cobro IS NOT NULL;
+CREATE INDEX "idx_recibos_tienda_estado_fecha" ON "recibos" ("tienda_id", "estado", "created_at");
+CREATE UNIQUE INDEX "idx_recibos_factura_unica" ON "recibos" ("factura_id") WHERE factura_id IS NOT NULL;
+CREATE TABLE "recibo_items" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "empresa_id" integer NOT NULL, "recibo_id" integer NOT NULL, "producto_id" integer NOT NULL, "descripcion" varchar NOT NULL, "unidad" varchar DEFAULT 'UND' NOT NULL, "tipo_isv" varchar NOT NULL, "cantidad_milesimas" integer NOT NULL, "precio_unit_centavos" integer NOT NULL, "descuento_centavos" integer DEFAULT 0 NOT NULL, "costo_unit_centavos" integer DEFAULT 0 NOT NULL, "total_centavos" integer NOT NULL, "created_at" datetime(6) NOT NULL, "updated_at" datetime(6) NOT NULL, CONSTRAINT "fk_rails_c170dd8dcc"
+FOREIGN KEY ("empresa_id")
+  REFERENCES "empresas" ("id")
+, CONSTRAINT "fk_rails_199e37098c"
+FOREIGN KEY ("recibo_id")
+  REFERENCES "recibos" ("id")
+, CONSTRAINT "fk_rails_29d8defe13"
+FOREIGN KEY ("producto_id")
+  REFERENCES "productos" ("id")
+, CONSTRAINT recibo_items_cantidad_positiva CHECK (cantidad_milesimas > 0), CONSTRAINT recibo_items_montos_no_negativos CHECK (precio_unit_centavos >= 0 AND descuento_centavos >= 0 AND costo_unit_centavos >= 0 AND total_centavos >= 0), CONSTRAINT recibo_items_tipo_isv CHECK (tipo_isv IN ('g15','g18','exento','exonerado')));
+CREATE INDEX "index_recibo_items_on_empresa_id" ON "recibo_items" ("empresa_id");
+CREATE INDEX "idx_items_recibo" ON "recibo_items" ("recibo_id");
+CREATE INDEX "index_recibo_items_on_producto_id" ON "recibo_items" ("producto_id");
+CREATE VIEW v_cierre_sesion AS
+SELECT
+  b.sesion_id, b.empresa_id, b.caja_id, b.tienda_id, b.usuario_id, b.fecha, b.abierta_at, b.cerrada_at,
+  b.fondo_inicial_centavos, b.efectivo, b.tarjeta, b.transferencia, b.credito,
+  b.devoluciones_efectivo, b.neto_movimientos,
+  b.fondo_inicial_centavos + b.efectivo - b.devoluciones_efectivo + b.neto_movimientos
+                                                                               AS efectivo_esperado_calculado_centavos,
+  b.efectivo_contado_centavos,
+  b.efectivo_esperado_guardado_centavos,
+  b.diferencia_centavos,
+  b.primera_factura, b.ultima_factura, b.anuladas, b.recibos, b.recibos_centavos
+FROM (
+  SELECT
+    s.id AS sesion_id, s.empresa_id, s.caja_id, c.tienda_id, s.usuario_id,
+    date(s.abierta_at, '-6 hours') AS fecha,
+    s.abierta_at, s.cerrada_at,
+    s.fondo_inicial_centavos,
+    COALESCE(SUM(p.monto_centavos) FILTER (WHERE p.forma = 'efectivo'),      0) + (SELECT COALESCE(SUM(r.total_centavos), 0) FROM recibos r WHERE r.sesion_caja_id = s.id AND r.estado <> 'anulado' AND r.forma = 'efectivo') AS efectivo,
+    COALESCE(SUM(p.monto_centavos) FILTER (WHERE p.forma = 'tarjeta'),       0) + (SELECT COALESCE(SUM(r.total_centavos), 0) FROM recibos r WHERE r.sesion_caja_id = s.id AND r.estado <> 'anulado' AND r.forma = 'tarjeta') AS tarjeta,
+    COALESCE(SUM(p.monto_centavos) FILTER (WHERE p.forma = 'transferencia'), 0) + (SELECT COALESCE(SUM(r.total_centavos), 0) FROM recibos r WHERE r.sesion_caja_id = s.id AND r.estado <> 'anulado' AND r.forma = 'transferencia') AS transferencia,
+    COALESCE(SUM(p.monto_centavos) FILTER (WHERE p.forma = 'credito'),       0) AS credito,
+    (SELECT COALESCE(SUM(pn.monto_centavos), 0)
+       FROM facturas n JOIN pagos pn ON pn.factura_id = n.id
+      WHERE n.sesion_caja_id = s.id AND n.tipo_documento = '06' AND n.estado = 'emitida'
+        AND pn.forma = 'efectivo')                                                AS devoluciones_efectivo,
+    (SELECT COALESCE(SUM(CASE WHEN m.tipo = 'entrada' THEN m.monto_centavos ELSE -m.monto_centavos END), 0)
+       FROM movimientos_caja m WHERE m.sesion_caja_id = s.id)                    AS neto_movimientos,
+    s.efectivo_contado_centavos,
+    s.efectivo_esperado_centavos AS efectivo_esperado_guardado_centavos,
+    s.diferencia_centavos,
+    (SELECT MIN(numero) FROM facturas WHERE sesion_caja_id = s.id AND tipo_documento = '01') AS primera_factura,
+    (SELECT MAX(numero) FROM facturas WHERE sesion_caja_id = s.id AND tipo_documento = '01') AS ultima_factura,
+    (SELECT COUNT(*) FROM facturas WHERE sesion_caja_id = s.id AND tipo_documento = '01' AND estado = 'anulada') AS anuladas,
+(SELECT COUNT(*) FROM recibos r WHERE r.sesion_caja_id = s.id AND r.estado <> 'anulado') AS recibos,
+(SELECT COALESCE(SUM(r.total_centavos), 0) FROM recibos r
+  WHERE r.sesion_caja_id = s.id AND r.estado <> 'anulado')                      AS recibos_centavos
+
+  FROM sesiones_caja s
+  JOIN cajas c ON c.id = s.caja_id
+  LEFT JOIN facturas f ON f.sesion_caja_id = s.id AND f.estado = 'emitida' AND f.tipo_documento = '01'
+  LEFT JOIN pagos p    ON p.factura_id = f.id AND NOT EXISTS (SELECT 1 FROM recibos rf WHERE rf.factura_id = f.id)
+  GROUP BY s.id
+) b
+/* v_cierre_sesion(sesion_id,empresa_id,caja_id,tienda_id,usuario_id,fecha,abierta_at,cerrada_at,fondo_inicial_centavos,efectivo,tarjeta,transferencia,credito,devoluciones_efectivo,neto_movimientos,efectivo_esperado_calculado_centavos,efectivo_contado_centavos,efectivo_esperado_guardado_centavos,diferencia_centavos,primera_factura,ultima_factura,anuladas,recibos,recibos_centavos) */;
 INSERT INTO "schema_migrations" (version) VALUES
+('20261222000026'),
 ('20261222000025'),
 ('20261210000024'),
 ('20261210000023'),
