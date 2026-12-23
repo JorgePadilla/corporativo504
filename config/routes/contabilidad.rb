@@ -29,4 +29,7 @@ scope "contabilidad", module: "contabilidad", as: "contabilidad" do
   get "diario", to: "diario#show", as: :diario
   get "mayor", to: "mayor#show", as: :mayor
   get "balanza", to: "balanza#show", as: :balanza
+  get "resultados", to: "resultados#show", as: :resultados                         # Estado de Resultados (fase 3)
+  get "balance", to: "balance#show", as: :balance                                  # Balance General
+  get "inventarios-y-balances", to: "inventarios_balances#show", as: :inventarios_balances # Art. 430
 end

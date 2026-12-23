@@ -1,0 +1,54 @@
+<%# Tabla de un estado financiero (Estado de Resultados, Balance General).
+    id: id de la tabla. titulos: encabezados de las columnas de montos. secciones: objetos con titulo, filas
+    (Contabilidad::Arbol::Fila) y totales (un monto por columna). resumen: [[texto, montos, id]] filas finales en negrita.
+    mayor: lambda(cuenta) => ruta del Mayor de la cuenta (o nil). %>
+<% resumen = local_assigns.fetch(:resumen, []) %>
+<% mayor = local_assigns[:mayor] %>
+<div class="tarjeta overflow-x-auto shadow-sm shadow-indigo-900/5" id="<%= id %>">
+  <table class="w-full text-sm">
+    <thead class="border-b border-borde bg-fondo/60 text-xs uppercase tracking-wide text-tenue">
+      <tr>
+        <th scope="col" class="px-4 py-3 text-left font-semibold">Cuenta</th>
+        <% titulos.each do |titulo| %>
+          <th scope="col" class="px-4 py-3 text-right font-semibold"><%= titulo %></th>
+        <% end %>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-borde">
+      <% secciones.each do |seccion| %>
+        <tr class="bg-fondo/40" id="<%= "#{id}-#{seccion.titulo.parameterize}" %>">
+          <th scope="rowgroup" colspan="<%= titulos.size + 1 %>" class="px-4 py-2 text-left text-xs font-semibold uppercase tracking-wide text-tenue"><%= seccion.titulo %></th>
+        </tr>
+        <% if seccion.filas.empty? %>
+          <tr><td colspan="<%= titulos.size + 1 %>" class="px-4 py-2 text-tenue">Sin saldos.</td></tr>
+        <% end %>
+        <% seccion.filas.each do |fila| %>
+          <tr class="transition-colors hover:bg-primario-suave/50">
+            <td class="px-4 py-2 <%= "font-semibold" if fila.grupo? %>" style="padding-left: <%= 0.25 + fila.nivel %>rem">
+              <span class="cifra text-tenue"><%= fila.cuenta.codigo %></span>
+              <% ruta = mayor && !fila.grupo? ? mayor.call(fila.cuenta) : nil %>
+              <%= ruta ? link_to(fila.cuenta.nombre, ruta) : fila.cuenta.nombre %>
+            </td>
+            <% fila.montos.each do |monto| %>
+              <td class="cifra px-4 py-2 text-right <%= "font-semibold" if fila.grupo? %>"><%= lempiras(monto) %></td>
+            <% end %>
+          </tr>
+        <% end %>
+        <tr class="border-t-2 border-borde font-semibold">
+          <td class="px-4 py-2">Total <%= seccion.titulo.downcase %></td>
+          <% Array(seccion.totales).each do |total| %>
+            <td class="cifra px-4 py-2 text-right"><%= lempiras(total) %></td>
+          <% end %>
+        </tr>
+      <% end %>
+      <% resumen.each do |texto, montos, fila_id| %>
+        <tr class="bg-primario-suave/40 font-semibold" id="<%= fila_id %>">
+          <td class="px-4 py-3"><%= texto %></td>
+          <% Array(montos).each do |monto| %>
+            <td class="cifra px-4 py-3 text-right"><%= lempiras(monto) %></td>
+          <% end %>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+</div>

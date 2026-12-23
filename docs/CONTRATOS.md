@@ -593,3 +593,9 @@ docs/DECISIONES.md ("Módulo de contabilidad").
     `POST /contabilidad/periodos/:id/cerrar` y `reabrir`, `diario?vista=resumido` (también `.xlsx`).
   - `CajaChica`: con la contabilidad de la empresa, `fondo_centavos` no cambia en un update (ajuste o reposición).
   - Pruebas: `barrer!(empresa)`, `partida_de(origen, evento)`, `asientos(partida)`, `saldo_enlace(empresa, clave, tienda:, sesion:)`.
+- Fase 3 (sin cambios de esquema): `Contabilidad::EstadoResultados`, `Contabilidad::BalanceGeneral`,
+  `Contabilidad::LibroInventarios`, `Contabilidad::CierreEjercicio` (lo llama `CierreMes#cerrar!` en diciembre) y
+  `Contabilidad::ReservaLegal`; `Contabilidad::Arbol` arma las filas por cuenta y `Saldos` acepta `excluir_tipos:`.
+  Rutas `/contabilidad/resultados`, `/contabilidad/balance` e `/contabilidad/inventarios-y-balances` (con `.xlsx` y `.pdf`),
+  con `LibroPolicy#show?`. Los borradores del cierre llevan de origen el periodo de diciembre (eventos
+  `traslado_resultado` y `reserva_legal`).

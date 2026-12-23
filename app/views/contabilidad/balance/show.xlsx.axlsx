@@ -1,0 +1,17 @@
+excel = Reportes::Excel.new(xlsx_package)
+bg = @balance
+titulo = [ Current.empresa.nombre_visible, "Balance General", "Al #{Reportes::Formato.fecha(hasta)} · Toda la empresa" ]
+
+excel.hoja("Balance general", titulo: titulo) do |hoja|
+  excel.encabezado(hoja, [ "Código", "Cuenta", "Saldo" ])
+  bg.secciones.each do |seccion|
+    excel.seccion(hoja, seccion.titulo)
+    seccion.filas.each { |f| excel.fila(hoja, [ f.cuenta.codigo, f.cuenta.nombre, excel.monto(f.monto) ], negrita: f.grupo?) }
+    excel.fila(hoja, [ nil, "Total #{seccion.titulo.downcase}", excel.monto(seccion.total) ], negrita: true)
+  end
+  hoja.add_row []
+  excel.fila(hoja, [ nil, "Resultado del ejercicio en curso (aún no cerrado)", excel.monto(bg.resultado_en_curso) ], negrita: true)
+  excel.fila(hoja, [ nil, "Total activo", excel.monto(bg.total_activo) ], negrita: true)
+  excel.fila(hoja, [ nil, "Total pasivo + patrimonio + resultado", excel.monto(bg.total_pasivo_y_patrimonio) ], negrita: true)
+  excel.fila(hoja, [ nil, (bg.cuadra? ? "Cuadra" : "No cuadra: diferencia"), (excel.monto(bg.diferencia) unless bg.cuadra?) ])
+end

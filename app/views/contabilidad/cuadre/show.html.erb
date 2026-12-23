@@ -36,8 +36,11 @@
     <% if @cierre && policy([ :contabilidad, @periodo ]).cerrar? %>
       <% impedimentos = @cierre.impedimentos(barrer: false) %>
       <% if impedimentos.empty? %>
+        <% if @periodo.mes == 12 %>
+          <p class="text-sm text-tenue" id="aviso-cierre-ejercicio">Al cerrar diciembre se cierra también el ejercicio <%= @periodo.anio %>: ingresos, costos y gastos pasan a Resultado del ejercicio, y quedan en borrador (1 de enero) el traslado a utilidades acumuladas y la reserva legal.</p>
+        <% end %>
         <%= button_to "Cerrar #{@periodo.nombre.downcase}", cerrar_contabilidad_periodo_path(@periodo), class: "boton-primario", id: "cerrar-mes",
-              form: { data: { turbo_confirm: "Se ajusta la valuación, se numeran las partidas y no se contabiliza nada más en el mes. ¿Cerrar?" } } %>
+              form: { data: { turbo_confirm: "Se ajusta la valuación, se numeran las partidas#{" y se cierra el ejercicio" if @periodo.mes == 12} y no se contabiliza nada más en el mes. ¿Cerrar?" } } %>
       <% else %>
         <div class="text-sm text-tenue" id="impedimentos">
           <p class="font-semibold">Para cerrar el mes:</p>

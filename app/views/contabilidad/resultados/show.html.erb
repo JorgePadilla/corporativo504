@@ -1,0 +1,20 @@
+<% content_for :title, "Estado de Resultados" %>
+<% er = @estado %>
+<%= render PageHeaderComponent.new(titulo: "Estado de Resultados", subtitulo: "#{Reportes::Formato.fecha(desde)} al #{Reportes::Formato.fecha(hasta)} · #{tienda_filtro&.nombre || "Toda la empresa"}") do |c| %>
+  <% c.with_acciones { render "contabilidad/exportar", ruta: ->(formato) { contabilidad_resultados_path(parametros_libro(format: formato)) } } %>
+<% end %>
+<%= render "contabilidad/filtros", url: contabilidad_resultados_path, con_nivel: true %>
+
+<div class="flex flex-wrap items-center gap-2" id="utilidad-del-periodo">
+  <% neta = er.utilidad_neta.first %>
+  <%= render BadgeComponent.new(tono: (neta.negative? ? :error : :exito), punto: true).with_content("#{neta.negative? ? "Pérdida" : "Utilidad"} neta del período: #{lempiras(neta.abs)}") %>
+  <span class="text-xs text-tenue">No incluye la partida de cierre del ejercicio.</span>
+  <% if tienda_filtro %><span class="text-xs text-tenue">De una tienda solo cuentan las líneas con esa tienda.</span><% end %>
+</div>
+
+<%= render "contabilidad/estado", id: "estado-resultados",
+           titulos: er.columnas.map { |c| safe_join([ c.titulo, tag.br, tag.span("#{Reportes::Formato.fecha(c.desde)} – #{Reportes::Formato.fecha(c.hasta)}", class: "font-normal normal-case") ]) },
+           secciones: er.secciones,
+           resumen: [ [ "Utilidad bruta (ingresos − costos)", er.utilidad_bruta, "utilidad-bruta" ],
+                      [ "Utilidad (pérdida) neta", er.utilidad_neta, "utilidad-neta" ] ],
+           mayor: ->(cuenta) { contabilidad_mayor_path(parametros_libro(cuenta_id: cuenta.id).except(:nivel)) } %>

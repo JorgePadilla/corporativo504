@@ -11,6 +11,9 @@
 #   5. Numera las partidas del mes, correlativo por ejercicio sin huecos, en orden de fecha (la única vez que una partida
 #      contabilizada cambia: numero de NULL a un valor, lo permite el trigger partidas_inmutables).
 #   6. Guarda el cuadre en periodos_contables.conciliacion y cierra: nada más se contabiliza en el mes (trigger).
+#   En diciembre, entre 4 y 5, cierra también el ejercicio (Contabilidad::CierreEjercicio: las cuentas 4, 5 y 6 contra
+#   Resultado del ejercicio) y, ya cerrado el mes, deja en borrador del 1 de enero el traslado a utilidades acumuladas y
+#   la reserva legal sugerida.
 #
 # Reabrir: solo el admin, con motivo, y solo el último mes cerrado. Los números ya dados no cambian; lo que se agregue
 # se numera al cerrar de nuevo.
@@ -50,10 +53,12 @@ module Contabilidad
       ActsAsTenant.with_tenant(empresa) do
         PeriodoContable.transaction do
           ajustar_valuacion!
+          ejercicio&.contabilizar!
           numerar!
           cuadre = Conciliacion.new(periodo).verificaciones.map(&:para_guardar)
           periodo.update!(estado: "cerrado", cerrado_at: Time.current, cerrado_por: usuario,
                           conciliacion: { cerrado_at: Time.current.iso8601, verificaciones: cuadre })
+          ejercicio&.preparar_borradores!
         end
       end
       periodo
@@ -70,6 +75,9 @@ module Contabilidad
       end
       periodo
     end
+
+    # El cierre del ejercicio que acompaña al de diciembre (nil en los demás meses).
+    def ejercicio = @ejercicio ||= (CierreEjercicio.new(periodo, usuario: usuario) if periodo.mes == 12)
 
     private
       def anterior
