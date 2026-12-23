@@ -39,35 +39,18 @@ class Admin::AdministracionTest < ActiveSupport::TestCase
   test "módulos de la tienda como booleanos reales" do
     tienda = sin_tenant { tiendas(:segunda) }
     tienda.modulos_activos = [ "reportes", "desconocido" ]
-    assert_equal({ "inventario" => false, "reportes" => true, "demo" => false }, tienda.modulos)
+    assert_equal({ "inventario" => false, "reportes" => true }, tienda.modulos)
     assert_equal [ "reportes" ], tienda.modulos_activos
   end
 
-  test "demo es un módulo que se activa y desactiva sin migración" do
-    assert_includes Tienda::Administracion::MODULOS, "demo"
-    assert Tienda::Administracion::MODULOS_POR_PLAN.values.none? { |mods| mods.include?("demo") },
-           "ningún plan lo sugiere: se activa solo a mano desde la consola"
-
+  test "la llave demo vieja (modo de entrenamiento quitado) se conserva en tiendas.modulos y no cuenta como módulo" do
+    refute_includes Tienda::Administracion::MODULOS, "demo"
     tienda = sin_tenant { tiendas(:centro) }
-    tienda.modulos_activos = [ "demo" ]
-    assert tienda.modulo?(:demo)
-    tienda.modulos_activos = []
-    refute tienda.modulo?(:demo)
-  end
-
-  test "demo_activo?: apagado salvo que la consola plataforma lo encienda" do
-    sin_tenant do
-      tienda = tiendas(:centro)
-
-      tienda.update!(modulos: { "inventario" => true })
-      refute tienda.demo_activo?, "llave ausente → apagado"
-
-      tienda.update!(modulos: { "demo" => false })
-      refute tienda.demo_activo?
-
-      tienda.update!(modulos: { "demo" => true })
-      assert tienda.demo_activo?
-    end
+    tienda.modulos = { "inventario" => true, "demo" => true }
+    tienda.modulos_activos = [ "reportes", "demo" ]
+    assert_equal({ "inventario" => false, "demo" => true, "reportes" => true }, tienda.modulos)
+    assert_equal [ "reportes" ], tienda.modulos_activos
+    refute_respond_to tienda, :demo_activo?
   end
 
   test "faltantes del emisor según invoicehn" do

@@ -235,7 +235,12 @@
 - **Un solo usuario, admin**, con la contraseña que escribe quien corre la tarea (no queda en el comando, el repo ni los logs). No se manda correo. El correo de la cuenta es de un dominio `.test` (no entrega), para que "¿Olvidó su contraseña?" nunca le escriba a un extraño; si se olvida la clave, se vuelve a correr la tarea.
 - **Se apaga** desactivando la empresa en la consola plataforma.
 
-## Modo demo apagado por defecto (13 de diciembre de 2026)
-- El modo demo de la caja ("¿Es una venta demo?" al cobrar) va **apagado** en todas las tiendas. Solo la consola plataforma lo enciende, tienda por tienda. Ningún plan lo trae.
-- Las tiendas que ya existían sin la llave `demo` quedan apagadas con el deploy; las que la tienen en `true` siguen encendidas.
+## Modo demo apagado por defecto (13 de diciembre de 2026) — reemplazada el 22 de diciembre de 2026
+- ~~El modo demo de la caja ("¿Es una venta demo?" al cobrar) va **apagado** en todas las tiendas. Solo la consola plataforma lo enciende, tienda por tienda.~~ Ya no existe: ver la sección siguiente.
+
+## Se quita el modo demo de la caja (22 de diciembre de 2026)
+- **Qué se quitó:** la pregunta "¿Es una venta demo?" al cobrar, el ticket de entrenamiento (`/pos/cajas/:id/demo`) y el módulo `demo` de la consola plataforma. COBRAR emite la factura directo, en todas las tiendas.
+- **Por qué:** lo pidió el cliente de la llantera. Confundía a los cajeros en cada cobro, y el ticket de entrenamiento salía con el CAI y el rango reales de la caja sin quedar registrado: en papel no se distinguía de una factura válida.
+- **Datos viejos:** las tiendas que tenían `{"demo" => true}` en `tiendas.modulos` conservan la llave, pero nada la lee (no hace falta migración).
+- **Para practicar** se usa una cuenta demo (sección "Cuentas demo en producción"), cuyo CAI dice `DEMO-SIN-VALOR-FISCAL`.
 
