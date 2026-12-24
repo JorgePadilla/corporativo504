@@ -331,8 +331,8 @@ de la empresa), `.rol`, `.tiendas_permitidas`. Lo llena `EmpresaActiva`; no se a
   ajustar_inventario trasladar_inventario ver_kardex ver_reportes ver_ventas gestionar_usuarios gestionar_cai
   gestionar_tiendas gestionar_cajas gestionar_bodegas configurar_empresa` y las del módulo de contabilidad
   (`ver_contabilidad registrar_partidas cerrar_periodos reabrir_periodos configurar_contabilidad
-  registrar_documentos_proveedor registrar_pagos_proveedor gestionar_bancos registrar_abonos_cliente`). Una acción nueva
-  se pide a la fundación.
+  registrar_documentos_proveedor registrar_pagos_proveedor gestionar_bancos registrar_abonos_cliente`) y `ver_utilidad`
+  (admin y contador: costo, utilidad y margen del reporte administrativo). Una acción nueva se pide a la fundación.
 - `ver_panel` lo tienen todos los roles, pero **toda cifra de ventas** (panel incluido: ventas del día, totales,
   gráficas) la pinta el frente reportes solo con `permite?(:ver_ventas)` (admin y supervisor). Cajero y bodeguero
   ven el panel sin ventas.

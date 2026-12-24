@@ -12,7 +12,7 @@ class PermisosTest < ActiveSupport::TestCase
                    reimprimir_facturas_propias],
     "bodeguero" => %i[ver_panel ver_productos ver_inventario gestionar_productos registrar_compras registrar_consumo ajustar_inventario
                       trasladar_inventario ver_kardex imprimir_etiquetas gestionar_proveedores contar_inventario],
-    "contador" => %i[ver_panel ver_productos ver_facturas exportar_sar ver_inventario ver_kardex ver_reportes ver_ventas
+    "contador" => %i[ver_panel ver_productos ver_facturas exportar_sar ver_inventario ver_kardex ver_reportes ver_ventas ver_utilidad
                      ver_contabilidad registrar_partidas cerrar_periodos configurar_contabilidad
                      registrar_documentos_proveedor registrar_pagos_proveedor gestionar_bancos registrar_abonos_cliente]
   }.freeze

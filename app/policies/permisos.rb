@@ -52,6 +52,7 @@ module Permisos
     # Reportes
     ver_reportes:               %w[admin supervisor contador],
     ver_ventas:                 %w[admin supervisor contador],          # toda cifra de ventas (panel incluido)
+    ver_utilidad:               %w[admin contador],                     # costo, utilidad y margen (reporte administrativo)
     # Contabilidad (módulo por empresa, docs/DECISIONES.md del 23 de diciembre de 2026)
     ver_contabilidad:           %w[admin contador],                     # libros, balanza, estados financieros, cuadre
     registrar_partidas:         %w[admin contador],                     # partidas manuales y reversiones
