@@ -1,0 +1,138 @@
+<% r = @reporte %>
+<% res = r.resumen %>
+<% pct = ->(decimas) { Reportes::Formato.porcentaje(decimas) } %>
+<% content_for :title, "Reporte administrativo" %>
+<%= render PageHeaderComponent.new(titulo: "Reporte administrativo",
+                                   subtitulo: [ @cierre.descripcion, nombre_tiendas, categoria, "sin ISV · hora de Honduras" ].compact.join(" · ")) do |h| %>
+  <% h.with_acciones do %>
+    <%= link_to "Excel", reportes_administrativo_path(parametros_filtro.merge(format: :xlsx)), class: "boton-secundario", data: { turbo: false } %>
+    <%= link_to "PDF", reportes_administrativo_path(parametros_filtro.merge(format: :pdf)), class: "boton-secundario", data: { turbo: false } %>
+  <% end %>
+<% end %>
+
+<%= render "reportes/pestanas", activa: :administrativo %>
+<%= render "reportes/filtros", url: reportes_administrativo_path, con_periodo: true,
+                               categorias: r.categorias_disponibles, categoria: categoria %>
+
+<section aria-label="Resumen del periodo" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" id="resumen-administrativo">
+  <div id="kpi-ventas">
+    <%= render KpiCardComponent.new(titulo: "Ventas sin ISV", valor: lempiras(res.venta),
+                                    detalle: "#{pluralize(r.documentos, "documento", plural: "documentos")} · notas de crédito restadas", tono: :primario) %>
+  </div>
+  <div id="kpi-utilidad-bruta">
+    <%= render KpiCardComponent.new(titulo: "Utilidad bruta", valor: lempiras(res.utilidad),
+                                    detalle: "Margen #{pct.(res.margen_decimas)} · costo #{lempiras(res.costo)}", tono: :exito) %>
+  </div>
+  <div id="kpi-gastos">
+    <%= render KpiCardComponent.new(titulo: "Gastos de caja chica", valor: lempiras(-r.gastos_caja_chica),
+                                    detalle: "Descuentos dados #{lempiras(res.descuento)}", tono: :aviso) %>
+  </div>
+  <div id="kpi-utilidad-final">
+    <%= render KpiCardComponent.new(titulo: "Utilidad después de gastos", valor: lempiras(r.utilidad_despues_de_gastos),
+                                    detalle: "utilidad bruta − gastos de caja chica", tono: r.utilidad_despues_de_gastos.negative? ? :aviso : :exito) %>
+  </div>
+</section>
+
+<p class="text-sm text-tenue" id="nota-calculo">
+  Cuenta las facturas y los recibos del periodo (una factura que sale de un recibo no se cuenta otra vez); las notas de
+  crédito restan venta y costo; lo anulado no cuenta. El costo es el guardado al vender (en servicios, el de sus insumos).
+  <% if categoria %>Con categoría escogida, los gastos de caja chica son los de toda la tienda.<% end %>
+</p>
+
+<% if r.bajo_costo.any? %>
+  <p class="animate-entra rounded-xl border border-amber-300 bg-aviso-suave px-4 py-3 text-sm text-aviso" id="aviso-bajo-costo">
+    <strong><%= pluralize(r.bajo_costo.size, "línea vendida", plural: "líneas vendidas") %> bajo costo</strong>
+    con una pérdida de <%= lempiras(r.bajo_costo.sum(&:perdida)) %>. El detalle está al final.
+  </p>
+<% end %>
+
+<% if r.por_dia.size > 1 %>
+  <section aria-labelledby="titulo-dias" class="flex flex-col gap-3">
+    <h2 class="text-lg font-semibold" id="titulo-dias">Por día</h2>
+    <%= render TablaComponent.new(filas: r.por_dia, id: "administrativo-por-dia") do |t| %>
+      <% t.columna("Fecha") { |f| l(f.clave, format: "%a %d/%m") } %>
+      <% t.columna("Ventas", alinear: :derecha) { |f| lempiras(f.venta) } %>
+      <% t.columna("Costo", alinear: :derecha) { |f| lempiras(f.costo) } %>
+      <% t.columna("Utilidad", alinear: :derecha) { |f| tag.strong(lempiras(f.utilidad)) } %>
+      <% t.columna("Margen", alinear: :derecha) { |f| pct.(f.margen_decimas) } %>
+    <% end %>
+  </section>
+<% end %>
+
+<div class="grid gap-5 xl:grid-cols-2">
+  <section aria-labelledby="titulo-categorias" class="flex flex-col gap-3">
+    <h2 class="text-lg font-semibold" id="titulo-categorias">Por categoría</h2>
+    <%= render TablaComponent.new(filas: r.por_categoria, vacio: "No hubo ventas en el periodo.", id: "administrativo-por-categoria") do |t| %>
+      <% t.columna("Categoría") { |f| f.nombre } %>
+      <% t.columna("Ventas", alinear: :derecha) { |f| lempiras(f.venta) } %>
+      <% t.columna("Utilidad", alinear: :derecha) { |f| tag.strong(lempiras(f.utilidad)) } %>
+      <% t.columna("Margen", alinear: :derecha) { |f| pct.(f.margen_decimas) } %>
+    <% end %>
+  </section>
+
+  <section aria-labelledby="titulo-vendedores" class="flex flex-col gap-3">
+    <h2 class="text-lg font-semibold" id="titulo-vendedores">Por vendedor</h2>
+    <%= render TablaComponent.new(filas: r.por_vendedor, vacio: "No hubo ventas en el periodo.", id: "administrativo-por-vendedor") do |t| %>
+      <% t.columna("Vendedor") { |f| f.nombre } %>
+      <% t.columna("Documentos", alinear: :derecha) { |f| f.documentos.to_s } %>
+      <% t.columna("Ventas", alinear: :derecha) { |f| lempiras(f.venta) } %>
+      <% t.columna("Descuentos", alinear: :derecha) { |f| lempiras(f.descuento) } %>
+      <% t.columna("Utilidad", alinear: :derecha) { |f| tag.strong(lempiras(f.utilidad)) } %>
+      <% t.columna("Margen", alinear: :derecha) { |f| pct.(f.margen_decimas) } %>
+    <% end %>
+  </section>
+</div>
+
+<section aria-labelledby="titulo-productos" class="flex flex-col gap-3">
+  <h2 class="text-lg font-semibold" id="titulo-productos">Por producto</h2>
+  <p class="text-sm text-tenue">Del que más deja al que menos. Excel trae la lista completa.</p>
+  <%= render TablaComponent.new(filas: r.por_producto, vacio: "No hubo ventas en el periodo.", id: "administrativo-por-producto") do |t| %>
+    <% t.columna("Producto") { |f| f.nombre } %>
+    <% t.columna("Unidades", alinear: :derecha) { |f| Reportes::Formato.cantidad(f.unidades_milesimas) } %>
+    <% t.columna("Ventas", alinear: :derecha) { |f| lempiras(f.venta) } %>
+    <% t.columna("Costo", alinear: :derecha) { |f| lempiras(f.costo) } %>
+    <% t.columna("Utilidad", alinear: :derecha) { |f| tag.strong(lempiras(f.utilidad)) } %>
+    <% t.columna("Margen", alinear: :derecha) { |f| pct.(f.margen_decimas) } %>
+  <% end %>
+</section>
+
+<% d = r.descuentos %>
+<section aria-labelledby="titulo-descuentos" class="flex flex-col gap-3" id="administrativo-descuentos">
+  <h2 class="text-lg font-semibold" id="titulo-descuentos">Descuentos</h2>
+  <p class="text-sm">
+    <strong><%= lempiras(d.total) %></strong> sin ISV en <%= pluralize(d.documentos_con_descuento, "documento", plural: "documentos") %>;
+    <%= pluralize(d.autorizados, "pasó", plural: "pasaron") %> del límite con autorización.
+    Se llevaron el <strong><%= pct.(d.sobre_ganancia_decimas) %></strong> de la ganancia antes de descuentos.
+  </p>
+  <% if d.por_autorizador.any? %>
+    <%= render TablaComponent.new(filas: d.por_autorizador, id: "descuentos-por-autorizador") do |t| %>
+      <% t.columna("Autorizó") { |a| a[:nombre] } %>
+      <% t.columna("Documentos", alinear: :derecha) { |a| a[:documentos].to_s } %>
+      <% t.columna("Descuento", alinear: :derecha) { |a| lempiras(a[:descuento]) } %>
+    <% end %>
+  <% end %>
+</section>
+
+<section aria-labelledby="titulo-gastos" class="flex flex-col gap-3">
+  <h2 class="text-lg font-semibold" id="titulo-gastos">Gastos de caja chica</h2>
+  <%= render TablaComponent.new(filas: r.gastos_por_categoria.to_a, vacio: "No hubo gastos de caja chica en el periodo.", id: "administrativo-gastos") do |t| %>
+    <% t.columna("Categoría") { |categoria_gasto, _| categoria_gasto.to_s.humanize } %>
+    <% t.columna("Monto", alinear: :derecha) { |_, monto| lempiras(monto) } %>
+  <% end %>
+</section>
+
+<% if r.bajo_costo.any? %>
+  <section aria-labelledby="titulo-bajo-costo" class="flex flex-col gap-3">
+    <h2 class="text-lg font-semibold" id="titulo-bajo-costo">Vendidos bajo costo</h2>
+    <%= render TablaComponent.new(filas: r.bajo_costo.first(Reportes::Administrativo::TOPE_BAJO_COSTO), id: "administrativo-bajo-costo") do |t| %>
+      <% t.columna("Fecha") { |x| l(x.fecha, format: "%d/%m") } %>
+      <% t.columna("Documento") { |x| "#{x.documento_tipo} #{x.documento}" } %>
+      <% t.columna("Producto") { |x| x.descripcion } %>
+      <% t.columna("Vendedor") { |x| r.nombre_usuario(x.usuario_id) } %>
+      <% t.columna("Autorizó") { |x| x.autorizado_por_id ? r.nombre_usuario(x.autorizado_por_id) : "—" } %>
+      <% t.columna("Venta", alinear: :derecha) { |x| lempiras(x.venta) } %>
+      <% t.columna("Costo", alinear: :derecha) { |x| lempiras(x.costo) } %>
+      <% t.columna("Pérdida", alinear: :derecha) { |x| tag.strong(lempiras(x.perdida)) } %>
+    <% end %>
+  </section>
+<% end %>

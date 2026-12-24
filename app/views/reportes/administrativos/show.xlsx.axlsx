@@ -1,0 +1,77 @@
+r = @reporte
+res = r.resumen
+pct = ->(decimas) { Reportes::Formato.porcentaje(decimas) }
+excel = Reportes::Excel.new(xlsx_package)
+titulo = [ Current.empresa.nombre_visible, "Reporte administrativo",
+           [ @cierre.descripcion, nombre_tiendas, categoria, "sin ISV · hora de Honduras" ].compact.join(" · ") ]
+
+excel.hoja("Resumen", titulo: titulo) do |hoja|
+  excel.encabezado(hoja, [ "Concepto", "Monto" ])
+  excel.fila(hoja, [ "Ventas sin ISV (notas de crédito restadas)", excel.monto(res.venta) ])
+  excel.fila(hoja, [ "Costo de lo vendido", excel.monto(-res.costo) ])
+  excel.fila(hoja, [ "Utilidad bruta", excel.monto(res.utilidad) ], negrita: true)
+  excel.fila(hoja, [ "Margen bruto", pct.(res.margen_decimas) ])
+  excel.fila(hoja, [ "Gastos de caja chica", excel.monto(-r.gastos_caja_chica) ])
+  excel.fila(hoja, [ "Utilidad después de gastos", excel.monto(r.utilidad_despues_de_gastos) ], negrita: true)
+  excel.fila(hoja, [ "Descuentos dados (sin ISV)", excel.monto(res.descuento) ])
+  excel.fila(hoja, [ "Descuentos sobre la ganancia antes de descuentos", pct.(res.descuento_sobre_ganancia_decimas) ])
+  excel.fila(hoja, [ "Documentos", r.documentos ])
+end
+
+excel.hoja("Por día", titulo: titulo) do |hoja|
+  excel.encabezado(hoja, [ "Fecha", "Documentos", "Ventas", "Costo", "Utilidad", "Margen", "Descuentos" ])
+  r.por_dia.each do |f|
+    excel.fila(hoja, [ Reportes::Formato.fecha(f.clave), f.documentos, excel.monto(f.venta), excel.monto(f.costo),
+                       excel.monto(f.utilidad), pct.(f.margen_decimas), excel.monto(f.descuento) ])
+  end
+  excel.fila(hoja, [ "Total", r.documentos, excel.monto(res.venta), excel.monto(res.costo), excel.monto(res.utilidad),
+                     pct.(res.margen_decimas), excel.monto(res.descuento) ], negrita: true)
+end
+
+excel.hoja("Por producto", titulo: titulo) do |hoja|
+  excel.encabezado(hoja, [ "Producto", "Unidades", "Ventas", "Costo", "Utilidad", "Margen", "Descuentos" ])
+  r.por_producto.each do |f|
+    excel.fila(hoja, [ f.nombre, Reportes::Formato.cantidad(f.unidades_milesimas), excel.monto(f.venta), excel.monto(f.costo),
+                       excel.monto(f.utilidad), pct.(f.margen_decimas), excel.monto(f.descuento) ])
+  end
+end
+
+excel.hoja("Por categoría", titulo: titulo) do |hoja|
+  excel.encabezado(hoja, [ "Categoría", "Ventas", "Costo", "Utilidad", "Margen", "Descuentos" ])
+  r.por_categoria.each do |f|
+    excel.fila(hoja, [ f.nombre, excel.monto(f.venta), excel.monto(f.costo), excel.monto(f.utilidad), pct.(f.margen_decimas),
+                       excel.monto(f.descuento) ])
+  end
+end
+
+excel.hoja("Por vendedor", titulo: titulo) do |hoja|
+  excel.encabezado(hoja, [ "Vendedor", "Documentos", "Ventas", "Descuentos", "Utilidad", "Margen" ])
+  r.por_vendedor.each do |f|
+    excel.fila(hoja, [ f.nombre, f.documentos, excel.monto(f.venta), excel.monto(f.descuento), excel.monto(f.utilidad),
+                       pct.(f.margen_decimas) ])
+  end
+end
+
+d = r.descuentos
+excel.hoja("Descuentos", titulo: titulo) do |hoja|
+  excel.encabezado(hoja, [ "Concepto", "Valor" ])
+  excel.fila(hoja, [ "Descuentos dados (sin ISV)", excel.monto(d.total) ])
+  excel.fila(hoja, [ "Documentos con descuento", d.documentos_con_descuento ])
+  excel.fila(hoja, [ "Pasaron del límite con autorización", d.autorizados ])
+  excel.fila(hoja, [ "Sobre la ganancia antes de descuentos", pct.(d.sobre_ganancia_decimas) ])
+  excel.seccion(hoja, "Quién autorizó")
+  excel.encabezado(hoja, [ "Autorizó", "Documentos", "Descuento" ])
+  d.por_autorizador.each { |a| excel.fila(hoja, [ a[:nombre], a[:documentos], excel.monto(a[:descuento]) ]) }
+  excel.seccion(hoja, "Gastos de caja chica")
+  excel.encabezado(hoja, [ "Categoría", "Monto" ])
+  r.gastos_por_categoria.each { |cat, monto| excel.fila(hoja, [ cat.to_s.humanize, excel.monto(monto) ]) }
+end
+
+excel.hoja("Bajo costo", titulo: titulo) do |hoja|
+  excel.encabezado(hoja, [ "Fecha", "Documento", "Producto", "Vendedor", "Autorizó", "Venta", "Costo", "Pérdida" ])
+  r.bajo_costo.each do |x|
+    excel.fila(hoja, [ Reportes::Formato.fecha(x.fecha), "#{x.documento_tipo} #{x.documento}", x.descripcion,
+                       r.nombre_usuario(x.usuario_id), x.autorizado_por_id ? r.nombre_usuario(x.autorizado_por_id) : "—",
+                       excel.monto(x.venta), excel.monto(x.costo), excel.monto(x.perdida) ])
+  end
+end

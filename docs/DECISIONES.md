@@ -287,3 +287,23 @@
 - **Proveedores, compras con ISV y gastos operativos (fase 5, 24 de diciembre de 2026):** el contador registra el documento del proveedor (factura con CAI, recibo, planilla u otro). Solo la factura con CAI lleva ISV y da crédito fiscal; el ISV se valida contra la tasa × base con tolerancia de L 1.00 por el redondeo del proveedor. Un gasto (agua, luz, alquiler, internet, salarios... por categoría) va a la cuenta de su categoría; una factura de compra cubre compras que el bodeguero ya registró (su costo va sin ISV): pasa "compras recibidas por facturar" a Proveedores con el ISV crédito fiscal, y la diferencia entre la base y lo recibido va a Ajuste de valuación. Al contado lleva su pago en el mismo paso (banco, caja con la salida de la gaveta si es de un turno, o caja chica con su gasto); al crédito queda en cuentas por pagar con su antigüedad por vencimiento. Lo que se debía antes del inicio se registra como saldo inicial (contra Ajustes de apertura, no se repite en la partida de apertura). Los documentos y pagos no se modifican: se anulan con partida espejo (un documento solo sin pagos; un pago solo si fue por banco). El borrador del ISV del mes (formulario 201) es débito fiscal (facturas − anuladas − notas de crédito del mes) − crédito fiscal − saldo a favor del mes anterior; guardado como presentado queda fijo y su saldo a favor pasa al mes siguiente. El cuadre exige que Proveedores y Compras por facturar den lo mismo que sus auxiliares (errores: detienen el cierre).
 - **Cuentas por cobrar (fase 6, 24 de diciembre de 2026):** el barrido crea una cuenta por cobrar por cada factura al crédito desde el inicio (vence a 30 días); lo que se debía al inicio lo registra el contador como saldo inicial (contra Ajustes de apertura, no se repite en la partida de apertura). Saldo = monto − abonos − notas de crédito al crédito − la factura anulada; un saldo negativo es un saldo a favor del cliente (se muestra; reclasificarlo a Anticipos de clientes es una partida manual). Los abonos se cobran por caja (con la entrada a la gaveta si es de un turno abierto) o banco, los registra admin, supervisor (en sus tiendas) o contador, y no se modifican: solo el de banco se anula con partida espejo. Antigüedad por días desde la fecha (0–30, 31–60, 61–90, más de 90). El Libro de Ventas del mes usa los mismos datos que el archivo del SAR (Art. 53). El cuadre exige Clientes = auxiliar de cuentas por cobrar (error).
 - **A validar con el contador del piloto:** el tratamiento contable del recibo, el formato del borrador de la declaración ISV 201 y de la DMC, si el Diario resumido por día cumple el Art. 430 y la autorización de libros electrónicos.
+
+## Reporte administrativo (23 de diciembre de 2026)
+- **Dónde:** pestaña **Administrativo** del módulo de Reportes (`/reportes/administrativo`), no en contabilidad: sirve a
+  toda empresa con el módulo de reportes, tenga o no contabilidad. Diario, semanal o mensual, por tienda y por categoría
+  de producto; Excel y PDF.
+- **Quién lo ve:** admin y contador (`ver_utilidad`). El supervisor ve ventas pero no costos, utilidad ni margen.
+- **Qué es venta:** facturas 01 emitidas y recibos sin CAI no anulados, en la fecha en que se emitieron. La factura que
+  sale de un recibo no cuenta otra vez (la venta contó con el recibo). Las notas de crédito restan venta, costo y
+  descuento, en su fecha y al vendedor de la factura original. Lo anulado no cuenta. Por eso puede diferir del cierre
+  (que es fiscal: solo facturas) en los recibos pendientes o facturados en otro periodo.
+- **Montos sin ISV:** venta = base de cada documento (subtotales por tarifa) repartida entre sus líneas en proporción a su
+  total, con el residuo a las de mayor fracción, así por día, producto, categoría y vendedor suman exacto el total. Costo
+  = costo unitario guardado al vender × cantidad (en servicios, el de los insumos de su receta). Descuento = el de la línea
+  llevado a base. Margen = utilidad / venta.
+- **Secciones:** resumen (ventas, costo, utilidad bruta y margen, gastos de caja chica, utilidad después de gastos), por
+  día, por categoría, por vendedor (ventas, descuentos, utilidad y margen), por producto (del que más deja al que menos),
+  descuentos (total, cuántos pasaron del límite con PIN, quién autorizó y qué parte de la ganancia se fue en descuentos),
+  gastos de caja chica por categoría y la alerta de **líneas vendidas bajo costo** con su pérdida y quién autorizó.
+- **Fuera:** cuentas por cobrar, valor del inventario e impuestos por pagar (son de contabilidad e inventario). Con una
+  categoría escogida, los gastos de caja chica son los de toda la tienda (no tienen categoría de producto).
